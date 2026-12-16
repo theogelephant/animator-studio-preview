@@ -186,6 +186,9 @@ main{padding-top:var(--head-h);min-height:100svh}
 .sendbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:16px;padding:17px 26px;border:0;border-radius:16px;
   background:#eceef0;color:#141517;font-size:14px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;transition:opacity .2s}
 .sendbtn:hover{opacity:.86}
+.copybtn{display:block;margin:12px auto 0;padding:9px 20px;border:1px solid var(--line2);border-radius:999px;
+  background:transparent;color:#c9ccd1;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:600}
+.copybtn:hover{border-color:#eceef0;color:var(--txt)}
 .talkmsg{margin:14px 2px 0;min-height:24px;color:#c9ccd1;font-size:14.5px}
 .talknote{margin-top:10px;color:var(--dim);font-size:13.5px;max-width:560px}
 
@@ -875,7 +878,7 @@ main{padding-top:var(--head-h);min-height:100svh}
   <section class="screen" data-screen="talk">
     <p class="kick"><span class="en">Command pad</span><span class="es">Panel de comandos</span></p>
     <h2 class="big"><span class="en">Type to the Animator</span><span class="es">Escríbele al Animator</span></h2>
-    <p class="lede"><span class="en">Write the order here. Send copies it, ready to paste where he reads it.</span><span class="es">Escribe la orden aquí. Enviar la copia, lista para pegarla donde él la lee.</span></p>
+    <p class="lede"><span class="en">Write the order here. Send opens your mail app with it, addressed to Charizard.</span><span class="es">Escribe la orden aquí. Enviar abre tu aplicación de correo con la orden, dirigida a Charizard.</span></p>
 
     <textarea class="talkbox" id="talk-box" data-ph-en="Type to the Animator..." data-ph-es="Escríbele al Animator..." placeholder="Type to the Animator..." aria-label="Message to the Animator"></textarea>
 
@@ -886,10 +889,11 @@ main{padding-top:var(--head-h);min-height:100svh}
     </div>
 
     <button type="button" class="sendbtn" id="talk-send"><span class="en">Send</span><span class="es">Enviar</span></button>
+    <button type="button" class="copybtn" id="talk-copy"><span class="en">Copy instead</span><span class="es">Copiar</span></button>
     <p class="talkmsg" id="talk-msg" role="status" aria-live="polite"></p>
     <p class="talk-note">
-      <span class="en">This pad copies your words to the clipboard. Paste them in the Animator tab or the main chat, and the command gets worked. Nothing is sent from this page itself.</span>
-      <span class="es">Este panel copia tus palabras al portapapeles. Pégalas en la pestaña del Animator o en el chat principal, y el comando se trabaja. Nada se envía desde esta página.</span>
+      <span class="en">Send opens your mail app addressed to Charizard, and that is how the message travels. He reads it and hands it to the Animator.</span>
+      <span class="es">Enviar abre tu aplicación de correo dirigida a Charizard, y así viaja el mensaje. Él lo lee y se lo entrega al Animator.</span>
     </p>
   </section>
 </main>
@@ -949,14 +953,18 @@ var libCounted = false;
 })();
 </script>
 <script>
-/* ---------- talk pad: copies the command to the clipboard, nothing is sent from this page ---------- */
+/* ---------- talk pad: Send opens the mail app addressed to Charizard; Copy instead keeps the old clipboard flow ---------- */
 (function(){
   var box = document.getElementById('talk-box');
   var send = document.getElementById('talk-send');
+  var copyBtn = document.getElementById('talk-copy');
   var msg = document.getElementById('talk-msg');
   if (!box || !send || !msg) return;
   function lang(){ return document.documentElement.getAttribute('data-lang') === 'es' ? 'es' : 'en'; }
   function say(en, es){ msg.textContent = lang() === 'es' ? es : en; }
+  function text(){
+    return box.value.replace(/^\s+|\s+$/g, '');
+  }
   document.querySelectorAll('.exchip').forEach(function(ch){
     ch.addEventListener('click', function(){
       box.value = ch.getAttribute(lang() === 'es' ? 'data-es' : 'data-en') || '';
@@ -964,28 +972,42 @@ var libCounted = false;
       box.focus();
     });
   });
-  function done(){
+  send.addEventListener('click', function(){
+    var t = text();
+    if (!t){
+      say('Write a command first.', 'Escribe un comando primero.');
+      box.focus();
+      return;
+    }
+    var subject = lang() === 'es' ? 'Trabajo para el Animator' : 'Animator job';
+    window.location.href = 'mailto:charizardseba@muse.ai'
+      + '?subject=' + encodeURIComponent(subject)
+      + '&body=' + encodeURIComponent(t);
+    say('Your mail app opened with everything filled in. Tap send there and it lands with Charizard, who hands it to the Animator.',
+        'Tu aplicación de correo se abrió con todo listo. Toca enviar ahí y llega a Charizard, quien se lo entrega al Animator.');
+  });
+  function copied(){
     say('Copied. Paste it in the Animator tab or the main chat and it gets worked.',
         'Copiado. Pégalo en la pestaña del Animator o en el chat principal y se trabaja.');
   }
-  function fallback(){
+  function copyFallback(){
     box.focus(); box.select();
     var ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    if (ok) done();
+    if (ok) copied();
     else say('Copy failed. Long-press the text and copy it by hand.',
              'La copia falló. Mantén presionado el texto y cópialo a mano.');
   }
-  send.addEventListener('click', function(){
-    var t = box.value.replace(/^\s+|\s+$/g, '');
+  if (copyBtn) copyBtn.addEventListener('click', function(){
+    var t = text();
     if (!t){
       say('Write a command first.', 'Escribe un comando primero.');
       box.focus();
       return;
     }
     if (navigator.clipboard && window.isSecureContext){
-      navigator.clipboard.writeText(t).then(done, fallback);
-    } else { fallback(); }
+      navigator.clipboard.writeText(t).then(copied, copyFallback);
+    } else { copyFallback(); }
   });
 })();
 </script>
