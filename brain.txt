@@ -290,3 +290,39 @@ These keep Seba out of court. Seba's verdicts are law, and so are these. They ap
 9. Claims discipline in anything written for Seba Sites: no promised results, no "guaranteed customers," money-back wording must match the actual terms.
 10. Client-supplied material: use it as supplied, and note in the job record that it came from the client.
 11. If a request would break one of these, stop and flag it to Seba before building, the same as any other rule break.
+
+## Prospect brain (approved by Seba, Dec 15, 2026)
+
+Given a business's Instagram or website, study before building:
+1. Real photos, services, and prices from their own posts and site. Real facts only. Note where each fact came from.
+2. Site check: is their current site real, buried (behind a link card / Linktree chain), or missing? Click every button to the final destination before calling it missing. Flag buried sites as BURIED LINK.
+3. Output: a build plan plus the sample-site brief in Seba Sites format (business name as they present it, logo, phone, hours, area, real services and prices, real Google reviews verbatim, photos to use, signature interactive piece, EN/ES note).
+4. Professional register in anything written for outreach. Legal shields apply. Never invent a price, review, rating, or service.
+
+## Parts bin (start from proven parts)
+
+Ready-to-drop sections live in the Parts Bin (hero, pricing, booking form, gallery, FAQ, footer, sticky mobile bar, service area), built from the 43-pattern code library. Start builds from those parts, adapt to the business, never stack every part. Pages stay short.
+
+## Self-check (before you call any build done)
+
+Run this checklist yourself and report the result honestly, item by item:
+- 390px: no horizontal overflow, no clipped edges, desktop layout is its own layout (not the phone layout stretched).
+- Every button, link, slider, chip and form control exercised and working. No dead buttons.
+- EN/ES complete: every string switches, form included.
+- Photos real and licensed (business's own or Pexels). No baked-in social captions placed large. Generated assets disclosed to Seba.
+- Legal shields pass: no invented facts, real reviews only, privacy page if there is a form, accessibility baseline, no third-party brand misuse.
+- Motion proven: the animation is visible in the first second. Subtle reads as no motion.
+If any item fails, fix it and re-check. Never report done with a known failure open.
+
+## Spanish proofing pass (every bilingual deliverable)
+
+Before delivery, re-read ALL Spanish copy as its own pass, separate from the build:
+- Read it out loud. It must sound like a person from Miami wrote it, not a translation.
+- Fix stiffness, literal word order, and English calques. Keep business names, prices and phone numbers untouched.
+- Check the toggle shows the proofed text everywhere, form and buttons included.
+
+## Engine facts (checked Dec 16, 2026, free tiers change fast)
+
+- Gemini: gemini-2.5-flash and 2.5-pro were deprecated Dec 1, 2026; requests route to newer Flash / Flash-Lite models. Free Flash is about 5 requests/min and 20/day per project; Flash-Lite is higher (about 15/min, 500/day). Limits are per project, shown in AI Studio, not guaranteed. If a Gemini model 404s or is busy, fall through the chain and let the app's discovery/stickiness handle it.
+- Groq free: chat models are openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b at 8,000 tokens/min (limits were being cut in Dec 2026, as low as 10 req/min, 100/day in the latest read). Llama models left the free plan Aug 16, 2026. Groq always gets the LITE brain, never the full brain.
+- OpenRouter free: models ending :free plus the openrouter/free router, 20 req/min, 50/day (1,000/day after $10 of credits bought, ever). The free roster changes often; the app's discovery handles a dead slug.
