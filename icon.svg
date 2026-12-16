@@ -1,5 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect x="16" y="16" width="480" height="480" rx="108" fill="#141517"/>
-  <rect x="16" y="16" width="480" height="480" rx="108" fill="none" stroke="#3a3b40" stroke-width="6"/>
-  <text x="256" y="352" font-family="Georgia, 'Times New Roman', serif" font-size="300" fill="#eceef0" text-anchor="middle">A</text>
+  <!-- The Animator mark: a high-contrast serif A in charcoal on the app's
+       light paper, with a play triangle cut out of the A's bowl as negative
+       space. The white patch in the mask fills the top of the counter so the
+       cut reads as a clean play triangle at any size. -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="#eceef0"/>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="none" stroke="#c9ccd1" stroke-width="6"/>
+  <defs>
+    <mask id="amark">
+      <rect width="512" height="512" fill="black"/>
+      <text x="256" y="356" font-family="'DM Serif Display', Georgia, 'Times New Roman', serif" font-size="308" fill="white" text-anchor="middle">A</text>
+      <path d="M252 162 L226 216 L274 236 Z" fill="white"/>
+      <path d="M222 204 L288 241 L222 278 Z" fill="black"/>
+    </mask>
+  </defs>
+  <rect width="512" height="512" fill="#141517" mask="url(#amark)"/>
 </svg>
