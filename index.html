@@ -55,13 +55,14 @@ header.appbar{position:fixed;inset:0 0 auto 0;height:var(--head-h);z-index:60;di
 nav.tabs{position:fixed;z-index:60;background:rgba(24,25,28,.96);backdrop-filter:blur(12px)}
 nav.tabs button{background:none;border:0;color:var(--mut);display:flex;align-items:center;position:relative;transition:color .2s}
 nav.tabs button svg{width:22px;height:22px;flex:0 0 auto}
-nav.tabs button .tlabel{font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+nav.tabs button .tlabel{font-size:10px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 nav.tabs button.on{color:var(--txt)}
 nav.tabs button.on::after{content:"";position:absolute;background:#eceef0;border-radius:2px}
 @media (max-width:959px){
   nav.tabs{left:0;right:0;bottom:0;height:var(--bar-h);display:flex;border-top:1px solid var(--line);
-    padding:6px 8px env(safe-area-inset-bottom)}
+    padding:6px 4px env(safe-area-inset-bottom)}
   nav.tabs button{flex:1;flex-direction:column;justify-content:center;gap:4px;padding:4px 0 2px;border-radius:10px}
+  nav.tabs button.on{background:var(--ch2)}
   nav.tabs button.on::after{top:-7px;left:50%;transform:translateX(-50%);width:26px;height:3px}
 }
 @media (min-width:960px){
@@ -77,7 +78,7 @@ nav.tabs button.on::after{content:"";position:absolute;background:#eceef0;border
 main{padding-top:var(--head-h);min-height:100svh}
 @media (max-width:959px){ main{padding-bottom:calc(var(--bar-h) + 18px)} }
 @media (min-width:960px){ main{margin-left:var(--rail-w)} }
-.screen{display:none;padding:clamp(18px,3.4vw,36px) clamp(16px,4vw,44px) 40px;max-width:1020px;margin:0 auto}
+.screen{display:none;padding:clamp(26px,4.6vw,44px) clamp(16px,4vw,44px) 40px;max-width:1020px;margin:0 auto}
 .screen.active{display:block;animation:scrIn .38s cubic-bezier(.19,.7,.22,1) both}
 @keyframes scrIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 .kick{font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:var(--dim);margin:6px 0 12px}
@@ -321,7 +322,7 @@ main{padding-top:var(--head-h);min-height:100svh}
   </button>
   <button type="button" role="tab" data-tab="social" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.8" r="2.6"/><circle cx="17.5" cy="18.2" r="2.6"/><path d="M8.3 10.8 15.2 7.1M8.3 13.2l6.9 3.7"/></svg>
-    <span class="tlabel"><span class="en">Social Media</span><span class="es">Redes</span></span>
+    <span class="tlabel"><span class="en">Social</span><span class="es">Redes</span></span>
   </button>
   <button type="button" role="tab" data-tab="rules" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
@@ -1103,6 +1104,8 @@ main{padding-top:var(--head-h);min-height:100svh}
       </article>
     </div>
     
+
+  </section>
 
   <!-- ================= TALK ================= -->
   <section class="screen" data-screen="talk">
