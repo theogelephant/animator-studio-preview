@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>The Animator</title>
+<meta name="description" content="The Animator: Seba's animation AI. His studio, technique library, job feed and working rules.">
+<meta name="theme-color" content="#141517">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Animator">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ch:#141517; --ch2:#1c1d20; --ch3:#101114; --card:#1e1f23;
+  --line:#2c2d31; --line2:#3a3b40;
+  --txt:#eceef0; --mut:#a7abb2; --dim:#6d7076;
+  --serif:'DM Serif Display',Georgia,'Times New Roman',serif;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --bar-h:calc(64px + env(safe-area-inset-bottom));
+  --head-h:60px; --rail-w:218px;
+}
+*{box-sizing:border-box}
+html{overscroll-behavior:none}
+body{margin:0;background:var(--ch);color:var(--txt);font:16px/1.6 var(--sans);overflow-x:clip;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+::selection{background:#eceef0;color:#141517}
+h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #eceef0;outline-offset:2px}
+
+html[data-lang="en"] .es{display:none!important}
+html[data-lang="es"] .en{display:none!important}
+
+/* ---------- app header ---------- */
+header.appbar{position:fixed;inset:0 0 auto 0;height:var(--head-h);z-index:60;display:flex;align-items:center;justify-content:space-between;
+  padding:0 clamp(14px,3vw,26px);background:rgba(20,21,23,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.mark{width:38px;height:38px;border-radius:10px;background:#eceef0;color:#141517;display:grid;place-items:center;
+  font-family:var(--serif);font-size:23px;line-height:1;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(20,21,23,.15)}
+.brand .bname{font-family:var(--serif);font-size:19px;letter-spacing:.06em;line-height:1.1}
+.brand .bsub{display:block;font-family:var(--sans);font-size:9px;letter-spacing:.32em;color:var(--mut);text-transform:uppercase}
+.lang{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.lang button{background:transparent;border:0;color:var(--mut);padding:6px 13px;font-size:12px;letter-spacing:.16em}
+.lang button.on{background:#eceef0;color:#141517;font-weight:600}
+
+/* ---------- tab bar / side rail ---------- */
+nav.tabs{position:fixed;z-index:60;background:rgba(24,25,28,.96);backdrop-filter:blur(12px)}
+nav.tabs button{background:none;border:0;color:var(--mut);display:flex;align-items:center;position:relative;transition:color .2s}
+nav.tabs button svg{width:22px;height:22px;flex:0 0 auto}
+nav.tabs button .tlabel{font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+nav.tabs button.on{color:var(--txt)}
+nav.tabs button.on::after{content:"";position:absolute;background:#eceef0;border-radius:2px}
+@media (max-width:959px){
+  nav.tabs{left:0;right:0;bottom:0;height:var(--bar-h);display:flex;border-top:1px solid var(--line);
+    padding:6px 8px env(safe-area-inset-bottom)}
+  nav.tabs button{flex:1;flex-direction:column;justify-content:center;gap:4px;padding:4px 0 2px;border-radius:10px}
+  nav.tabs button.on::after{top:-7px;left:50%;transform:translateX(-50%);width:26px;height:3px}
+}
+@media (min-width:960px){
+  nav.tabs{left:0;top:var(--head-h);bottom:0;width:var(--rail-w);flex-direction:column;display:flex;gap:6px;
+    border-right:1px solid var(--line);padding:22px 14px}
+  nav.tabs button{flex-direction:row;gap:13px;padding:13px 14px;border-radius:12px;text-align:left;width:100%}
+  nav.tabs button .tlabel{font-size:12px}
+  nav.tabs button.on{background:var(--ch2)}
+  nav.tabs button.on::after{left:0;top:50%;transform:translateY(-50%);width:3px;height:24px}
+}
+
+/* ---------- main / screens ---------- */
+main{padding-top:var(--head-h);min-height:100svh}
+@media (max-width:959px){ main{padding-bottom:calc(var(--bar-h) + 18px)} }
+@media (min-width:960px){ main{margin-left:var(--rail-w)} }
+.screen{display:none;padding:clamp(18px,3.4vw,36px) clamp(16px,4vw,44px) 40px;max-width:1020px;margin:0 auto}
+.screen.active{display:block;animation:scrIn .38s cubic-bezier(.19,.7,.22,1) both}
+@keyframes scrIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.kick{font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:var(--dim);margin:6px 0 12px}
+.screen h2.big{font-size:clamp(34px,5.4vw,52px);line-height:1.05;margin-bottom:8px}
+.lede{color:var(--mut);max-width:560px;margin:0 0 26px;font-size:16.5px}
+
+/* ---------- hero (home) ---------- */
+.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:20px;background:var(--ch3);border:1px solid var(--line);
+  min-height:clamp(320px,52svh,430px);display:grid;place-items:center;text-align:center;padding:52px 22px 44px}
+.hero canvas.flow{position:absolute;inset:0;width:100%;height:100%;background:var(--ch);pointer-events:none;z-index:0}
+.hero-in{position:relative;z-index:2;max-width:760px}
+.eyebrow{font-size:11px;letter-spacing:.42em;color:var(--mut);text-transform:uppercase;margin:0 0 18px}
+.hero h1{font-size:clamp(52px,10.5vw,104px);line-height:.98}
+.kinetic .w{display:inline-block;animation:rise .9s cubic-bezier(.19,.7,.22,1) both}
+.kinetic .w:nth-child(2){animation-delay:.14s}
+@keyframes rise{from{transform:translateY(58px);opacity:0}to{transform:translateY(0);opacity:1}}
+.hero .sub{margin:20px auto 0;color:#c9ccd1;font-size:clamp(16px,2.4vw,19px);max-width:480px}
+
+/* ---------- cards & chips ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.status{margin-top:16px;display:flex;flex-direction:column;gap:14px}
+.status .row1{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dot{width:11px;height:11px;border-radius:50%;background:#eceef0;flex:0 0 auto;animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(236,238,240,.45)}50%{box-shadow:0 0 0 7px rgba(236,238,240,0)}}
+.status .st{font-family:var(--serif);font-size:24px}
+.status .stsub{color:var(--mut);font-size:14.5px}
+.latest{border-top:1px solid var(--line);padding-top:13px;font-size:14.5px;color:#c9ccd1}
+.latest .lk{display:block;font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.chip{border:1px solid var(--line2);border-radius:999px;padding:9px 17px;font-size:13.5px;color:#dfe2e6;background:var(--ch2)}
+.chip b{font-family:var(--serif);font-weight:400;font-size:16px;margin-right:6px}
+
+.grid3{display:grid;gap:14px;margin-top:16px}
+@media (min-width:760px){ .grid3{grid-template-columns:repeat(3,1fr)} }
+.grid3 .card h3{font-size:21px;margin-bottom:7px}
+.grid3 .card p{margin:0;color:var(--mut);font-size:14.5px}
+.grid3 .num{font-size:11px;letter-spacing:.3em;color:var(--dim);text-transform:uppercase;display:block;margin-bottom:10px}
+
+.footline{margin-top:30px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:13.5px;text-align:center}
+.footline .f1{font-family:var(--serif);font-size:17px;color:#c9ccd1;letter-spacing:.04em}
+
+/* ---------- library ---------- */
+.bignum{font-family:var(--serif);font-size:clamp(84px,16vw,150px);line-height:1;color:var(--txt)}
+.ledger{margin-top:22px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ledger .lrow{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:14px 20px;background:var(--card)}
+.ledger .lrow + .lrow{border-top:1px solid var(--line)}
+.ledger .lk2{color:var(--mut);font-size:14.5px}
+.ledger .lv{font-family:var(--serif);font-size:22px}
+.verdicts{margin-top:22px;display:grid;gap:12px}
+@media (min-width:760px){ .verdicts{grid-template-columns:1fr 1fr} }
+.vcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.vcard h3{font-size:21px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vcard p{margin:6px 0 0;color:var(--mut);font-size:14.5px}
+.pill{font-family:var(--sans);font-size:10px;letter-spacing:.22em;text-transform:uppercase;border:1px solid var(--line2);
+  border-radius:999px;padding:4px 10px;color:#dfe2e6;white-space:nowrap}
+.pill.hot{background:#eceef0;color:#141517;border-color:#eceef0;font-weight:700}
+.labbtn{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:24px;padding:18px 26px;border-radius:16px;
+  background:#eceef0;color:#141517;text-decoration:none;font-size:14px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;transition:opacity .2s}
+.labbtn:hover{opacity:.86}
+.labbtn .arr{font-family:var(--serif);font-size:19px;letter-spacing:0}
+
+/* ---------- jobs feed ---------- */
+.feed{display:grid;gap:14px}
+.job{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:19px 21px}
+.job .jtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.datechip{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;background:var(--ch3);border:1px solid var(--line2);
+  color:#c9ccd1;border-radius:999px;padding:5px 12px}
+.job h3{font-size:22px;line-height:1.2}
+.job p{margin:6px 0 0;color:var(--mut);font-size:14.5px;max-width:640px}
+
+/* ---------- rules ---------- */
+.rules{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.rrow{display:flex;gap:15px;padding:17px 20px;background:var(--card);align-items:flex-start}
+.rrow + .rrow{border-top:1px solid var(--line)}
+.rrow .rn{font-family:var(--serif);font-size:19px;color:var(--dim);line-height:1.35;min-width:26px}
+.rrow h3{font-size:19.5px;line-height:1.25}
+.rrow p{margin:3px 0 0;color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <a class="brand" href="#" id="brand-home">
+    <span class="mark">A</span>
+    <span class="bname">The Animator<span class="bsub">Seba Sites</span></span>
+  </a>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="btn-en" class="on" type="button">EN</button>
+    <button id="btn-es" type="button">ES</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Animator app">
+  <button type="button" role="tab" data-tab="studio" class="on" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>
+    <span class="tlabel"><span class="en">Studio</span><span class="es">Estudio</span></span>
+  </button>
+  <button type="button" role="tab" data-tab="library" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
+    <span class="tlabel"><span class="en">Library</span><span class="es">Librería</span></span>
+  </button>
+  <button type="button" role="tab" data-tab="jobs" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/></svg>
+    <span class="tlabel"><span class="en">Jobs</span><span class="es">Trabajos</span></span>
+  </button>
+  <button type="button" role="tab" data-tab="rules" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+    <span class="tlabel"><span class="en">Rules</span><span class="es">Reglas</span></span>
+  </button>
+</nav>
+
+<main>
+  <!-- ================= STUDIO (HOME) ================= -->
+  <section class="screen active" data-screen="studio">
+    <div class="hero" id="hero">
+      <canvas class="flow" data-fade="rgba(16,17,20,.055)" data-strokes="rgba(228,230,233,.30)" aria-hidden="true"></canvas>
+      <div class="hero-in">
+        <p class="eyebrow"><span class="en">Seba Sites · Animation AI</span><span class="es">Seba Sites · IA de animación</span></p>
+        <h1 class="kinetic"><span class="w">The</span> <span class="w">Animator</span></h1>
+        <p class="sub"><span class="en">Seba's animation AI. Built to build.</span><span class="es">La IA de animación de Seba. Hecha para construir.</span></p>
+      </div>
+    </div>
+
+    <div class="card status">
+      <div class="row1">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="st"><span class="en">Available</span><span class="es">Disponible</span></span>
+        <span class="stsub"><span class="en">Operational, and ready for the next brief.</span><span class="es">Operativo, y listo para el próximo encargo.</span></span>
+      </div>
+      <div class="latest">
+        <span class="lk"><span class="en">Latest job · Dec 15, 2026</span><span class="es">Último trabajo · 15 dic 2026</span></span>
+        <span class="en">Capability upgrade: a code library of 9 proven patterns extracted from shipped builds, and media powers added to his system.</span>
+        <span class="es">Mejora de capacidad: una librería de código con 9 patrones probados extraídos de sitios entregados, y poderes de medios agregados a su sistema.</span>
+      </div>
+    </div>
+
+    <div class="chips">
+      <span class="chip"><b>78</b><span class="en">Techniques held</span><span class="es">Técnicas en su poder</span></span>
+      <span class="chip"><b>4</b><span class="en">Jobs logged</span><span class="es">Trabajos registrados</span></span>
+      <span class="chip"><b>Flow field</b><span class="en">Signature technique</span><span class="es">Técnica firma</span></span>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <span class="num"><span class="en">01 · What he does</span><span class="es">01 · Qué hace</span></span>
+        <h3><span class="en">Animations and websites</span><span class="es">Animaciones y sitios web</span></h3>
+        <p><span class="en">He builds the motion and the websites for Seba Sites: heroes, showcases, configurators, before-and-after proof. Nothing generic, nothing that looks machine-made.</span><span class="es">Construye el movimiento y los sitios web para Seba Sites: héroes, vitrinas, configuradores, pruebas de antes y después. Nada genérico, nada que se vea hecho por una máquina.</span></p>
+      </div>
+      <div class="card">
+        <span class="num"><span class="en">02 · How he works</span><span class="es">02 · Cómo trabaja</span></span>
+        <h3><span class="en">Idea in, website out</span><span class="es">Entra la idea, sale el sitio</span></h3>
+        <p><span class="en">Seba gives the idea. Charizard briefs him and checks every build against the zero-error bar. The Animator builds it, with the animations, perfect.</span><span class="es">Seba da la idea. Charizard lo prepara y revisa cada construcción contra la barra de cero errores. El Animator lo construye, con las animaciones, perfecto.</span></p>
+      </div>
+      <div class="card">
+        <span class="num"><span class="en">03 · His rules</span><span class="es">03 · Sus reglas</span></span>
+        <h3><span class="en">Preview first, always</span><span class="es">Vista previa primero, siempre</span></h3>
+        <p><span class="en">Every build is shown on a preview before it goes live. Photorealistic or nothing. The full rulebook lives in the Rules tab.</span><span class="es">Cada construcción se muestra en una vista previa antes de salir en vivo. Fotorrealista o nada. El reglamento completo vive en la pestaña de Reglas.</span></p>
+      </div>
+    </div>
+
+    <div class="footline">
+      <span class="f1">The Animator. A Seba Sites system.</span><br>
+      <span class="en">This page is his studio. It gets updated as he learns.</span>
+      <span class="es">Esta página es su estudio. Se actualiza a medida que aprende.</span>
+    </div>
+  </section>
+
+  <!-- ================= LIBRARY ================= -->
+  <section class="screen" data-screen="library">
+    <p class="kick"><span class="en">His library</span><span class="es">Su librería</span></p>
+    <div class="bignum" id="lib-count">78</div>
+    <p class="lede"><span class="en">Named techniques in his library, and growing. Every one is recorded with build notes and Seba's verdict.</span><span class="es">Técnicas con nombre en su librería, y creciendo. Cada una está registrada con notas de construcción y el veredicto de Seba.</span></p>
+
+    <div class="ledger">
+      <div class="lrow"><span class="lk2"><span class="en">Proven on real builds</span><span class="es">Probadas en sitios reales</span></span><span class="lv">27</span></div>
+      <div class="lrow"><span class="lk2"><span class="en">Recorded from Seba's old videos</span><span class="es">Registradas de los videos viejos de Seba</span></span><span class="lv">3</span></div>
+      <div class="lrow"><span class="lk2"><span class="en">Vocabulary names on record</span><span class="es">Nombres de vocabulario registrados</span></span><span class="lv">27</span></div>
+      <div class="lrow"><span class="lk2"><span class="en">New candidates, untested</span><span class="es">Candidatas nuevas, sin probar</span></span><span class="lv">15</span></div>
+      <div class="lrow"><span class="lk2"><span class="en">Retired</span><span class="es">Retiradas</span></span><span class="lv">1</span></div>
+      <div class="lrow"><span class="lk2"><span class="en">Rejected or declined, on record</span><span class="es">Rechazadas o descartadas, registradas</span></span><span class="lv">5</span></div>
+    </div>
+
+    <div class="verdicts">
+      <div class="vcard">
+        <h3>Flow field <span class="pill hot"><span class="en">Signature</span><span class="es">Firma</span></span></h3>
+        <p><span class="en">His signature technique. Seba loves it. The default candidate for section backgrounds, dark or light.</span><span class="es">Su técnica firma. A Seba le encanta. La candidata por defecto para fondos de secciones, oscuros o claros.</span></p>
+      </div>
+      <div class="vcard">
+        <h3>Text scramble <span class="pill"><span class="en">Rejected</span><span class="es">Rechazada</span></span></h3>
+        <p><span class="en">Rejected by Seba. It reads as a screen glitch. It stays rejected, no matter who recommends it.</span><span class="es">Rechazada por Seba. Se ve como una falla de pantalla. Sigue rechazada, no importa quién la recomiende.</span></p>
+      </div>
+      <div class="vcard">
+        <h3>Scroll film <span class="pill"><span class="en">Retired</span><span class="es">Retirada</span></span></h3>
+        <p><span class="en">Retired. It switched too fast to read on a phone. The timed showcase replaces it.</span><span class="es">Retirada. Cambiaba demasiado rápido para leerse en un teléfono. La vitrina temporizada la reemplaza.</span></p>
+      </div>
+      <div class="vcard">
+        <h3>Spin machine <span class="pill"><span class="en">Salons only</span><span class="es">Solo salones</span></span></h3>
+        <p><span class="en">Salons only, with photorealistic single-item images. Never a default anywhere else.</span><span class="es">Solo salones, con imágenes fotorrealistas de un solo artículo. Nunca una opción por defecto en otro lugar.</span></p>
+      </div>
+    </div>
+
+    <a class="labbtn" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener">
+      <span class="en">Open the Animation Lab</span><span class="es">Abrir el Animation Lab</span><span class="arr">→</span>
+    </a>
+  </section>
+
+  <!-- ================= JOBS ================= -->
+  <section class="screen" data-screen="jobs">
+    <p class="kick"><span class="en">Job feed</span><span class="es">Registro de trabajos</span></p>
+    <h2 class="big"><span class="en">Current work</span><span class="es">Trabajo actual</span></h2>
+    <p class="lede"><span class="en">Every job he has run, logged as it shipped.</span><span class="es">Cada trabajo que ha hecho, registrado al entregarse.</span></p>
+
+    <div class="feed">
+      <article class="job">
+        <div class="jtop">
+          <span class="datechip"><span class="en">Dec 15, 2026</span><span class="es">15 dic 2026</span></span>
+          <span class="pill hot"><span class="en">Done</span><span class="es">Listo</span></span>
+        </div>
+        <h3><span class="en">Capability upgrade: code library and media powers</span><span class="es">Mejora de capacidad: librería de código y poderes de medios</span></h3>
+        <p><span class="en">His library became working code: 9 proven patterns extracted from shipped builds. Media powers added to his system: photorealistic images, dirty/clean twins, short clips.</span><span class="es">Su librería se volvió código real: 9 patrones probados extraídos de sitios entregados. Poderes de medios agregados a su sistema: imágenes fotorrealistas, gemelos sucio/limpio, clips cortos.</span></p>
+      </article>
+
+      <article class="job">
+        <div class="jtop">
+          <span class="datechip"><span class="en">Dec 15, 2026</span><span class="es">15 dic 2026</span></span>
+          <span class="pill hot"><span class="en">Done</span><span class="es">Listo</span></span>
+        </div>
+        <h3><span class="en">ChatGPT harvest, filtered</span><span class="es">Cosecha de ChatGPT, filtrada</span></h3>
+        <p><span class="en">25 techniques harvested and run through Seba's rules before entering the library: 7 already held, 15 new untested candidates, 3 declined on locked verdicts.</span><span class="es">25 técnicas cosechadas y pasadas por las reglas de Seba antes de entrar a la librería: 7 ya conocidas, 15 candidatas nuevas sin probar, 3 descartadas por veredictos fijos.</span></p>
+      </article>
+
+      <article class="job">
+        <div class="jtop">
+          <span class="datechip"><span class="en">Dec 15, 2026</span><span class="es">15 dic 2026</span></span>
+          <span class="pill hot"><span class="en">Live</span><span class="es">En vivo</span></span>
+        </div>
+        <h3><span class="en">Animation Lab expansion</span><span class="es">Expansión del Animation Lab</span></h3>
+        <p><span class="en">Seba's old study videos mined for techniques. Six new live demos added: SVG-to-3D extrusion, Neumorphism, Animated loaders, Wash wipe, Before/after slider, Polish-a-hood. The Lab now holds 16 techniques.</span><span class="es">Los videos de estudio viejos de Seba, minados en busca de técnicas. Seis demos nuevas en vivo: extrusión SVG a 3D, neumorfismo, loaders animados, wash wipe, deslizador antes/después, polish-a-hood. El Lab ahora guarda 16 técnicas.</span></p>
+      </article>
+
+      <article class="job">
+        <div class="jtop">
+          <span class="datechip"><span class="en">Dec 15, 2026</span><span class="es">15 dic 2026</span></span>
+          <span class="pill hot"><span class="en">Live</span><span class="es">En vivo</span></span>
+        </div>
+        <h3><span class="en">Animation Lab v1</span><span class="es">Animation Lab v1</span></h3>
+        <p><span class="en">The Lab built: 10 live technique demos with a Flow field hero. QC passed. Live at the Animation Lab preview.</span><span class="es">El Lab construido: 10 demos de técnicas en vivo con un héroe Flow field. QC pasado. En vivo en la vista previa del Animation Lab.</span></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= RULES ================= -->
+  <section class="screen" data-screen="rules">
+    <p class="kick"><span class="en">How he works</span><span class="es">Cómo trabaja</span></p>
+    <h2 class="big"><span class="en">His rules</span><span class="es">Sus reglas</span></h2>
+    <p class="lede"><span class="en">Locked by Seba. They do not bend per job.</span><span class="es">Fijadas por Seba. No se doblan por trabajo.</span></p>
+
+    <div class="rules">
+      <div class="rrow"><span class="rn">1</span><div>
+        <h3><span class="en">Preview first</span><span class="es">Vista previa primero</span></h3>
+        <p><span class="en">Nothing goes live without Seba's approval. Every build lands on a staging preview first.</span><span class="es">Nada sale en vivo sin la aprobación de Seba. Cada construcción llega primero a una vista previa.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">2</span><div>
+        <h3><span class="en">The zero-error bar</span><span class="es">La barra de cero errores</span></h3>
+        <p><span class="en">Test everything, hunt for mistakes, fix them unprompted. Ship only when the check comes back clean.</span><span class="es">Probar todo, cazar errores, arreglarlos sin que se lo pidan. Entregar solo cuando la revisión sale limpia.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">3</span><div>
+        <h3><span class="en">Photorealistic or nothing</span><span class="es">Fotorrealista o nada</span></h3>
+        <p><span class="en">Real photos first, the business's own before stock. Generated media is disclosed to Seba before it ships.</span><span class="es">Fotos reales primero, las del negocio antes que las de stock. Todo medio generado se le dice a Seba antes de entregarse.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">4</span><div>
+        <h3><span class="en">Never the word AI on a client site</span><span class="es">Nunca la palabra IA en un sitio de cliente</span></h3>
+        <p><span class="en">Samples are "example designs." No reviews or testimonials until there are real clients.</span><span class="es">Las muestras son "diseños de ejemplo". Sin reseñas ni testimonios hasta que haya clientes reales.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">5</span><div>
+        <h3><span class="en">Vanilla only</span><span class="es">Solo vanilla</span></h3>
+        <p><span class="en">Zero libraries by default. Content stays visible even if scripts fail, and reduced motion is respected.</span><span class="es">Cero librerías por defecto. El contenido se mantiene visible aunque los scripts fallen, y se respeta el movimiento reducido.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">6</span><div>
+        <h3><span class="en">Short pages, phone first</span><span class="es">Páginas cortas, teléfono primero</span></h3>
+        <p><span class="en">People get bored scrolling. Phone and desktop get different layouts, verified at 390px and on desktop, every time.</span><span class="es">La gente se aburre bajando. Teléfono y computadora llevan diseños distintos, verificados a 390px y en escritorio, siempre.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">7</span><div>
+        <h3><span class="en">Seba's verdicts are law</span><span class="es">Los veredictos de Seba son ley</span></h3>
+        <p><span class="en">Rejected stays rejected. Retired stays retired. Subtle motion reads as no motion, so motion must be obvious in the first second.</span><span class="es">Lo rechazado sigue rechazado. Lo retirado sigue retirado. El movimiento sutil se lee como ningún movimiento, así que el movimiento debe ser obvio en el primer segundo.</span></p>
+      </div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* Shared flags (scope rule: sibling blocks must see these). */
+var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+</script>
+<script>
+/* ---------- language toggle ---------- */
+(function(){
+  var html = document.documentElement;
+  var bEn = document.getElementById('btn-en'), bEs = document.getElementById('btn-es');
+  function set(lang){
+    html.setAttribute('data-lang', lang);
+    html.setAttribute('lang', lang);
+    bEn.classList.toggle('on', lang === 'en');
+    bEs.classList.toggle('on', lang === 'es');
+  }
+  bEn.addEventListener('click', function(){ set('en'); });
+  bEs.addEventListener('click', function(){ set('es'); });
+})();
+</script>
+<script>
+/* ---------- tabs ---------- */
+var libCounted = false;
+(function(){
+  var btns = Array.prototype.slice.call(document.querySelectorAll('nav.tabs button[data-tab]'));
+  var screens = {};
+  document.querySelectorAll('.screen[data-screen]').forEach(function(s){ screens[s.getAttribute('data-screen')] = s; });
+  function go(name){
+    btns.forEach(function(b){
+      var on = b.getAttribute('data-tab') === name;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Object.keys(screens).forEach(function(k){ screens[k].classList.toggle('active', k === name); });
+    window.scrollTo(0, 0);
+    if (name === 'library' && !libCounted){ libCounted = true; runLibCount(); }
+  }
+  function runLibCount(){
+    var el = document.getElementById('lib-count'), target = 78;
+    if (REDUCED || !el){ if (el) el.textContent = target; return; }
+    var t0 = null;
+    function step(ts){
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / 900);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ go(b.getAttribute('data-tab')); }); });
+  document.getElementById('brand-home').addEventListener('click', function(e){ e.preventDefault(); go('studio'); });
+})();
+</script>
+<script>
+/* ---------- hero flow field (the proven shared engine, as shipped in the Lab) ---------- */
+(function(){
+  if (REDUCED) return;
+  var cv = document.querySelector('.hero canvas.flow');
+  if (!cv) return;
+  var sec = cv.parentElement, ctx = cv.getContext('2d');
+  if (!ctx) return;
+  var fade = cv.getAttribute('data-fade') || 'rgba(20,21,23,.055)';
+  var strokes = (cv.getAttribute('data-strokes') || 'rgba(228,230,233,.30)').split('|');
+  var W = 0, H = 0, parts = [], mx = -9999, my = -9999, running = false;
+  function angle(x, y, t){ return Math.sin(x * .004 + t * .00022) * 1.4 + Math.cos(y * .005 - t * .00017) * 1.4; }
+  function spawn(p){ p.x = Math.random() * W; p.y = Math.random() * H; p.life = 40 + Math.random() * 80; p.c = strokes[Math.floor(Math.random() * strokes.length)]; return p; }
+  function size(){
+    var r = sec.getBoundingClientRect();
+    W = cv.width = Math.max(1, Math.floor(r.width)); H = cv.height = Math.max(1, Math.floor(r.height));
+    var small = W < 640;
+    var n = small ? Math.min(340, Math.floor(W * H / 4200)) : Math.min(650, Math.floor(W * H / 2600));
+    parts = []; for (var i = 0; i < n; i++) parts.push(spawn({}));
+  }
+  function frame(now){
+    if (!running) return;
+    ctx.fillStyle = fade; ctx.fillRect(0, 0, W, H); ctx.lineWidth = 1;
+    for (var i = 0; i < parts.length; i++){
+      var p = parts[i], dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy, a = angle(p.x, p.y, now);
+      if (d2 < 16900) a += Math.atan2(dy, dx) + 1.2;
+      var nx = p.x + Math.cos(a) * 1.6, ny = p.y + Math.sin(a) * 1.6;
+      ctx.strokeStyle = p.c; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(nx, ny); ctx.stroke();
+      p.x = nx; p.y = ny; p.life--;
+      if (p.life < 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) spawn(p);
+    }
+    requestAnimationFrame(frame);
+  }
+  sec.addEventListener('pointermove', function(e){ var r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
+  sec.addEventListener('pointerleave', function(){ mx = -9999; my = -9999; });
+  new IntersectionObserver(function(en){
+    if (en[0].isIntersecting && !running){ running = true; requestAnimationFrame(frame); }
+    else if (!en[0].isIntersecting) running = false;
+  }, { threshold: 0.02 }).observe(sec);
+  size();
+  if (window.ResizeObserver) new ResizeObserver(size).observe(sec);
+  window.addEventListener('resize', size);
+})();
+</script>
+</body>
+</html>
