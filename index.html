@@ -61,7 +61,8 @@ nav.tabs button.on::after{content:"";position:absolute;background:#eceef0;border
 @media (max-width:959px){
   nav.tabs{left:0;right:0;bottom:0;height:var(--bar-h);display:flex;border-top:1px solid var(--line);
     padding:6px 4px env(safe-area-inset-bottom)}
-  nav.tabs button{flex:1;flex-direction:column;justify-content:center;gap:4px;padding:4px 0 2px;border-radius:10px}
+  nav.tabs button{flex:1;flex-direction:column;justify-content:center;gap:0;padding:4px 0 2px;border-radius:10px}
+  nav.tabs button .tlabel{display:none}
   nav.tabs button.on{background:var(--ch2)}
   nav.tabs button.on::after{top:-7px;left:50%;transform:translateX(-50%);width:26px;height:3px}
 }
@@ -202,12 +203,13 @@ main{padding-top:var(--head-h);min-height:100svh}
 .rrow h3{font-size:19.5px;line-height:1.25}
 .rrow p{margin:3px 0 0;color:var(--mut);font-size:14px}
 
-/* six tabs on the phone bar: tighten labels so nothing wraps or clips */
+/* phone bar is icons only (Seba, Dec 15 late): labels live in aria-label
+   and in the panel headings; the desktop rail keeps its text labels */
 @media (max-width:959px){
   nav.tabs{padding-left:4px;padding-right:4px}
-  nav.tabs button{padding-left:1px;padding-right:1px;gap:3px}
-  nav.tabs button svg{width:20px;height:20px}
-  nav.tabs button .tlabel{font-size:9.5px;letter-spacing:.05em;white-space:nowrap}
+  nav.tabs button{padding-left:1px;padding-right:1px;gap:0}
+  nav.tabs button svg{width:24px;height:24px}
+  nav.tabs button .tlabel{display:none}
 }
 
 /* ---------- talk: live chat (v4) ---------- */
@@ -223,6 +225,8 @@ main{padding-top:var(--head-h);min-height:100svh}
 .trow{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 14px}
 .tchip{border:1px solid var(--line2);background:var(--ch2);color:var(--txt);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:600}
 .tchip.primary{background:#eceef0;color:#141517;border-color:#eceef0}
+.tchip svg{width:14px;height:14px;vertical-align:-2px;margin-right:6px}
+.resendbar{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 .tsettings{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
 .tsettings p{margin:0;color:var(--mut);font-size:14.5px}
 .tsettings .trow{margin:12px 0 0}
@@ -254,6 +258,12 @@ main{padding-top:var(--head-h);min-height:100svh}
 .tset-h{font-family:var(--serif);font-weight:400;font-size:18px;margin:0 0 8px}
 .tset-steps{margin:0 0 10px;padding-left:20px;color:var(--mut);font-size:13.5px;line-height:1.5}
 .tnote2{margin:10px 0 0;color:var(--dim);font-size:13px;line-height:1.45}
+.keystat{margin:10px 0 0;color:var(--mut);font-size:12.5px;letter-spacing:.05em}
+.keystat:empty{display:none}
+.keynote{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--mut)}
+.keynote:empty{display:none}
+.keynote.ok{color:#8fce9f}
+.keynote.err{color:#e79a9a}
 .brainrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
 .brainrow button.on{background:#eceef0;color:#141517;border-color:#eceef0}
 .pubbar{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
@@ -300,35 +310,35 @@ main{padding-top:var(--head-h);min-height:100svh}
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Animator app">
-  <button type="button" role="tab" data-tab="studio" class="on" aria-selected="true">
+  <button type="button" role="tab" data-tab="studio" class="on" aria-selected="true" aria-label="Studio">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>
     <span class="tlabel"><span class="en">Studio</span><span class="es">Estudio</span></span>
   </button>
-  <button type="button" role="tab" data-tab="sites" aria-selected="false">
+  <button type="button" role="tab" data-tab="sites" aria-selected="false" aria-label="Sites">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5Z"/></svg>
     <span class="tlabel"><span class="en">Sites</span><span class="es">Sitios</span></span>
   </button>
-  <button type="button" role="tab" data-tab="motion" aria-selected="false">
+  <button type="button" role="tab" data-tab="motion" aria-selected="false" aria-label="Motion">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.8v6.4L15.4 12 10 8.8Z"/></svg>
     <span class="tlabel"><span class="en">Motion</span><span class="es">Movimiento</span></span>
   </button>
-  <button type="button" role="tab" data-tab="library" aria-selected="false">
+  <button type="button" role="tab" data-tab="library" aria-selected="false" aria-label="Library">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
     <span class="tlabel"><span class="en">Library</span><span class="es">Librería</span></span>
   </button>
-  <button type="button" role="tab" data-tab="jobs" aria-selected="false">
+  <button type="button" role="tab" data-tab="jobs" aria-selected="false" aria-label="Jobs">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/></svg>
     <span class="tlabel"><span class="en">Jobs</span><span class="es">Trabajos</span></span>
   </button>
-  <button type="button" role="tab" data-tab="social" aria-selected="false">
+  <button type="button" role="tab" data-tab="social" aria-selected="false" aria-label="Social">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.8" r="2.6"/><circle cx="17.5" cy="18.2" r="2.6"/><path d="M8.3 10.8 15.2 7.1M8.3 13.2l6.9 3.7"/></svg>
     <span class="tlabel"><span class="en">Social</span><span class="es">Redes</span></span>
   </button>
-  <button type="button" role="tab" data-tab="rules" aria-selected="false">
+  <button type="button" role="tab" data-tab="rules" aria-selected="false" aria-label="Rules">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
     <span class="tlabel"><span class="en">Rules</span><span class="es">Reglas</span></span>
   </button>
-  <button type="button" role="tab" data-tab="talk" aria-selected="false">
+  <button type="button" role="tab" data-tab="talk" aria-selected="false" aria-label="Talk">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4.5H4a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 4 16.5h13.5L21 20v-14a1.5 1.5 0 0 0-1-1.5Z"/><path d="M7 9h10M7 12.5h6.5"/></svg>
     <span class="tlabel"><span class="en">Talk</span><span class="es">Hablar</span></span>
   </button>
@@ -1138,6 +1148,7 @@ main{padding-top:var(--head-h);min-height:100svh}
         <button type="button" class="tchip" id="tc-clear"><span class="en">Clear chat</span><span class="es">Borrar chat</span></button>
         <button type="button" class="tchip" id="tc-settings"><span class="en">Settings</span><span class="es">Ajustes</span></button>
         <button type="button" class="tchip" id="tc-brain">Brain: Gemini</button>
+        <button type="button" class="tchip" id="tc-refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span class="en">Refresh</span><span class="es">Actualizar</span></button>
       </div>
       <div class="tsettings" id="tc-sheet" hidden>
         <h4 class="tset-h"><span class="en">Brain</span><span class="es">Cerebro</span></h4>
@@ -1153,8 +1164,11 @@ main{padding-top:var(--head-h);min-height:100svh}
         <div class="trow">
           <button type="button" class="save" id="tc-save"><span class="en">Save key</span><span class="es">Guardar clave</span></button>
           <button type="button" class="danger" id="tc-remove"><span class="en">Remove key</span><span class="es">Quitar clave</span></button>
+          <button type="button" id="tc-key-test"><span class="en">Test</span><span class="es">Probar</span></button>
           <button type="button" id="tc-close"><span class="en">Close</span><span class="es">Cerrar</span></button>
         </div>
+        <p class="keystat" id="tc-key-stat"></p>
+        <p class="keynote" id="tc-key-note" role="status"></p>
         <div class="tset">
           <h4 class="tset-h"><span class="en">Groq key</span><span class="es">Clave de Groq</span></h4>
           <ol class="tset-steps">
@@ -1169,7 +1183,10 @@ main{padding-top:var(--head-h);min-height:100svh}
           <div class="trow">
             <button type="button" class="save" id="tc-groq-save"><span class="en">Save Groq key</span><span class="es">Guardar clave de Groq</span></button>
             <button type="button" class="danger" id="tc-groq-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+            <button type="button" id="tc-groq-test"><span class="en">Test</span><span class="es">Probar</span></button>
           </div>
+          <p class="keystat" id="tc-groq-stat"></p>
+          <p class="keynote" id="tc-groq-note" role="status"></p>
         </div>
         <div class="tset">
           <h4 class="tset-h"><span class="en">OpenRouter key</span><span class="es">Clave de OpenRouter</span></h4>
@@ -1185,7 +1202,10 @@ main{padding-top:var(--head-h);min-height:100svh}
           <div class="trow">
             <button type="button" class="save" id="tc-or-save"><span class="en">Save OpenRouter key</span><span class="es">Guardar clave de OpenRouter</span></button>
             <button type="button" class="danger" id="tc-or-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+            <button type="button" id="tc-or-test"><span class="en">Test</span><span class="es">Probar</span></button>
           </div>
+          <p class="keystat" id="tc-or-stat"></p>
+          <p class="keynote" id="tc-or-note" role="status"></p>
         </div>
         <div class="tset">
           <h4 class="tset-h"><span class="en">GitHub publishing</span><span class="es">Publicación en GitHub</span></h4>
@@ -1202,7 +1222,10 @@ main{padding-top:var(--head-h);min-height:100svh}
           <div class="trow">
             <button type="button" class="save" id="tc-gh-save"><span class="en">Save token</span><span class="es">Guardar token</span></button>
             <button type="button" class="danger" id="tc-gh-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+            <button type="button" id="tc-gh-test"><span class="en">Test</span><span class="es">Probar</span></button>
           </div>
+          <p class="keystat" id="tc-gh-stat"></p>
+          <p class="keynote" id="tc-gh-note" role="status"></p>
         </div>
         <div class="tset">
           <h4 class="tset-h"><span class="en">Pexels photos</span><span class="es">Fotos de Pexels</span></h4>
@@ -1217,7 +1240,10 @@ main{padding-top:var(--head-h);min-height:100svh}
           <div class="trow">
             <button type="button" class="save" id="tc-px-save"><span class="en">Save Pexels key</span><span class="es">Guardar clave de Pexels</span></button>
             <button type="button" class="danger" id="tc-px-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+            <button type="button" id="tc-px-test"><span class="en">Test</span><span class="es">Probar</span></button>
           </div>
+          <p class="keystat" id="tc-px-stat"></p>
+          <p class="keynote" id="tc-px-note" role="status"></p>
         </div>
         <div class="tset">
           <h4 class="tset-h"><span class="en">Web3Forms</span><span class="es">Web3Forms</span></h4>
@@ -1231,7 +1257,10 @@ main{padding-top:var(--head-h);min-height:100svh}
           <div class="trow">
             <button type="button" class="save" id="tc-w3-save"><span class="en">Save Web3Forms key</span><span class="es">Guardar clave de Web3Forms</span></button>
             <button type="button" class="danger" id="tc-w3-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+            <button type="button" id="tc-w3-test"><span class="en">Test</span><span class="es">Probar</span></button>
           </div>
+          <p class="keystat" id="tc-w3-stat"></p>
+          <p class="keynote" id="tc-w3-note" role="status"></p>
         </div>
       </div>
       <div class="tsettings" id="tc-pubsheet" hidden>
@@ -1351,6 +1380,11 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
       errGeneric: "Something went wrong. Try again.",
       errEmpty: "The Animator sent back an empty reply. Try again.",
       errGoogleSaid: "Google said",
+      errGroqSaid: "Groq said",
+      errORSaid: "OpenRouter said",
+      errBusySvc: "All of %S%'s free models are busy or capped right now. Wait a minute and send again.",
+      errQuotaSvc: "Free limit hit for now. It resets on %S%'s clock.",
+      errNetSvc: "Could not reach %S% (network error). Check your connection and try again.",
       errBusy: "All of Google's free models are busy or capped right now. Wait a minute and send again.",
       nothingToSend: "Nothing to send yet.",
       nothingToCopy: "Nothing to copy yet.",
@@ -1365,6 +1399,15 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
       stHop: "First model busy, switching to the next one…",
       stPhotos: "Finding real photos…",
       stLong: "Full sites can take a couple of minutes. He is still working.",
+      stAnswering: "Answering…",
+      streamCut: "(The reply cut off here. Ask me to continue and I will pick it up.)",
+      keySavedState: "Saved",
+      keySavedNote: "Key saved on this device.",
+      keyWorks: "Key works.",
+      keyTesting: "Testing…",
+      keyTestFail: "Test failed",
+      w3TestNote: "Saved on this device. Web3Forms has no test endpoint, so this key can only be proven by a real form submission from one of his sites.",
+      resendBtn: "Resend",
       pubBtn: "Publish this site",
       ghSaid: "GitHub said",
       pubTokenErr: "That GitHub token did not work. Check it in Settings.",
@@ -1391,6 +1434,11 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
       errGeneric: "Algo salió mal. Inténtalo de nuevo.",
       errEmpty: "El Animator devolvió una respuesta vacía. Inténtalo de nuevo.",
       errGoogleSaid: "Google dijo",
+      errGroqSaid: "Groq dijo",
+      errORSaid: "OpenRouter dijo",
+      errBusySvc: "Todos los modelos gratuitos de %S% están ocupados o llegaron a su límite ahora mismo. Espera un minuto y envía de nuevo.",
+      errQuotaSvc: "Límite gratuito alcanzado por ahora. Se reinicia con el reloj de %S%.",
+      errNetSvc: "No se pudo llegar a %S% (error de red). Revisa tu conexión e inténtalo de nuevo.",
       errBusy: "Todos los modelos gratuitos de Google están ocupados o llegaron a su límite ahora mismo. Espera un minuto y envía de nuevo.",
       nothingToSend: "Nada para enviar todavía.",
       nothingToCopy: "Nada para copiar todavía.",
@@ -1405,6 +1453,15 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
       stHop: "El primer modelo está ocupado, cambiando al siguiente…",
       stPhotos: "Buscando fotos reales…",
       stLong: "Los sitios completos pueden tardar un par de minutos. Sigue trabajando.",
+      stAnswering: "Respondiendo…",
+      streamCut: "(La respuesta se cortó aquí. Pídeme que continúe y la retomo.)",
+      keySavedState: "Guardada",
+      keySavedNote: "Clave guardada en este dispositivo.",
+      keyWorks: "La clave funciona.",
+      keyTesting: "Probando…",
+      keyTestFail: "La prueba falló",
+      w3TestNote: "Guardada en este dispositivo. Web3Forms no tiene endpoint de prueba, así que esta clave solo se comprueba con un envío real desde uno de sus sitios.",
+      resendBtn: "Reenviar",
       pubBtn: "Publicar este sitio",
       ghSaid: "GitHub dijo",
       pubTokenErr: "Ese token de GitHub no funcionó. Revísalo en Ajustes.",
@@ -1445,7 +1502,7 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   function setKey(v){ try { if (v) localStorage.setItem(LS_KEY, v); else localStorage.removeItem(LS_KEY); } catch (e) {} }
   var LS_GH = "animator_github_token", LS_PX = "animator_pexels_key", LS_W3 = "animator_web3forms_key",
       LS_GROQ = "animator_groq_key", LS_OR = "animator_openrouter_key",
-      LS_BRAINCHOICE = "animator_brain_choice", LS_MODEL = "animator_model_idx";
+      LS_BRAINCHOICE = "animator_brain_choice", LS_MODEL = "animator_gemini_model_idx";
   function getLS(k){ try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
   function setLS(k, v){ try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function getGHToken(){ return getLS(LS_GH); }
@@ -1468,6 +1525,23 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     if (raw) { var parsed = JSON.parse(raw); if (Object.prototype.toString.call(parsed) === "[object Array]") chatLog = parsed; }
   } catch (e) { chatLog = []; }
   function saveChat(){ try { localStorage.setItem(LS_CHAT, JSON.stringify(chatLog.slice(-80))); } catch (e) {} }
+
+  /* ---------- interrupted-send recovery ----------
+     A send stamps a pending marker next to the history. A finished turn
+     (reply or final error) clears it. If the app dies mid-send (Seba
+     closes the phone app to refresh), the marker survives, and on load
+     the swallowed message gets a one-tap Resend instead of a retype. */
+  var LS_PENDING = "animator_pending_v1";
+  function setPending(text){ try { localStorage.setItem(LS_PENDING, JSON.stringify({ text: text, ts: Date.now() })); } catch (e) {} }
+  function clearPending(){ try { localStorage.removeItem(LS_PENDING); } catch (e) {} }
+  function getPending(){
+    try {
+      var rawP = localStorage.getItem(LS_PENDING);
+      if (!rawP) return null;
+      var p = JSON.parse(rawP);
+      return (p && typeof p.text === "string" && p.text) ? p : null;
+    } catch (e) { return null; }
+  }
 
   /* ---------- views ---------- */
   var setupEl = document.getElementById('talk-setup');
@@ -1554,9 +1628,51 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   }
   function renderChat(){
     msgsEl.innerHTML = "";
-    if (!chatLog.length) { bubble("model", tt("welcome")); return; }
+    if (!chatLog.length) { bubble("model", tt("welcome")); maybeResend(); return; }
     for (var i = 0; i < chatLog.length; i++) renderEntry(chatLog[i]);
     scrollDown();
+    maybeResend();
+  }
+  function maybeResend(){
+    var p = getPending();
+    if (!p || busy) return;
+    var last = chatLog[chatLog.length - 1];
+    var resolved = !!last && (last.role === "error" || (last.role === "model" && last.kind !== "photo-req"));
+    if (resolved) { clearPending(); return; }
+    var idx = -1;
+    for (var i = chatLog.length - 1; i >= 0; i--) {
+      if (chatLog[i].role === "user" && chatLog[i].kind !== "photo-res") { idx = i; break; }
+    }
+    if (idx === -1 || chatLog[idx].text !== p.text) {
+      /* the message never made it into the saved history: put it back */
+      chatLog.push({ role: "user", text: p.text });
+      saveChat();
+      renderChat();
+      return;
+    }
+    var el = msgsEl.children[idx];
+    if (!el || el.querySelector(".resendbar")) return;
+    var bar = document.createElement("div");
+    bar.className = "resendbar";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pubbtn";
+    btn.textContent = tt("resendBtn");
+    btn.addEventListener('click', function(){ resendPending(); });
+    bar.appendChild(btn);
+    el.appendChild(bar);
+    scrollDown();
+  }
+  function resendPending(){
+    if (busy) return;
+    var p = getPending();
+    if (!p) return;
+    if (!hasCurrentKey()) { sheet.hidden = false; updateBrainUI(); return; }
+    var bar = msgsEl.querySelector(".resendbar");
+    if (bar) bar.parentNode.removeChild(bar);
+    setPending(p.text);
+    busy = true; sendBtn.disabled = true; startStatus();
+    attemptChat(0);
   }
 
   /* ---------- setup ---------- */
@@ -1583,16 +1699,18 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   document.getElementById('tc-settings').addEventListener('click', function(){
     newKeyInput.value = "";
     sheet.hidden = !sheet.hidden;
+    if (!sheet.hidden) renderAllKeyStats();
   });
   document.getElementById('tc-close').addEventListener('click', function(){ sheet.hidden = true; });
   document.getElementById('tc-save').addEventListener('click', function(){
     var v = (newKeyInput.value || "").trim();
-    if (v) setKey(v);
+    if (v) { setKey(v); flashSaved(LS_KEY); }
     sheet.hidden = true;
     showTalk();
   });
   document.getElementById('tc-remove').addEventListener('click', function(){
     setKey("");
+    clearKeySpot(LS_KEY);
     sheet.hidden = true;
     showTalk();
   });
@@ -1600,6 +1718,7 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   /* ---------- brain picker + header chip ---------- */
   document.querySelectorAll('#tc-sheet [data-brain]').forEach(function (b) {
     b.addEventListener('click', function(){
+      if (brainChoice !== b.getAttribute('data-brain')) dropWorkingModel();
       brainChoice = b.getAttribute('data-brain');
       setLS(LS_BRAINCHOICE, brainChoice);
       updateBrainUI();
@@ -1609,8 +1728,9 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     var keyed = ["gemini", "groq", "openrouter"].filter(function (k) {
       return k === "gemini" ? !!getKey() : (k === "groq" ? !!getGroqKey() : !!getORKey());
     });
-    if (keyed.length < 2) { sheet.hidden = false; return; }
+    if (keyed.length < 2) { sheet.hidden = false; renderAllKeyStats(); return; }
     brainChoice = keyed[(keyed.indexOf(brainChoice) + 1) % keyed.length];
+    dropWorkingModel();
     setLS(LS_BRAINCHOICE, brainChoice);
     updateBrainUI();
   });
@@ -1621,12 +1741,13 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     if (!inp) return;
     document.getElementById(saveId).addEventListener('click', function(){
       var v = (inp.value || "").trim();
-      if (v) { setLS(lsKey, v); inp.value = ""; }
+      if (v) { setLS(lsKey, v); inp.value = ""; flashSaved(lsKey); }
       if (after) after();
     });
     document.getElementById(removeId).addEventListener('click', function(){
       setLS(lsKey, "");
       inp.value = "";
+      clearKeySpot(lsKey);
       if (after) after();
     });
   }
@@ -1635,6 +1756,106 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   bindKey('tc-w3key', 'tc-w3-save', 'tc-w3-remove', LS_W3, null);
   bindKey('tc-groqkey', 'tc-groq-save', 'tc-groq-remove', LS_GROQ, updateBrainUI);
   bindKey('tc-orkey', 'tc-or-save', 'tc-or-remove', LS_OR, updateBrainUI);
+
+  /* ---------- key saved states + test buttons ----------
+     Every key field shows a persistent saved state (Saved + last 4) so a
+     save never looks like nothing happened, plus a Test button that pings
+     the real service and answers in plain words. Test results never echo
+     the key itself. Web3Forms has no verify endpoint: its Test states
+     that honestly instead of faking a pass. */
+  var KEY_SPOTS = [
+    { ls: LS_KEY, stat: "tc-key-stat", note: "tc-key-note", get: getKey, kind: "gemini" },
+    { ls: LS_GROQ, stat: "tc-groq-stat", note: "tc-groq-note", get: getGroqKey, kind: "groq" },
+    { ls: LS_OR, stat: "tc-or-stat", note: "tc-or-note", get: getORKey, kind: "openrouter" },
+    { ls: LS_GH, stat: "tc-gh-stat", note: "tc-gh-note", get: getGHToken, kind: "github" },
+    { ls: LS_PX, stat: "tc-px-stat", note: "tc-px-note", get: getPexelsKey, kind: "pexels" },
+    { ls: LS_W3, stat: "tc-w3-stat", note: "tc-w3-note", get: getW3Key, kind: "web3forms" }
+  ];
+  function keySpot(ls){
+    for (var i = 0; i < KEY_SPOTS.length; i++) if (KEY_SPOTS[i].ls === ls) return KEY_SPOTS[i];
+    return null;
+  }
+  function renderKeyStat(spot){
+    var el = document.getElementById(spot.stat);
+    if (!el) return;
+    var v = spot.get();
+    el.textContent = v ? tt("keySavedState") + " ····" + v.slice(-4) : "";
+  }
+  function renderAllKeyStats(){ for (var i = 0; i < KEY_SPOTS.length; i++) renderKeyStat(KEY_SPOTS[i]); }
+  function keyNote(spot, cls, text){
+    var el = document.getElementById(spot.note);
+    if (!el) return;
+    el.className = "keynote" + (cls ? " " + cls : "");
+    el.textContent = text || "";
+  }
+  function flashSaved(ls){
+    var spot = keySpot(ls);
+    if (!spot) return;
+    renderKeyStat(spot);
+    keyNote(spot, "ok", tt("keySavedNote"));
+  }
+  function clearKeySpot(ls){
+    var spot = keySpot(ls);
+    if (!spot) return;
+    renderKeyStat(spot);
+    keyNote(spot, "", "");
+  }
+  function testKey(spot){
+    var v = spot.get();
+    if (!v) { keyNote(spot, "err", tt("errNoKey")); return; }
+    if (spot.kind === "web3forms") { keyNote(spot, "", tt("w3TestNote")); return; }
+    keyNote(spot, "", tt("keyTesting"));
+    if (spot.kind === "gemini") {
+      fetch("https://generativelanguage.googleapis.com/v1beta/models", { headers: { "x-goog-api-key": v } }).then(function (res) {
+        if (res.ok) { keyNote(spot, "ok", tt("keyWorks")); return; }
+        res.text().then(function (bt) { keyNote(spot, "err", tt("errKey") + " " + said(res.status, googleMsg(bt))); });
+      }).catch(function () { keyNote(spot, "err", tt("errNet")); });
+      return;
+    }
+    if (spot.kind === "groq") {
+      fetchModels("groq", function (status, d) {
+        if (status === 200 && d) {
+          var w = pickDiscovered("groq", d);
+          if (w) setLS(OPENAI_ENGINES.groq.lsModel, w);
+          keyNote(spot, "ok", tt("keyWorks"));
+          return;
+        }
+        keyNote(spot, "err", tt("keyTestFail") + (status ? " (" + status + ")" : ""));
+      });
+      return;
+    }
+    if (spot.kind === "openrouter") {
+      fetch("https://openrouter.ai/api/v1/auth/key", { headers: { "Authorization": "Bearer " + v } }).then(function (res) {
+        if (res.ok) { keyNote(spot, "ok", tt("keyWorks")); return; }
+        res.text().then(function (bt) { keyNote(spot, "err", tt("keyTestFail") + " " + saidSvc("openrouter", res.status, openAiMsg(bt))); });
+      }).catch(function () { keyNote(spot, "err", svcText("errNetSvc", "openrouter")); });
+      return;
+    }
+    if (spot.kind === "github") {
+      ghApi("GET", "").then(function (r) {
+        if (r.status === 200) { keyNote(spot, "ok", tt("keyWorks")); return; }
+        if (r.status === 401 || r.status === 403) { keyNote(spot, "err", tt("pubTokenErr") + " " + ghSaid(r)); return; }
+        if (r.status === 404) { keyNote(spot, "err", tt("pubRepoErr") + " " + ghSaid(r)); return; }
+        keyNote(spot, "err", ghSaid(r) || tt("keyTestFail"));
+      }).catch(function () { keyNote(spot, "err", tt("keyTestFail")); });
+      return;
+    }
+    if (spot.kind === "pexels") {
+      fetch("https://api.pexels.com/v1/search?query=sky&per_page=1", { headers: { "Authorization": v } }).then(function (res) {
+        if (res.ok) { keyNote(spot, "ok", tt("keyWorks")); return; }
+        keyNote(spot, "err", tt("keyTestFail") + " (" + res.status + ")");
+      }).catch(function () { keyNote(spot, "err", tt("keyTestFail")); });
+      return;
+    }
+  }
+  (function(){
+    var testBtns = { gemini: "tc-key-test", groq: "tc-groq-test", openrouter: "tc-or-test", github: "tc-gh-test", pexels: "tc-px-test", web3forms: "tc-w3-test" };
+    KEY_SPOTS.forEach(function (spot) {
+      var b = document.getElementById(testBtns[spot.kind]);
+      if (b) b.addEventListener('click', function(){ testKey(spot); });
+    });
+  })();
+
 
   /* ---------- GitHub publishing ---------- */
   var GH_REPO_API = "https://api.github.com/repos/theogelephant/animator-sites";
@@ -1790,6 +2011,11 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   var MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
   var modelIdx = 0;
   (function(){ var sm = parseInt(getLS(LS_MODEL) || "0", 10); if (!isNaN(sm) && sm >= 0 && sm < MODELS.length) modelIdx = sm; })();
+  /* The working model is an index into the Gemini-only MODELS list and is
+     read and written ONLY by the Gemini path. As a second lock, switching
+     brains drops it, so a model remembered under one brain can never be
+     carried into another. */
+  function dropWorkingModel(){ modelIdx = 0; setLS(LS_MODEL, ""); }
   var ATTEMPT_TIMEOUT_MS = 45000;
   var typingEl = document.getElementById('tc-typing');
   var inputEl = document.getElementById('tc-input');
@@ -1800,60 +2026,147 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     catch (e) { return ""; }
   }
   function said(status, gmsg){ return tt("errGoogleSaid") + " (" + status + ")" + (gmsg ? ": " + gmsg : ""); }
-  function tryModel(idx, key, payload, done, retried503){
-    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + MODELS[idx] + ":generateContent?key=" + encodeURIComponent(key);
+  /* Error text must name the service that actually answered. said() above
+     is Google-only (Gemini path); the OpenAI-shape engines use these. */
+  function saidSvc(engine, status, msg){
+    var k = engine === "groq" ? "errGroqSaid" : "errORSaid";
+    return tt(k) + " (" + status + ")" + (msg ? ": " + msg : "");
+  }
+  function svcText(k, engine){ return tt(k).replace(/%S%/g, BRAIN_LABELS[engine] || engine); }
+  /* ---------- streaming replies (SSE) ----------
+     Replies paint token by token into the bubble as they arrive. A stream
+     that dies after text arrived keeps the partial text with a plain
+     cut-off note instead of an error card. */
+  function readSse(res, onData){
+    if (!res.body || !res.body.getReader) return Promise.reject(new Error("no stream body"));
+    var reader = res.body.getReader();
+    var dec = new TextDecoder();
+    var buf = "";
+    function handleEvent(raw){
+      var lines = raw.split("\n"), data = "", i, L;
+      for (i = 0; i < lines.length; i++) {
+        L = lines[i];
+        if (L.indexOf("data:") === 0) data += (data ? "\n" : "") + L.slice(5).replace(/^ /, "");
+      }
+      if (!data || data === "[DONE]") return;
+      try { onData(JSON.parse(data)); } catch (e) {}
+    }
+    function pump(){
+      return reader.read().then(function (r) {
+        if (r.done) { if (buf.trim()) handleEvent(buf); return; }
+        buf += dec.decode(r.value, { stream: true }).replace(/\r\n/g, "\n");
+        var cut;
+        while ((cut = buf.indexOf("\n\n")) >= 0) {
+          var raw = buf.slice(0, cut);
+          buf = buf.slice(cut + 2);
+          if (raw.trim()) handleEvent(raw);
+        }
+        return pump();
+      });
+    }
+    return pump();
+  }
+  function geminiChunkText(d){
+    var out = "";
+    try {
+      var ps = d.candidates[0].content.parts;
+      for (var i = 0; i < ps.length; i++) if (ps[i].text) out += ps[i].text;
+    } catch (e) {}
+    return out;
+  }
+
+  /* the live streaming bubble: created on the first token, repainted throttled */
+  var activeStream = null;
+  function startStream(){ activeStream = { el: null, text: "", queued: false }; }
+  function sinkText(full){
+    if (!activeStream) return;
+    activeStream.text = full;
+    if (!activeStream.el) activeStream.el = bubble("model", "");
+    if (activeStream.queued) return;
+    activeStream.queued = true;
+    setTimeout(function () {
+      if (!activeStream) return;
+      activeStream.queued = false;
+      if (activeStream.el) { activeStream.el.innerHTML = renderRich(activeStream.text); scrollDown(); }
+    }, 40);
+  }
+  function dropStream(){
+    if (activeStream && activeStream.el && activeStream.el.parentNode) activeStream.el.parentNode.removeChild(activeStream.el);
+    activeStream = null;
+  }
+
+  function tryModel(idx, key, payload, done, retried503, opts){
+    opts = opts || {};
+    var list = opts.models || MODELS;
+    var timeoutMs = opts.timeoutMs || ATTEMPT_TIMEOUT_MS;
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + list[idx] + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(key);
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var timedOut = false;
-    var timer = setTimeout(function () { timedOut = true; if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, ATTEMPT_TIMEOUT_MS);
+    var timedOut = false, settled = false, acc = "";
+    var timer = setTimeout(function () { timedOut = true; if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, timeoutMs);
+    function finish(res){ if (settled) return; settled = true; clearTimeout(timer); done(res); }
+    function markWorking(){
+      if (opts.models) return;
+      if (idx !== modelIdx) {
+        modelIdx = idx;
+        setLS(LS_MODEL, String(idx));
+        if (window.console && console.info) console.info("Animator chat: model fallback in use, " + MODELS[idx]);
+      }
+    }
+    function streamBroke(){
+      if (settled) return;
+      if (acc) { markWorking(); finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
+      if (timedOut) {
+        if (idx + 1 < list.length) { clearTimeout(timer); setStage("stHop"); tryModel(idx + 1, key, payload, done, false, opts); return; }
+        finish({ error: tt("errBusy") + "\n" + tt("errTimeout") });
+        return;
+      }
+      finish({ error: tt("errNet") });
+    }
+    function handleStatus(status, bodyText){
+      if (settled) return;
+      var gmsg = googleMsg(bodyText);
+      if (status === 400 || status === 401 || status === 403) { finish({ error: tt("errKey") + " " + said(status, gmsg), fatal: true }); return; }
+      var notFound = (status === 404) || (gmsg && /not found/i.test(gmsg));
+      if (status === 503 || status === 429 || notFound) {
+        if (status === 503 && !retried503) {
+          clearTimeout(timer);
+          setStage("stRetry");
+          setTimeout(function () { tryModel(idx, key, payload, done, true, opts); }, 2500);
+          return;
+        }
+        if (idx + 1 < list.length) { clearTimeout(timer); setStage("stHop"); tryModel(idx + 1, key, payload, done, false, opts); return; }
+        var lastErr = (status === 429) ? tt("errQuota") + " " + said(status, gmsg) : (said(status, gmsg) || tt("errGeneric"));
+        finish({ error: tt("errBusy") + "\n" + lastErr });
+        return;
+      }
+      finish({ error: said(status, gmsg) || tt("errGeneric") });
+    }
     fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify(payload),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
-      return res.text().then(function (bodyText) { return { status: res.status, bodyText: bodyText }; });
-    }).then(function (r) {
-      clearTimeout(timer);
-      var gmsg = googleMsg(r.bodyText);
-      if (r.status === 400 || r.status === 401 || r.status === 403) { done({ error: tt("errKey") + " " + said(r.status, gmsg) }); return; }
-      var notFound = (r.status === 404) || (gmsg && /not found/i.test(gmsg));
-      if (r.status === 503 || r.status === 429 || notFound) {
-        if (r.status === 503 && !retried503) {
-          setStage("stRetry");
-          setTimeout(function () { tryModel(idx, key, payload, done, true); }, 2500);
-          return;
+      if (res.status < 200 || res.status >= 300) {
+        return res.text().then(function (bodyText) { handleStatus(res.status, bodyText); });
+      }
+      return readSse(res, function (d) {
+        var t = geminiChunkText(d);
+        if (t) {
+          if (!acc) setStage("stAnswering");
+          acc += t;
+          sinkText(acc);
         }
-        if (idx + 1 < MODELS.length) { setStage("stHop"); tryModel(idx + 1, key, payload, done, false); return; }
-        var lastErr = (r.status === 429) ? tt("errQuota") + " " + said(r.status, gmsg) : (said(r.status, gmsg) || tt("errGeneric"));
-        done({ error: tt("errBusy") + "\n" + lastErr });
-        return;
-      }
-      if (r.status < 200 || r.status >= 300) { done({ error: said(r.status, gmsg) || tt("errGeneric") }); return; }
-      var data;
-      try { data = JSON.parse(r.bodyText); } catch (e) { done({ error: tt("errGeneric") + " " + said(r.status, gmsg) }); return; }
-      var reply = "";
-      try {
-        var ps = data.candidates[0].content.parts;
-        for (var i = 0; i < ps.length; i++) if (ps[i].text) reply += ps[i].text;
-      } catch (e) {}
-      reply = reply.trim();
-      if (!reply) { done({ error: tt("errEmpty") }); return; }
-      if (idx !== modelIdx) {
-        modelIdx = idx;
-        setLS(LS_MODEL, String(idx));
-        if (window.console && console.info) console.info("Animator chat: model fallback in use, " + MODELS[idx]);
-      }
-      done({ reply: reply });
-    }).catch(function () {
-      clearTimeout(timer);
-      if (timedOut) {
-        if (idx + 1 < MODELS.length) { setStage("stHop"); tryModel(idx + 1, key, payload, done, false); return; }
-        done({ error: tt("errBusy") + "\n" + tt("errTimeout") });
-        return;
-      }
-      done({ error: tt("errNet") });
-    });
+      }).then(function () {
+        if (settled) return;
+        var reply = acc.trim();
+        if (!reply) { finish({ error: tt("errEmpty") }); return; }
+        markWorking();
+        finish({ reply: reply });
+      }, streamBroke);
+    }).catch(streamBroke);
   }
+
   function autoGrow(){
     inputEl.style.height = "auto";
     inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + "px";
@@ -1883,48 +2196,143 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     return contents;
   }
 
-  /* ---------- Groq + OpenRouter (OpenAI shape) ---------- */
+  /* ---------- Groq + OpenRouter (OpenAI shape) ----------
+     Model names rot: Groq retired its old Llama workhorse on Aug 16, 2026
+     and OpenRouter dropped its free Llama slug on Nov 24, 2026, and a dead
+     slug hard-killed the chat both times. So each engine carries an
+     ordered model list, remembers the last model that actually answered
+     (per engine, in localStorage), and on a model-gone error advances the
+     list, then discovers a live model from the provider's own /models
+     list and retries once. A retired slug can never kill the chat again. */
   function openAiMsg(bodyText){
     try { var d = JSON.parse(bodyText); return (d && d.error && d.error.message) ? String(d.error.message) : ""; }
     catch (e) { return ""; }
   }
   var OPENAI_ENGINES = {
-    groq: { url: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile" },
-    openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.3-70b-instruct:free" }
+    groq: {
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      modelsUrl: "https://api.groq.com/openai/v1/models",
+      list: ["openai/gpt-oss-120b"],
+      lsModel: "animator_groq_model",
+      maxTokens: 8192
+    },
+    openrouter: {
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      modelsUrl: "https://openrouter.ai/api/v1/models",
+      list: ["openrouter/free", "openai/gpt-oss-120b:free", "google/gemma-4-31b-it:free"],
+      lsModel: "animator_openrouter_model",
+      maxTokens: 4096
+    }
   };
-  function requestOpenAI(engine, systemText, contents, done){
+  function oaiKey(engine){ return engine === "groq" ? getGroqKey() : getORKey(); }
+  function engineModelOrder(engine){
+    var conf = OPENAI_ENGINES[engine], out = [], cached = getLS(conf.lsModel), i;
+    if (cached) out.push(cached);
+    for (i = 0; i < conf.list.length; i++) if (out.indexOf(conf.list[i]) < 0) out.push(conf.list[i]);
+    return out;
+  }
+  function pickDiscovered(engine, data, exclude){
     var conf = OPENAI_ENGINES[engine];
-    var key = engine === "groq" ? getGroqKey() : getORKey();
+    var items = (data && data.data) || [], i, j;
+    exclude = exclude || [];
+    if (engine === "groq") {
+      var ids = [];
+      for (i = 0; i < items.length; i++) if (items[i] && items[i].id) ids.push(items[i].id);
+      var prefs = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+      for (i = 0; i < prefs.length; i++) if (ids.indexOf(prefs[i]) >= 0 && exclude.indexOf(prefs[i]) < 0) return prefs[i];
+      for (i = 0; i < ids.length; i++) if (exclude.indexOf(ids[i]) < 0 && !/whisper|tts|guard/i.test(ids[i])) return ids[i];
+      return "";
+    }
+    function isFree(m){
+      try { return parseFloat(m.pricing.prompt) === 0 && parseFloat(m.pricing.completion) === 0; }
+      catch (e) { return false; }
+    }
+    for (i = 0; i < conf.list.length; i++)
+      for (j = 0; j < items.length; j++)
+        if (items[j] && items[j].id === conf.list[i] && exclude.indexOf(items[j].id) < 0 && isFree(items[j])) return items[j].id;
+    for (i = 0; i < items.length; i++) if (items[i] && exclude.indexOf(items[i].id) < 0 && isFree(items[i])) return items[i].id;
+    return "";
+  }
+  function fetchModels(engine, cb){
+    var conf = OPENAI_ENGINES[engine];
+    fetch(conf.modelsUrl, { headers: { "Authorization": "Bearer " + oaiKey(engine) } }).then(function (res) {
+      if (!res.ok) { cb(res.status, null); return; }
+      res.json().then(function (d) { cb(200, d); }, function () { cb(200, null); });
+    }).catch(function () { cb(0, null); });
+  }
+  function discoverModel(engine, exclude, cb){
+    fetchModels(engine, function (status, d) {
+      if (!d) { cb(""); return; }
+      var w = pickDiscovered(engine, d, exclude);
+      if (w) setLS(OPENAI_ENGINES[engine].lsModel, w);
+      cb(w);
+    });
+  }
+  function requestOpenAI(engine, systemText, contents, done){
+    tryOaiModel(engine, systemText, contents, engineModelOrder(engine), 0, false, done);
+  }
+  function tryOaiModel(engine, systemText, contents, models, idx, discovered, done){
+    var conf = OPENAI_ENGINES[engine];
+    var key = oaiKey(engine);
+    var model = models[idx];
     var messages = [{ role: "system", content: systemText }];
     for (var i = 0; i < contents.length; i++) messages.push({ role: contents[i].role === "model" ? "assistant" : "user", content: contents[i].parts[0].text });
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var timedOut = false;
+    var timedOut = false, settled = false, acc = "";
     var timer = setTimeout(function () { timedOut = true; if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, ATTEMPT_TIMEOUT_MS);
+    function finish(res){ if (settled) return; settled = true; clearTimeout(timer); done(res); }
+    function streamBroke(){
+      if (settled) return;
+      if (acc) { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
+      if (timedOut) { finish({ error: svcText("errBusySvc", engine) + "\n" + tt("errTimeout") }); return; }
+      finish({ error: svcText("errNetSvc", engine) });
+    }
     fetch(conf.url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ model: conf.model, messages: messages }),
+      body: JSON.stringify({ model: model, messages: messages, stream: true, max_tokens: conf.maxTokens }),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
-      return res.text().then(function (bodyText) { return { status: res.status, bodyText: bodyText }; });
-    }).then(function (r) {
-      clearTimeout(timer);
-      var msg = openAiMsg(r.bodyText);
-      if (r.status === 400 || r.status === 401 || r.status === 403) { done({ error: tt("errKey") + " " + said(r.status, msg) }); return; }
-      if (r.status === 429) { done({ error: tt("errQuota") + " " + said(r.status, msg) }); return; }
-      if (r.status < 200 || r.status >= 300) { done({ error: said(r.status, msg) || tt("errGeneric") }); return; }
-      var data;
-      try { data = JSON.parse(r.bodyText); } catch (e) { done({ error: tt("errGeneric") }); return; }
-      var reply = "";
-      try { reply = data.choices[0].message.content || ""; } catch (e) {}
-      reply = ("" + reply).trim();
-      if (!reply) { done({ error: tt("errEmpty") }); return; }
-      done({ reply: reply });
-    }).catch(function () {
-      clearTimeout(timer);
-      if (timedOut) { done({ error: tt("errBusy") + "\n" + tt("errTimeout") }); return; }
-      done({ error: tt("errNet") });
-    });
+      if (res.status < 200 || res.status >= 300) {
+        return res.text().then(function (bodyText) {
+          if (settled) return;
+          clearTimeout(timer);
+          var msg = openAiMsg(bodyText);
+          var modelGone = res.status === 404 || /model_not_found/i.test(bodyText) || /does not exist/i.test(msg);
+          if (modelGone) {
+            if (idx + 1 < models.length) { setStage("stHop"); tryOaiModel(engine, systemText, contents, models, idx + 1, discovered, done); return; }
+            if (!discovered) {
+              setStage("stHop");
+              discoverModel(engine, models.slice(0, idx + 1), function (w) {
+                if (w && w !== model) { tryOaiModel(engine, systemText, contents, [w], 0, true, done); return; }
+                finish({ error: saidSvc(engine, res.status, msg) || tt("errGeneric") });
+              });
+              return;
+            }
+            finish({ error: saidSvc(engine, res.status, msg) || tt("errGeneric") });
+            return;
+          }
+          if (res.status === 400 || res.status === 401 || res.status === 403) { finish({ error: tt("errKey") + " " + saidSvc(engine, res.status, msg), fatal: true }); return; }
+          if (res.status === 429) { finish({ error: svcText("errQuotaSvc", engine) + " " + saidSvc(engine, res.status, msg) }); return; }
+          finish({ error: saidSvc(engine, res.status, msg) || tt("errGeneric") });
+        });
+      }
+      return readSse(res, function (d) {
+        var t = "";
+        try { t = (d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content) || ""; } catch (e) {}
+        if (t) {
+          if (!acc) setStage("stAnswering");
+          acc += t;
+          sinkText(acc);
+        }
+      }).then(function () {
+        if (settled) return;
+        var reply = acc.trim();
+        if (!reply) { finish({ error: tt("errEmpty") }); return; }
+        if (model !== getLS(conf.lsModel)) setLS(conf.lsModel, model);
+        finish({ reply: reply });
+      }, streamBroke);
+    }).catch(streamBroke);
   }
 
   /* ---------- photo marker loop (Pexels) ---------- */
@@ -1972,6 +2380,7 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   /* ---------- one full chat turn (any engine) ---------- */
   function finishTurn(){
     busy = false; sendBtn.disabled = false; stopStatus();
+    clearPending();
   }
   function pushError(text){
     chatLog.push({ role: "error", text: text });
@@ -1979,21 +2388,57 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     renderEntry(chatLog[chatLog.length - 1]);
     scrollDown();
   }
+  /* ---------- fast lane for plain chat ----------
+     A short message that is not a build request tries the fast Gemini
+     models first on a 20-second clock. If Google is too busy there too,
+     the standard quality-first chain takes over untouched. Build
+     requests never enter the fast lane. */
+  var FAST_MODELS = ["gemini-2.0-flash", "gemini-flash-latest"];
+  var FAST_TIMEOUT_MS = 20000;
+  function looksLikeBuild(text){
+    if (!text || text.indexOf("```") >= 0) return true;
+    var en = /\b(build|make|create|design|code|develop)\b[\s\S]{0,40}?\b(website|web site|site|webpage|web page|landing page|page|app)\b/i;
+    var es = /\b(construye|construir|crea|crear|haz|hacer|dise[ñn]a|dise[ñn]ar|arma|armar|desarrolla|desarrollar)[\s\S]{0,40}?\b(sitio|p[áa]gina|web|app|landing)\b/i;
+    return en.test(text) || es.test(text);
+  }
+  function fastLane(text){
+    return !!text && text.length < 300 && !looksLikeBuild(text);
+  }
   function attemptChat(rounds){
     var systemText = ACTIVE_BRAIN + runtimeNotes();
     var contents = buildContents();
+    startStream();
     if (brainChoice === "groq" || brainChoice === "openrouter") {
       requestOpenAI(brainChoice, systemText, contents, function (res) { onReply(res, rounds); });
       return;
     }
     var payload = { systemInstruction: { parts: [{ text: systemText }] }, contents: contents };
+    var lastText = "";
+    for (var i = contents.length - 1; i >= 0; i--) {
+      if (contents[i].role === "user") { lastText = contents[i].parts[0].text; break; }
+    }
+    if (rounds === 0 && fastLane(lastText)) {
+      tryModel(0, getKey(), payload, function (res) {
+        if ((res && res.reply) || (res && res.fatal)) { onReply(res, rounds); return; }
+        setStage("stHop");
+        tryModel(modelIdx, getKey(), payload, function (r2) { onReply(r2, rounds); }, false);
+      }, false, { models: FAST_MODELS, timeoutMs: FAST_TIMEOUT_MS });
+      return;
+    }
     tryModel(modelIdx, getKey(), payload, function (res) { onReply(res, rounds); }, false);
   }
   function onReply(res, rounds){
-    if (!res || !res.reply) { pushError((res && res.error) || tt("errGeneric")); finishTurn(); return; }
+    var streamEl = activeStream ? activeStream.el : null;
+    if (!res || !res.reply) {
+      dropStream();
+      pushError((res && res.error) || tt("errGeneric"));
+      finishTurn();
+      return;
+    }
     var reply = res.reply;
     var markers = parseMarkers(reply);
     if (markers.length && getPexelsKey() && rounds < 2) {
+      dropStream();
       chatLog.push({ role: "model", text: reply, kind: "photo-req" });
       saveChat();
       renderEntry(chatLog[chatLog.length - 1]);
@@ -2011,10 +2456,19 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     }
     chatLog.push({ role: "model", text: reply });
     saveChat();
-    renderEntry(chatLog[chatLog.length - 1]);
-    scrollDown();
+    activeStream = null;
+    if (streamEl) {
+      streamEl.innerHTML = renderRich(reply);
+      var h = extractHtml(reply);
+      if (h) addPublishBar(streamEl, h);
+      scrollDown();
+    } else {
+      renderEntry(chatLog[chatLog.length - 1]);
+      scrollDown();
+    }
     finishTurn();
   }
+
   function sendMessage(){
     if (busy) return;
     var text = inputEl.value.trim();
@@ -2022,6 +2476,7 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     if (!hasCurrentKey()) { sheet.hidden = false; updateBrainUI(); return; }
     chatLog.push({ role: "user", text: text });
     saveChat();
+    setPending(text);
     renderEntry(chatLog[chatLog.length - 1]);
     inputEl.value = ""; autoGrow();
     scrollDown();
@@ -2073,7 +2528,13 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   document.getElementById('tc-clear').addEventListener('click', function(){
     chatLog = [];
     try { localStorage.removeItem(LS_CHAT); } catch (e) {}
+    clearPending();
     renderChat();
+  });
+
+  /* ---------- refresh (Seba's only reload on the phone app) ---------- */
+  document.getElementById('tc-refresh').addEventListener('click', function(){
+    location.reload();
   });
 
   /* ---------- language: keep placeholders and the welcome in step ---------- */
