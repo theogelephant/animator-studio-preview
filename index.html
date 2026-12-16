@@ -1719,6 +1719,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     updateBrainUI();
     renderGwStat();
     applyPh();
+    if (!showSetup) syncThreadPull();
   }
   function updateBrainUI(){
     document.querySelectorAll('#tc-sheet [data-brain]').forEach(function (b) {
@@ -1885,6 +1886,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     return v;
   }
   function saveGw(url, code){
+    if (getGwUrl() !== url) gwSyncReset();
     setLS(LS_GW_URL, url);
     setLS(LS_GW_CODE, code);
     renderGwStat();
@@ -1934,6 +1936,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   document.getElementById('tc-gw-remove').addEventListener('click', function(){
     setLS(LS_GW_URL, "");
     setLS(LS_GW_CODE, "");
+    gwSyncReset();
     if (gwUrlField) gwUrlField.value = "";
     if (gwCodeField) gwCodeField.value = "";
     renderGwStat();
@@ -2948,10 +2951,164 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     });
   }
 
+  /* ---------- shared memory: one conversation, every device ----------
+     In gateway mode the thread also lives at the door (GET/PUT
+     /thread, revision-guarded). The local chatLog stays as the
+     offline cache; the door is the shared truth. On Talk open the app
+     pulls: if this device has no unsynced changes it adopts the
+     door's thread whole; if both sides moved, the threads merge
+     (shared prefix kept, the rest appended with multiplicity, so a
+     repeated line is never lost or doubled) and the merge is pushed
+     back once. After every finished turn the app pushes. A stale
+     push gets a 409: reload, merge, push once. Sync trouble is
+     ALWAYS silent: no error lines, no engine words; the chat just
+     keeps working on the local copy and resyncs on the next contact.
+     Direct (backup) mode never touches any of this. */
+  var LS_GW_SYNC = "animator_gateway_sync_v1";
+  var gwSyncBusy = false;
+  function gwSyncState(){
+    try {
+      var s = JSON.parse(getLS(LS_GW_SYNC) || "null");
+      if (s && typeof s.rev === "number" && (s.messages === null || Array.isArray(s.messages))) return s;
+    } catch (e) {}
+    return { rev: 0, messages: null };
+  }
+  function gwSyncSave(rev, messages){
+    try { setLS(LS_GW_SYNC, JSON.stringify({ rev: rev, messages: messages })); } catch (e) {}
+  }
+  function gwSyncReset(){ try { localStorage.removeItem(LS_GW_SYNC); } catch (e) {} }
+  function threadFromLog(){
+    var msgs = [];
+    for (var i = 0; i < chatLog.length; i++) {
+      if (chatLog[i].role === "user") msgs.push({ role: "user", content: chatLog[i].text });
+      else if (chatLog[i].role === "model") msgs.push({ role: "assistant", content: chatLog[i].text });
+    }
+    return msgs.slice(-200);
+  }
+  function logFromThread(msgs){
+    var out = [];
+    for (var i = 0; i < msgs.length; i++) {
+      out.push(msgs[i].role === "assistant" ? { role: "model", text: msgs[i].content } : { role: "user", text: msgs[i].content });
+    }
+    return out;
+  }
+  function threadEq(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+  function threadIsPrefix(p, full){
+    if (p.length > full.length) return false;
+    for (var i = 0; i < p.length; i++) {
+      if (p[i].role !== full[i].role || p[i].content !== full[i].content) return false;
+    }
+    return true;
+  }
+  function mergeThreads(server, local){
+    if (threadEq(server, local)) return server;
+    if (threadIsPrefix(server, local)) return local;
+    if (threadIsPrefix(local, server)) return server;
+    var counts = {}, i, k;
+    function keyOf(m){ return m.role + "\n" + m.content; }
+    for (i = 0; i < server.length; i++) { k = keyOf(server[i]); counts[k] = (counts[k] || 0) + 1; }
+    var out = server.slice();
+    for (i = 0; i < local.length; i++) {
+      k = keyOf(local[i]);
+      if (counts[k] > 0) { counts[k]--; continue; }
+      out.push(local[i]);
+    }
+    return out.slice(-200);
+  }
+  function adoptThread(msgs){
+    chatLog = logFromThread(msgs);
+    saveChat();
+    if (rendered) renderChat();
+  }
+  function gwThreadReq(method, body){
+    var opts = { method: method, headers: { "X-Access-Code": getGwCode() } };
+    if (body) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(getGwUrl() + "/thread", opts).then(function (res) {
+      if (method === "GET") {
+        if (!res.ok) return null;
+        return res.json().then(function (d) {
+          return (d && typeof d.rev === "number" && Array.isArray(d.messages)) ? { rev: d.rev, messages: d.messages } : null;
+        }, function () { return null; });
+      }
+      if (res.status === 409) return { conflict: true };
+      if (!res.ok) return null;
+      return res.json().then(function (d) {
+        return (d && typeof d.rev === "number")
+          ? { ok: true, rev: d.rev, messages: Array.isArray(d.messages) ? d.messages : null }
+          : null;
+      }, function () { return null; });
+    }).catch(function () { return null; });
+  }
+  function syncThreadPull(){
+    if (!gwConfigured() || busy || gwSyncBusy) return;
+    gwSyncBusy = true;
+    gwThreadReq("GET").then(function (srv) {
+      gwSyncBusy = false;
+      if (!srv) return;
+      var st = gwSyncState();
+      var local = threadFromLog();
+      if (threadEq(srv.messages, local)) { gwSyncSave(srv.rev, srv.messages); return; }
+      var localMoved = !(st.messages && threadEq(local, st.messages));
+      if (!localMoved) {
+        adoptThread(srv.messages);
+        gwSyncSave(srv.rev, srv.messages);
+        return;
+      }
+      var merged;
+      if (!local.length && st.messages && st.messages.length) merged = [];
+      else merged = mergeThreads(srv.messages, local);
+      adoptThread(merged);
+      gwSyncSave(srv.rev, srv.messages);
+      syncThreadPush();
+    });
+  }
+  function syncThreadPush(){
+    if (!gwConfigured() || gwSyncBusy) return;
+    var local = threadFromLog();
+    var st = gwSyncState();
+    if (st.messages && threadEq(local, st.messages)) return;
+    gwSyncBusy = true;
+    gwThreadReq("PUT", { messages: local, rev: st.rev }).then(function (res) {
+      gwSyncBusy = false;
+      if (!res) return;
+      if (res.ok) {
+        if (res.messages && !threadEq(res.messages, local)) adoptThread(res.messages);
+        gwSyncSave(res.rev, res.messages || local);
+        return;
+      }
+      if (res.conflict) {
+        gwThreadReq("GET").then(function (srv) {
+          if (!srv) return;
+          var localNow = threadFromLog();
+          var before = gwSyncState();
+          var merged;
+          if (!localNow.length && before.messages && before.messages.length) merged = [];
+          else merged = mergeThreads(srv.messages, localNow);
+          adoptThread(merged);
+          gwSyncSave(srv.rev, srv.messages);
+          syncThreadPush();
+        });
+      }
+    });
+  }
+  /* Talk opening (the tab gaining its active class) is a sync moment,
+     next to the pull inside showTalk: phone says hello, the PC knows
+     by the time Seba sits down. */
+  var talkScreenEl = document.querySelector('section[data-screen="talk"]');
+  if (talkScreenEl && "MutationObserver" in window) {
+    new MutationObserver(function () {
+      if (talkScreenEl.classList.contains("active")) syncThreadPull();
+    }).observe(talkScreenEl, { attributes: true, attributeFilter: ["class"] });
+  }
+
   /* ---------- one full chat turn (any engine) ---------- */
   function finishTurn(){
     busy = false; sendBtn.disabled = false; stopStatus();
     clearPending();
+    syncThreadPush();
   }
   function pushError(text){
     chatLog.push({ role: "error", text: text });
@@ -3107,6 +3264,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     try { localStorage.removeItem(LS_CHAT); } catch (e) {}
     clearPending();
     renderChat();
+    syncThreadPush();
   });
 
   /* ---------- refresh (Seba's only reload on the phone app) ---------- */
