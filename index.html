@@ -147,6 +147,48 @@ main{padding-top:var(--head-h);min-height:100svh}
 .job h3{font-size:22px;line-height:1.2}
 .job p{margin:6px 0 0;color:var(--mut);font-size:14.5px;max-width:640px}
 
+/* ---------- sites gallery ---------- */
+.sites{display:grid;gap:14px}
+@media (min-width:760px){ .sites{grid-template-columns:1fr 1fr} }
+.sitecard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:19px 21px;display:flex;flex-direction:column}
+.sitecard h3{font-size:22px;line-height:1.2}
+.sitecard p{margin:5px 0 16px;color:var(--mut);font-size:14.5px}
+.openbtn{margin-top:auto;display:inline-flex;align-items:center;gap:9px;align-self:flex-start;padding:10px 18px;border-radius:11px;
+  border:1px solid var(--line2);background:var(--ch2);color:var(--txt);text-decoration:none;
+  font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;transition:background .2s,color .2s}
+.openbtn:hover{background:#eceef0;color:#141517}
+.openbtn .arr{font-family:var(--serif);font-size:16px;letter-spacing:0;text-transform:none}
+
+/* ---------- motion gallery ---------- */
+.mgroup{margin:30px 0 14px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.mgroup:first-of-type{margin-top:6px}
+.mgroup h3{font-size:25px}
+.mgroup .mcount{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
+.mgrid{display:grid;gap:12px}
+@media (min-width:760px){ .mgrid{grid-template-columns:1fr 1fr} }
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 18px}
+.mcard .mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mcard h4{font-family:var(--serif);font-weight:400;font-size:19.5px;line-height:1.2;margin:0}
+.mcard p{margin:5px 0 0;color:var(--mut);font-size:14px}
+.mcard .live{display:inline-flex;align-items:center;gap:7px;margin-top:10px;color:var(--txt);text-decoration:none;
+  font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;border-bottom:1px solid var(--line2);padding-bottom:2px}
+.mcard .live:hover{border-color:#eceef0}
+.mcard .live .arr{font-family:var(--serif);font-size:15px;letter-spacing:0;text-transform:none}
+
+/* ---------- talk ---------- */
+.talkbox{width:100%;min-height:138px;resize:vertical;background:#1d1e21;color:var(--txt);color-scheme:dark;
+  border:1px solid var(--line2);border-radius:16px;padding:16px 18px;font:16px/1.55 var(--sans)}
+.talkbox::placeholder{color:var(--dim)}
+.talkbox:focus{outline:2px solid #eceef0;outline-offset:2px}
+.exrow{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.exchip{border:1px solid var(--line2);border-radius:999px;padding:9px 16px;font-size:13.5px;color:#dfe2e6;background:var(--ch2);text-align:left}
+.exchip:hover{border-color:#eceef0}
+.sendbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:16px;padding:17px 26px;border:0;border-radius:16px;
+  background:#eceef0;color:#141517;font-size:14px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;transition:opacity .2s}
+.sendbtn:hover{opacity:.86}
+.talkmsg{margin:14px 2px 0;min-height:24px;color:#c9ccd1;font-size:14.5px}
+.talknote{margin-top:10px;color:var(--dim);font-size:13.5px;max-width:560px}
+
 /* ---------- rules ---------- */
 .rules{border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .rrow{display:flex;gap:15px;padding:17px 20px;background:var(--card);align-items:flex-start}
@@ -154,6 +196,14 @@ main{padding-top:var(--head-h);min-height:100svh}
 .rrow .rn{font-family:var(--serif);font-size:19px;color:var(--dim);line-height:1.35;min-width:26px}
 .rrow h3{font-size:19.5px;line-height:1.25}
 .rrow p{margin:3px 0 0;color:var(--mut);font-size:14px}
+
+/* six tabs on the phone bar: tighten labels so nothing wraps or clips */
+@media (max-width:959px){
+  nav.tabs{padding-left:4px;padding-right:4px}
+  nav.tabs button{padding-left:1px;padding-right:1px;gap:3px}
+  nav.tabs button svg{width:20px;height:20px}
+  nav.tabs button .tlabel{font-size:9.5px;letter-spacing:.05em;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -174,6 +224,14 @@ main{padding-top:var(--head-h);min-height:100svh}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>
     <span class="tlabel"><span class="en">Studio</span><span class="es">Estudio</span></span>
   </button>
+  <button type="button" role="tab" data-tab="sites" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5Z"/></svg>
+    <span class="tlabel"><span class="en">Sites</span><span class="es">Sitios</span></span>
+  </button>
+  <button type="button" role="tab" data-tab="motion" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.8v6.4L15.4 12 10 8.8Z"/></svg>
+    <span class="tlabel"><span class="en">Motion</span><span class="es">Movimiento</span></span>
+  </button>
   <button type="button" role="tab" data-tab="library" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
     <span class="tlabel"><span class="en">Library</span><span class="es">Librería</span></span>
@@ -185,6 +243,10 @@ main{padding-top:var(--head-h);min-height:100svh}
   <button type="button" role="tab" data-tab="rules" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
     <span class="tlabel"><span class="en">Rules</span><span class="es">Reglas</span></span>
+  </button>
+  <button type="button" role="tab" data-tab="talk" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4.5H4a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 4 16.5h13.5L21 20v-14a1.5 1.5 0 0 0-1-1.5Z"/><path d="M7 9h10M7 12.5h6.5"/></svg>
+    <span class="tlabel"><span class="en">Talk</span><span class="es">Hablar</span></span>
   </button>
 </nav>
 
@@ -365,6 +427,471 @@ main{padding-top:var(--head-h);min-height:100svh}
       </div></div>
     </div>
   </section>
+
+  <!-- ================= SITES ================= -->
+  <section class="screen" data-screen="sites">
+    <p class="kick"><span class="en">Websites gallery</span><span class="es">Galería de sitios</span></p>
+    <h2 class="big"><span class="en">Every site, one tap away</span><span class="es">Cada sitio, a un toque</span></h2>
+    <p class="lede"><span class="en">Every website in the Seba Sites world, organized by name. Tap a card to open the live site.</span><span class="es">Cada sitio web del mundo Seba Sites, organizado por nombre. Toca una tarjeta para abrir el sitio en vivo.</span></p>
+
+    <div class="sites">
+      <article class="sitecard">
+        <h3>Seba Sites</h3>
+        <p><span class="en">His business site, live</span><span class="es">Su sitio de negocio, en vivo</span></p>
+        <a class="openbtn" href="https://sebasites.com" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>The Animator Studio</h3>
+        <p><span class="en">This app</span><span class="es">Esta app</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/animator-studio-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Animation Lab</h3>
+        <p><span class="en">His animation storage, 16 live demos</span><span class="es">Su almacén de animaciones, 16 demos en vivo</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Ascend Auto Detailing</h3>
+        <p><span class="en">Daniel's site, built free for promotion</span><span class="es">El sitio de Daniel, hecho gratis por promoción</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/ascend-auto-detailing-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Joselyn Cleaning</h3>
+        <p><span class="en">Real-business demo</span><span class="es">Demo de un negocio real</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/joselyn-cleaning-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Mypawsdesign</h3>
+        <p><span class="en">Mom's store preview</span><span class="es">Vista previa de la tienda de mamá</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/mypawsdesign-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Mallie</h3>
+        <p><span class="en">Cousin build, daily check-in calls</span><span class="es">Sitio del primo, llamadas diarias de chequeo</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/mallie-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Silvi Salon</h3>
+        <p><span class="en">Nail studio staging</span><span class="es">Staging del estudio de uñas</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/silvi-salon-staging/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>HomeNexa</h3>
+        <p><span class="en">Real estate preview</span><span class="es">Vista previa de bienes raíces</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/homenexa-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Desde Mi Casa</h3>
+        <p><span class="en">Cousin restaurant site, live</span><span class="es">Sitio del restaurante del primo, en vivo</span></p>
+        <a class="openbtn" href="https://desdemicasa.pages.dev" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Brillo Auto Studio</h3>
+        <p><span class="en">The detailing lab</span><span class="es">El laboratorio de detailing</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/brillo-auto-studio-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>La Braza Pizza</h3>
+        <p><span class="en">Demo: spin-and-tap menu</span><span class="es">Demo: menú de girar y tocar</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/pizza-demo-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Vega Auto Repair</h3>
+        <p><span class="en">Demo: configurator estimator</span><span class="es">Demo: estimador configurador</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/mechanic-demo-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Navaja Barber Co.</h3>
+        <p><span class="en">Demo: pick your barber</span><span class="es">Demo: elige tu barbero</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/barber-demo-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Dulce Hogar Bakery</h3>
+        <p><span class="en">Demo: cake builder</span><span class="es">Demo: creador de pasteles</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/bakery-demo-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>OLA Soda</h3>
+        <p><span class="en">Demo brand site</span><span class="es">Sitio de marca demo</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/ola-soda-preview/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+      <article class="sitecard">
+        <h3>Seba Sites Staging</h3>
+        <p><span class="en">Preview of the main site</span><span class="es">Vista previa del sitio principal</span></p>
+        <a class="openbtn" href="https://theogelephant.github.io/sebasites-staging/" target="_blank" rel="noopener"><span class="en">Open site</span><span class="es">Abrir sitio</span><span class="arr">→</span></a>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= MOTION ================= -->
+  <section class="screen" data-screen="motion">
+    <p class="kick"><span class="en">Animations gallery</span><span class="es">Galería de animaciones</span></p>
+    <h2 class="big"><span class="en">Every animation he knows</span><span class="es">Cada animación que conoce</span></h2>
+    <p class="lede"><span class="en">His whole technique library, by name and status. The ones with a live demo open straight into the Animation Lab.</span><span class="es">Toda su librería de técnicas, por nombre y estado. Las que tienen demo en vivo abren directo en el Animation Lab.</span></p>
+    <div class="mgroup"><h3><span class="en">Signature and proven</span><span class="es">Firma y probadas</span></h3><span class="mcount">27</span></div>
+    <div class="mgrid">
+      <article class="mcard">
+        <div class="mrow"><h4>Flow field</h4><span class="pill hot"><span class="en">Signature</span><span class="es">Firma</span></span></div>
+        <p><span class="en">Fine particle lines swirl across a canvas and bend around the pointer.</span><span class="es">Líneas finas de partículas giran en un lienzo y se doblan alrededor del puntero.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Kinetic type</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Headline words slam, slide, or roll in with staggered timing.</span><span class="es">Las palabras del titular entran con golpes, deslices o giros en tiempos escalonados.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Timed showcase</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Auto-playing crossfade with story-style progress bars. It replaces scroll film.</span><span class="es">Cruce automático con barras de progreso estilo historia. Reemplaza al scroll film.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Wash wipe</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">A seam of light wipes the same car from dirty to clean.</span><span class="es">Una costura de luz limpia el mismo carro de sucio a limpio.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Before/after slider</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">A drag handle wipes between the same photo, dirty and clean.</span><span class="es">Un mango arrastrable pasa entre la misma foto, sucia y limpia.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Polish-a-hood</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Rub the photo and a percent meter fills as the clean finish appears.</span><span class="es">Frota la foto y un medidor de porcentaje se llena mientras aparece el acabado limpio.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Split-flap</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">A live total flips digit by digit, like a departure board.</span><span class="es">Un total en vivo gira dígito por dígito, como un tablero de salidas.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Pointer tilt</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Cards tilt in 3D toward the pointer, max about 7 degrees.</span><span class="es">Las tarjetas se inclinan en 3D hacia el puntero, máximo unos 7 grados.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Filmstrip</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Draggable horizontal photo strip with scroll-snap and a thin progress bar.</span><span class="es">Tira de fotos horizontal arrastrable con scroll-snap y una barra fina de progreso.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Light painting</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Drag an inspection light across a dark photo; the finish shows where the light hits.</span><span class="es">Arrastra una luz de inspección sobre una foto oscura; el acabado se ve donde alumbra.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Liquid morph</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Blobs melt into each other. Premium hero backgrounds and sticky bars.</span><span class="es">Formas que se derriten entre sí. Fondos de héroe premium y barras fijas.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Particles</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Subtle floating dust or light points. Luxury heroes only.</span><span class="es">Polvo o puntos de luz flotantes y sutiles. Solo héroes de lujo.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Topographic</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Animated contour lines as a background texture. Pairs with service-area maps.</span><span class="es">Líneas de contorno animadas como textura de fondo. Combina con mapas de zona.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Blueprint</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Technical grid backdrop with drawing lines and measurement marks.</span><span class="es">Fondo de cuadrícula técnica con líneas de dibujo y marcas de medida.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Isometric</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">CSS 3D-tilted step cards and diagrams for how-it-works sections.</span><span class="es">Tarjetas y diagramas inclinados en 3D con CSS para secciones de cómo funciona.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Aurora</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Soft color wash drifting behind brand moments. Grayscale only for Seba Sites.</span><span class="es">Lavado de color suave flotando tras momentos de marca. Solo escala de grises para Seba Sites.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Neumorphism</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Soft pressed-in fields and buttons on dark surfaces.</span><span class="es">Campos y botones suaves hundidos en superficies oscuras.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>SVG-to-3D extrusion</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">A flat logo pops into a solid 3D object, slowly turning, drag to spin.</span><span class="es">Un logo plano se convierte en un objeto 3D sólido que gira lento; arrastra para girarlo.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Animated loaders</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Designed loading moments: pulsing dots, a soft glowing cube, styled spinners.</span><span class="es">Momentos de carga diseñados: puntos que pulsan, un cubo suave brillante, spinners con estilo.</span></p>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Spin machine</h4><span class="pill"><span class="en">Salons only</span><span class="es">Solo salones</span></span></div>
+        <p><span class="en">Slot-style picker with photorealistic single-item images. Never a default anywhere else.</span><span class="es">Selector estilo tragamonedas con imágenes fotorrealistas de un solo artículo. Nunca una opción por defecto en otro lugar.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Drawn map panel</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">A branded SVG map replaces map embeds that render black on phones.</span><span class="es">Un mapa SVG de marca reemplaza los mapas incrustados que salen negros en el teléfono.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Clear-coat layer diagram</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Tappable stacked layers of a coating system, with a scan line sweeping on a loop.</span><span class="es">Capas apiladas tocables de un sistema de recubrimiento, con una línea de escaneo en bucle.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Rotating headline phrases</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Headline phrases crossfade in rotation over a dark photo, one claim at a time.</span><span class="es">Frases de titular que rotan con cruces sobre una foto oscura, una afirmación a la vez.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Spotlight product band</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Product bottles stand under individual spotlights with a condensed headline.</span><span class="es">Botellas de producto bajo focos individuales con un titular condensado.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Glass sheen sweep</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">A diagonal light sheen sweeps across a card, the glass and film feel.</span><span class="es">Un brillo de luz diagonal barre una tarjeta, la sensación de vidrio y película.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Sliding ticker</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">A slim strip with key facts sliding in a continuous loop.</span><span class="es">Una tira fina con datos clave deslizándose en un bucle continuo.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Count-up stats</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
+        <p><span class="en">Numbers count up when they scroll into view.</span><span class="es">Los números cuentan hacia arriba cuando entran en pantalla.</span></p>
+      </article>
+    </div>
+    <div class="mgroup"><h3><span class="en">In the library</span><span class="es">En la librería</span></h3><span class="mcount">30</span></div>
+    <div class="mgrid">
+      <article class="mcard">
+        <div class="mrow"><h4>Rolling portfolio</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
+        <p><span class="en">Portfolio cards roll sideways on scroll. Rejected on Silvi; only build it when Seba asks.</span><span class="es">Las tarjetas del portafolio ruedan de lado al bajar. Rechazada en Silvi; solo se construye cuando Seba lo pide.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Floating UI tags</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
+        <p><span class="en">Small pill labels float over a hero image, naming features and services.</span><span class="es">Etiquetas pequeñas flotan sobre la imagen del héroe, nombrando funciones y servicios.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Pendulum reveal</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
+        <p><span class="en">A swinging dot reveals the payoff word after each need. A reel format, not a site technique.</span><span class="es">Un punto que oscila revela la palabra final tras cada necesidad. Formato de reel, no técnica de sitio.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Hand-drawn</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
+        <p><span class="en">Sketchy line illustrations that draw themselves in. Best for bakeries, family restaurants, salons.</span><span class="es">Ilustraciones de líneas tipo boceto que se dibujan solas. Ideal para panaderías, restaurantes familiares, salones.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Paper cutout</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
+        <p><span class="en">Layered paper shapes with hard drop shadows, craft feel.</span><span class="es">Formas de papel en capas con sombras duras, sensación artesanal.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Skeuomorphic</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
+        <p><span class="en">Realistic UI that imitates physical materials and objects. Best for booking widgets and calculators.</span><span class="es">Interfaz realista que imita materiales y objetos físicos. Ideal para reservas y calculadoras.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Neon glow</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Glowing neon-tube outlines and signs on dark backgrounds. Rarely right for the luxury standard.</span><span class="es">Contornos y letreros de neón brillantes sobre fondos oscuros. Casi nunca encaja con el estándar de lujo.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Y2K chrome</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Liquid chrome 3D type and blobs, early-2000s style.</span><span class="es">Letras y formas de cromo líquido 3D, estilo de principios de los 2000.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Holographic</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Iridescent foil gradients that shift as the piece moves.</span><span class="es">Degradados de papel iridiscente que cambian cuando la pieza se mueve.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>ASCII art</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Images and type rendered out of text characters.</span><span class="es">Imágenes y letras hechas con caracteres de texto.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Clay 3D</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Soft clay-rendered 3D scenes and characters.</span><span class="es">Escenas y personajes 3D con acabado de plastilina suave.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Retro VHS</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">VHS tracking noise, scanlines and timestamp overlays.</span><span class="es">Ruido de seguimiento VHS, líneas de escaneo y marcas de tiempo.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Comic book</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Halftone dots, ink outlines and panel layouts.</span><span class="es">Puntos de semitono, contornos de tinta y diseños de paneles.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Physics</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Elements fall, bounce and collide with simulated gravity.</span><span class="es">Elementos que caen, rebotan y chocan con gravedad simulada.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Pixel art</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Chunky pixel graphics in an 8-bit game style.</span><span class="es">Gráficos de píxeles gruesos en estilo de juego de 8 bits.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Bauhaus</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Primary-color geometric shapes under strict grid discipline.</span><span class="es">Formas geométricas de colores primarios bajo una disciplina estricta de cuadrícula.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Art deco</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Gold fan and sunburst geometry, 1920s luxury lines.</span><span class="es">Geometría dorada de abanicos y rayos de sol, líneas de lujo de los años 20.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Web 1.0</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Raw early-web look, counters and under-construction energy.</span><span class="es">El look crudo de la web temprana, contadores y aire de en construcción.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Psychedelic</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Swirling saturated color warps, 60s poster style.</span><span class="es">Deformaciones de color saturado en remolino, estilo póster de los 60.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Watercolour</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Soft paint washes with bleeding edges.</span><span class="es">Lavados suaves de pintura con bordes que se difuminan.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Teletext</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Blocky broadcast text graphics, Ceefax style.</span><span class="es">Gráficos de texto en bloques estilo teletexto.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Origami</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Folded-paper shapes that unfold and refold.</span><span class="es">Formas de papel plegado que se despliegan y se vuelven a plegar.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Thermal camera</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Heat-map false-color imagery.</span><span class="es">Imágenes de falso color tipo mapa de calor.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Memphis</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">80s squiggles, confetti shapes and bold pattern.</span><span class="es">Garabatos de los 80, formas de confeti y patrones atrevidos.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Word art</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Stretched, arched, gradient display lettering.</span><span class="es">Letras decorativas estiradas, arqueadas y con degradado.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Collage</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Cut-and-paste mixed media layers.</span><span class="es">Capas de medios mixtos de recortar y pegar.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Datamosh</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Compression-glitch smearing between frames.</span><span class="es">Manchas de glitch de compresión entre cuadros.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Spirograph</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Geometric hypotrochoid line patterns.</span><span class="es">Patrones geométricos de líneas hipotrocoides.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Op art</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">High-contrast patterns that vibrate and warp.</span><span class="es">Patrones de alto contraste que vibran y se deforman.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>1-bit dither</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
+        <p><span class="en">Black-and-white dithered pixel shading.</span><span class="es">Sombreado de píxeles difuminados en blanco y negro.</span></p>
+      </article>
+    </div>
+    <div class="mgroup"><h3><span class="en">Testing candidates</span><span class="es">Candidatas en prueba</span></h3><span class="mcount">15</span></div>
+    <div class="mgrid">
+      <article class="mcard">
+        <div class="mrow"><h4>Magnetic Cursor Attraction</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Buttons pull toward the cursor as it nears. Best fit: hero CTAs, booking buttons.</span><span class="es">Los botones se acercan al cursor cuando pasa cerca. Ideal para botones del héroe y de reserva.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Film Grain</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Subtle moving grain over photos. Promising, and cheap to build.</span><span class="es">Grano sutil en movimiento sobre las fotos. Prometedor y barato de construir.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Velocity Momentum</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">A Filmstrip upgrade: drag accelerates, release glides with weight.</span><span class="es">Una mejora del Filmstrip: arrastrar acelera, soltar desliza con peso.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Scroll-Synchronized Text Highlighting</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Words light up one by one as you scroll through a story paragraph.</span><span class="es">Las palabras se iluminan una a una al bajar por un párrafo de historia.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Masked Typography Reveal</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Headlines uncovered by a moving mask. Kinetic type family.</span><span class="es">Titulares descubiertos por una máscara en movimiento. Familia Kinetic type.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Horizontal Scroll Transformation</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Content travels sideways while the page scrolls down.</span><span class="es">El contenido viaja de lado mientras la página baja.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Image Shape Transformation</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">A small rounded image expands to full-screen on scroll.</span><span class="es">Una imagen pequeña y redondeada se expande a pantalla completa al bajar.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Spring-Based Drag</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Cards drag with weight and bounce back on release.</span><span class="es">Las tarjetas se arrastran con peso y rebotan al soltarlas.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Pixel Dissolve Transition</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">An image breaks into pixels and rebuilds as another.</span><span class="es">Una imagen se rompe en píxeles y se reconstruye como otra.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Circular Page-Wipe</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">A circle expands from the click point to change pages. Multi-page sites only.</span><span class="es">Un círculo se expande desde el punto del clic para cambiar de página. Solo sitios multipágina.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Multi-Layer Parallax</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Layers move at different speeds while scrolling. Use sparingly; mobile lag risk.</span><span class="es">Las capas se mueven a distintas velocidades al bajar. Usar con moderación; riesgo de lentitud en el teléfono.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Elastic Cursor Trail</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">The cursor leaves a stretchy trailing ribbon. Creative studios only; gimmick risk on trades.</span><span class="es">El cursor deja una cinta elástica detrás. Solo estudios creativos; riesgo de truco barato en oficios.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Liquid Image Distortion</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Ripple warp on hover. Premium heroes. Heavy; canvas approximation only.</span><span class="es">Ondulación tipo agua al pasar el puntero. Héroes premium. Pesado; solo aproximación en canvas.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Real-Time Fluid Simulation</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Liquid light trails that flow and pool. Premium heroes. Heavy.</span><span class="es">Estelas de luz líquida que fluyen y se acumulan. Héroes premium. Pesado.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Dynamic Constellation Mapping</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
+        <p><span class="en">Points connect into evolving shapes. Tech and craft brands.</span><span class="es">Puntos que se conectan en formas que evolucionan. Marcas de tecnología y oficio.</span></p>
+      </article>
+    </div>
+    <div class="mgroup"><h3><span class="en">Rejected and retired</span><span class="es">Rechazadas y retiradas</span></h3><span class="mcount">6</span></div>
+    <div class="mgrid">
+      <article class="mcard">
+        <div class="mrow"><h4>Scroll film</h4><span class="pill"><span class="en">Retired</span><span class="es">Retirada</span></span></div>
+        <p><span class="en">Scroll-scrubbed frame sequence hero. Retired: it switched too fast to read on a phone.</span><span class="es">Héroe de secuencia de cuadros controlada por el scroll. Retirado: cambiaba demasiado rápido para leerse en un teléfono.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Text scramble</h4><span class="pill"><span class="en">Rejected</span><span class="es">Rechazada</span></span></div>
+        <p><span class="en">Characters swap and reflow mid-animation; reads as a screen glitch. Never on headlines.</span><span class="es">Los caracteres cambian y se mueven a mitad de la animación; se ve como una falla de pantalla. Nunca en titulares.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Gooey ink drawing</h4><span class="pill"><span class="en">Scratched</span><span class="es">Descartada</span></span></div>
+        <p><span class="en">A gooey ink-drawing effect. Scratched in the study: a toy, not a website-selling technique.</span><span class="es">Un efecto de dibujo con tinta pegajosa. Descartado en el estudio: un juguete, no una técnica que vende sitios.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>TextMatchCut</h4><span class="pill"><span class="en">Scratched</span><span class="es">Descartada</span></span></div>
+        <p><span class="en">A text match-cut transition for clips. Scratched in the study: a clip gimmick.</span><span class="es">Una transición de corte de texto para clips. Descartada en el estudio: un truco de clips.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Pinned Scroll Storytelling</h4><span class="pill"><span class="en">Declined</span><span class="es">Descartada</span></span></div>
+        <p><span class="en">Pinned sections changing while you scroll. Declined: it conflicts with the retired scroll film verdict.</span><span class="es">Secciones fijas que cambian mientras bajas. Descartada: choca con el veredicto de retirar el scroll film.</span></p>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Scroll-Controlled Image Zoom</h4><span class="pill"><span class="en">Declined</span><span class="es">Descartada</span></span></div>
+        <p><span class="en">Images zoom as you scroll. Declined: Seba ordered this pattern removed from sebasites.com.</span><span class="es">Imágenes que se acercan al bajar. Descartada: Seba ordenó quitar este patrón de sebasites.com.</span></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= TALK ================= -->
+  <section class="screen" data-screen="talk">
+    <p class="kick"><span class="en">Command pad</span><span class="es">Panel de comandos</span></p>
+    <h2 class="big"><span class="en">Type to the Animator</span><span class="es">Escríbele al Animator</span></h2>
+    <p class="lede"><span class="en">Write the order here. Send copies it, ready to paste where he reads it.</span><span class="es">Escribe la orden aquí. Enviar la copia, lista para pegarla donde él la lee.</span></p>
+
+    <textarea class="talkbox" id="talk-box" data-ph-en="Type to the Animator..." data-ph-es="Escríbele al Animator..." placeholder="Type to the Animator..." aria-label="Message to the Animator"></textarea>
+
+    <div class="exrow">
+      <button type="button" class="exchip" data-en="Build me a demo for a taco truck" data-es="Hazme una demo para un camión de tacos"><span class="en">Build me a demo for a taco truck</span><span class="es">Hazme una demo para un camión de tacos</span></button>
+      <button type="button" class="exchip" data-en="Learn a new animation from this idea: ..." data-es="Aprende una animación nueva de esta idea: ..."><span class="en">Learn a new animation from this idea: ...</span><span class="es">Aprende una animación nueva de esta idea: ...</span></button>
+      <button type="button" class="exchip" data-en="Show me your best hero animations" data-es="Muéstrame tus mejores animaciones de héroe"><span class="en">Show me your best hero animations</span><span class="es">Muéstrame tus mejores animaciones de héroe</span></button>
+    </div>
+
+    <button type="button" class="sendbtn" id="talk-send"><span class="en">Send</span><span class="es">Enviar</span></button>
+    <p class="talkmsg" id="talk-msg" role="status" aria-live="polite"></p>
+    <p class="talk-note">
+      <span class="en">This pad copies your words to the clipboard. Paste them in the Animator tab or the main chat, and the command gets worked. Nothing is sent from this page itself.</span>
+      <span class="es">Este panel copia tus palabras al portapapeles. Pégalas en la pestaña del Animator o en el chat principal, y el comando se trabaja. Nada se envía desde esta página.</span>
+    </p>
+  </section>
 </main>
 
 <script>
@@ -381,6 +908,8 @@ var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     html.setAttribute('lang', lang);
     bEn.classList.toggle('on', lang === 'en');
     bEs.classList.toggle('on', lang === 'es');
+    var tb = document.getElementById('talk-box');
+    if (tb) tb.setAttribute('placeholder', tb.getAttribute(lang === 'es' ? 'data-ph-es' : 'data-ph-en') || '');
   }
   bEn.addEventListener('click', function(){ set('en'); });
   bEs.addEventListener('click', function(){ set('es'); });
@@ -417,6 +946,47 @@ var libCounted = false;
   }
   btns.forEach(function(b){ b.addEventListener('click', function(){ go(b.getAttribute('data-tab')); }); });
   document.getElementById('brand-home').addEventListener('click', function(e){ e.preventDefault(); go('studio'); });
+})();
+</script>
+<script>
+/* ---------- talk pad: copies the command to the clipboard, nothing is sent from this page ---------- */
+(function(){
+  var box = document.getElementById('talk-box');
+  var send = document.getElementById('talk-send');
+  var msg = document.getElementById('talk-msg');
+  if (!box || !send || !msg) return;
+  function lang(){ return document.documentElement.getAttribute('data-lang') === 'es' ? 'es' : 'en'; }
+  function say(en, es){ msg.textContent = lang() === 'es' ? es : en; }
+  document.querySelectorAll('.exchip').forEach(function(ch){
+    ch.addEventListener('click', function(){
+      box.value = ch.getAttribute(lang() === 'es' ? 'data-es' : 'data-en') || '';
+      msg.textContent = '';
+      box.focus();
+    });
+  });
+  function done(){
+    say('Copied. Paste it in the Animator tab or the main chat and it gets worked.',
+        'Copiado. Pégalo en la pestaña del Animator o en el chat principal y se trabaja.');
+  }
+  function fallback(){
+    box.focus(); box.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ok) done();
+    else say('Copy failed. Long-press the text and copy it by hand.',
+             'La copia falló. Mantén presionado el texto y cópialo a mano.');
+  }
+  send.addEventListener('click', function(){
+    var t = box.value.replace(/^\s+|\s+$/g, '');
+    if (!t){
+      say('Write a command first.', 'Escribe un comando primero.');
+      box.focus();
+      return;
+    }
+    if (navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(t).then(done, fallback);
+    } else { fallback(); }
+  });
 })();
 </script>
 <script>
