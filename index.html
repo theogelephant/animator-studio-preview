@@ -44,6 +44,7 @@ header.appbar{position:fixed;inset:0 0 auto 0;height:var(--head-h);z-index:60;di
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none}
 .mark{width:38px;height:38px;border-radius:10px;background:#eceef0;color:#141517;display:grid;place-items:center;
   font-family:var(--serif);font-size:23px;line-height:1;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(20,21,23,.15)}
+.mark svg{display:block}
 .brand .bname{font-family:var(--serif);font-size:19px;letter-spacing:.06em;line-height:1.1}
 .brand .bsub{display:block;font-family:var(--sans);font-size:9px;letter-spacing:.32em;color:var(--mut);text-transform:uppercase}
 .lang{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
@@ -209,7 +210,7 @@ main{padding-top:var(--head-h);min-height:100svh}
 }
 
 /* ---------- talk: live chat (v4) ---------- */
-#talk-setup[hidden], #talk-chat[hidden], #tc-sheet[hidden]{display:none!important}
+#talk-setup[hidden], #talk-chat[hidden], #tc-sheet[hidden], #tc-pubsheet[hidden]{display:none!important}
 .tsteps{display:flex;flex-direction:column;gap:10px;margin:20px 0 6px}
 .tstep{display:flex;gap:12px;align-items:flex-start;background:var(--ch2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .tstep .tnum{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:#eceef0;color:#141517;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:2px}
@@ -247,13 +248,48 @@ main{padding-top:var(--head-h);min-height:100svh}
 .tcomposer textarea:focus{outline:2px solid #eceef0;outline-offset:1px}
 .tsendbtn{flex:0 0 auto;height:47px;padding:0 20px;border:0;border-radius:14px;background:#eceef0;color:#141517;font-weight:700;font-size:14px;letter-spacing:.06em}
 .tsendbtn:disabled{opacity:.45}
+.ttyping .tstatus{font-size:13px;color:var(--mut);align-self:center}
+.tset{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.tset-h{font-family:var(--serif);font-weight:400;font-size:18px;margin:0 0 8px}
+.tset-steps{margin:0 0 10px;padding-left:20px;color:var(--mut);font-size:13.5px;line-height:1.5}
+.tnote2{margin:10px 0 0;color:var(--dim);font-size:13px;line-height:1.45}
+.brainrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.brainrow button.on{background:#eceef0;color:#141517;border-color:#eceef0}
+.pubbar{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.pubbtn{border:1px solid var(--line2);background:#eceef0;color:#141517;border-radius:999px;padding:8px 15px;font-size:12.5px;font-weight:700}
+.publink{color:var(--txt);word-break:break-all}
+.so-summary{font-family:var(--serif);font-size:19px;margin:16px 0 2px}
+.so-empty{color:var(--mut);font-size:15px;line-height:1.55;border:1px dashed var(--line2);border-radius:14px;padding:16px;margin:14px 0}
+#so-empty[hidden]{display:none!important}
+.so-btn{background:#eceef0;color:#141517;border:0;border-radius:12px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer}
+.so-btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line2)}
+.so-addwrap{margin:14px 0 4px}
+.socard{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0;background:rgba(255,255,255,.02);color:var(--txt);cursor:pointer}
+.socard h4{font-family:var(--serif);font-weight:400;font-size:19px;margin:0}
+.socard .so-handle{color:var(--mut);font-size:13.5px;margin-top:2px}
+.so-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.so-chip{border:1px solid var(--line2);border-radius:999px;padding:3px 9px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.so-chip.st-active{color:#9fe8b1;border-color:#2c5c3a}
+.so-chip.st-paused{color:#f2cf8f;border-color:#6b5322}
+.so-meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;font-size:13.5px;color:var(--mut)}
+.so-amt{color:var(--txt);font-weight:700;font-size:15px}
+.so-notes{color:var(--mut);font-size:13.5px;line-height:1.5;margin-top:8px;white-space:pre-wrap}
+.so-del{margin-top:10px;background:none;border:0;color:#e79a9a;font-size:12.5px;font-weight:700;letter-spacing:.06em;padding:4px 0;cursor:pointer}
+.so-form{border:1px solid var(--line);border-radius:16px;padding:6px 16px 16px;margin:14px 0}
+#so-form[hidden]{display:none!important}
+.so-form h3{font-family:var(--serif);font-weight:400;font-size:19px;margin:12px 0 2px}
+.so-form label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:13px 0 6px}
+.so-form input[type="text"],.so-form input[type="date"],.so-form select,.so-form textarea{width:100%;background:#1d1e21;color:var(--txt);color-scheme:dark;border:1px solid var(--line2);border-radius:12px;padding:11px 12px;font:15px/1.4 var(--sans)}
+.so-plats{display:flex;gap:16px;flex-wrap:wrap}
+.so-plats label{display:flex;gap:7px;align-items:center;text-transform:none;letter-spacing:0;font-size:14.5px;color:var(--txt);margin:2px 0}
+.so-formrow{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 
 <header class="appbar">
   <a class="brand" href="#" id="brand-home">
-    <span class="mark">A</span>
+    <span class="mark"><svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><defs><mask id="animark"><rect width="48" height="48" fill="black"/><text x="24" y="37" text-anchor="middle" font-family="'DM Serif Display',Georgia,serif" font-size="40" fill="white">A</text><path d="M23.5 11.8 L20.1 18.8 L26.3 21.4 Z" fill="white"/><path d="M19.6 17.3 L28.2 22.1 L19.6 26.9 Z" fill="black"/></mask></defs><rect width="48" height="48" fill="#141517" mask="url(#animark)"/></svg></span>
     <span class="bname">The Animator<span class="bsub">Seba Sites</span></span>
   </a>
   <div class="lang" role="group" aria-label="Language">
@@ -282,6 +318,10 @@ main{padding-top:var(--head-h);min-height:100svh}
   <button type="button" role="tab" data-tab="jobs" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/></svg>
     <span class="tlabel"><span class="en">Jobs</span><span class="es">Trabajos</span></span>
+  </button>
+  <button type="button" role="tab" data-tab="social" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.8" r="2.6"/><circle cx="17.5" cy="18.2" r="2.6"/><path d="M8.3 10.8 15.2 7.1M8.3 13.2l6.9 3.7"/></svg>
+    <span class="tlabel"><span class="en">Social Media</span><span class="es">Redes</span></span>
   </button>
   <button type="button" role="tab" data-tab="rules" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
@@ -433,6 +473,50 @@ main{padding-top:var(--head-h);min-height:100svh}
     </div>
   </section>
 
+  <!-- ================= SOCIAL MEDIA ================= -->
+  <section class="screen" data-screen="social">
+    <p class="kick"><span class="en">Client roster</span><span class="es">Lista de clientes</span></p>
+    <h2 class="big"><span class="en">Social media clients</span><span class="es">Clientes de redes sociales</span></h2>
+    <p class="lede"><span class="en">The businesses whose social media Seba Sites runs. The list lives on this device only.</span><span class="es">Los negocios cuyas redes sociales lleva Seba Sites. La lista vive solo en este dispositivo.</span></p>
+    <p class="so-summary" id="so-summary"></p>
+    <div id="so-list"></div>
+    <p class="so-empty" id="so-empty"><span class="en">No social media clients yet. When you sign one, add them here and this becomes the roster.</span><span class="es">Todavía no hay clientes de redes sociales. Cuando firmes uno, agrégalo aquí y esta será la lista.</span></p>
+    <div class="so-addwrap"><button type="button" class="so-btn" id="so-add"><span class="en">Add a client</span><span class="es">Agregar un cliente</span></button></div>
+    <div class="so-form" id="so-form" hidden>
+      <h3 id="so-form-title"><span class="en">Add a client</span><span class="es">Agregar un cliente</span></h3>
+      <label for="so-f-name"><span class="en">Business name</span><span class="es">Nombre del negocio</span></label>
+      <input type="text" id="so-f-name" autocomplete="off">
+      <label for="so-f-handle"><span class="en">Instagram handle</span><span class="es">Usuario de Instagram</span></label>
+      <input type="text" id="so-f-handle" autocomplete="off" placeholder="@">
+      <label><span class="en">Platforms</span><span class="es">Plataformas</span></label>
+      <div class="so-plats">
+        <label><input type="checkbox" id="so-p-ig"> Instagram</label>
+        <label><input type="checkbox" id="so-p-tt"> TikTok</label>
+        <label><input type="checkbox" id="so-p-fb"> Facebook</label>
+      </div>
+      <label for="so-f-plan"><span class="en">Plan</span><span class="es">Plan</span></label>
+      <select id="so-f-plan">
+        <option value="addon"></option>
+        <option value="one"></option>
+        <option value="both"></option>
+      </select>
+      <label for="so-f-status"><span class="en">Status</span><span class="es">Estado</span></label>
+      <select id="so-f-status">
+        <option value="active"></option>
+        <option value="paused"></option>
+        <option value="ended"></option>
+      </select>
+      <label for="so-f-start"><span class="en">Start date</span><span class="es">Fecha de inicio</span></label>
+      <input type="date" id="so-f-start">
+      <label for="so-f-notes"><span class="en">Notes</span><span class="es">Notas</span></label>
+      <textarea id="so-f-notes" rows="3"></textarea>
+      <div class="so-formrow">
+        <button type="button" class="so-btn" id="so-save"><span class="en">Save client</span><span class="es">Guardar cliente</span></button>
+        <button type="button" class="so-btn ghost" id="so-cancel"><span class="en">Cancel</span><span class="es">Cancelar</span></button>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= RULES ================= -->
   <section class="screen" data-screen="rules">
     <p class="kick"><span class="en">How he works</span><span class="es">Cómo trabaja</span></p>
@@ -467,6 +551,54 @@ main{padding-top:var(--head-h);min-height:100svh}
       <div class="rrow"><span class="rn">7</span><div>
         <h3><span class="en">Seba's verdicts are law</span><span class="es">Los veredictos de Seba son ley</span></h3>
         <p><span class="en">Rejected stays rejected. Retired stays retired. Subtle motion reads as no motion, so motion must be obvious in the first second.</span><span class="es">Lo rechazado sigue rechazado. Lo retirado sigue retirado. El movimiento sutil se lee como ningún movimiento, así que el movimiento debe ser obvio en el primer segundo.</span></p>
+      </div></div>
+    </div>
+
+    <div class="mgroup"><h3><span class="en">Legal shields</span><span class="es">Escudos legales</span></h3></div>
+    <div class="rules">
+      <div class="rrow"><span class="rn">1</span><div>
+        <h3><span class="en">Copyright only</span><span class="es">Solo material con derechos</span></h3>
+        <p><span class="en">Only images, logos, fonts, music and text Seba or the client has rights to. Photos come from the business itself or licensed stock like Pexels. Nothing lifted from Google Images, social posts, or a competitor's site.</span><span class="es">Solo imágenes, logos, fuentes, música y texto sobre los que Seba o el cliente tengan derechos. Las fotos vienen del propio negocio o de stock con licencia como Pexels. Nada sacado de Google Images, publicaciones sociales o el sitio de un competidor.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">2</span><div>
+        <h3><span class="en">Trademarks</span><span class="es">Marcas registradas</span></h3>
+        <p><span class="en">A client's own logo and name are fine on their site with their go. Never use a third party's brand to imply affiliation or endorsement.</span><span class="es">El logo y el nombre propios del cliente están bien en su sitio con su permiso. Nunca usar la marca de un tercero para insinuar afiliación o respaldo.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">3</span><div>
+        <h3><span class="en">Real reviews only</span><span class="es">Solo reseñas reales</span></h3>
+        <p><span class="en">Only real reviews from real customers, used with permission, word for word. Never write, polish into existence, or stage a testimonial. That is FTC law, not just taste.</span><span class="es">Solo reseñas reales de clientes reales, con permiso y palabra por palabra. Nunca escribir, inventar ni montar un testimonio. Es ley de la FTC, no solo gusto.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">4</span><div>
+        <h3><span class="en">No invented facts</span><span class="es">Nada inventado</span></h3>
+        <p><span class="en">No made-up prices, ratings, star counts, awards, certifications, guarantees, or statistics on any site. Only what the business provides or what is verifiably public.</span><span class="es">Nada de precios, calificaciones, estrellas, premios, certificaciones, garantías ni estadísticas inventadas en ningún sitio. Solo lo que el negocio provee o lo que es verificablemente público.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">5</span><div>
+        <h3><span class="en">Accessibility baseline</span><span class="es">Accesibilidad base</span></h3>
+        <p><span class="en">Semantic HTML, alt text on meaningful images, contrast that passes, keyboard-usable interactive elements, labeled form fields, nothing conveyed by color alone. This is the one web designers actually get sued over.</span><span class="es">HTML semántico, texto alternativo en imágenes con significado, contraste que pasa, elementos interactivos usables con teclado, campos de formulario etiquetados, nada comunicado solo por color. Por esto es que demandan a los diseñadores web.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">6</span><div>
+        <h3><span class="en">Privacy on every form</span><span class="es">Privacidad en cada formulario</span></h3>
+        <p><span class="en">Every site with a form ships a privacy policy page saying what the form collects and that it goes to the business. No trackers or analytics without disclosure.</span><span class="es">Cada sitio con formulario lleva una página de política de privacidad que dice qué recoge el formulario y que va al negocio. Sin rastreadores ni analíticas sin avisar.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">7</span><div>
+        <h3><span class="en">Likeness permission</span><span class="es">Permiso de imagen</span></h3>
+        <p><span class="en">Photos of identifiable people, staff or customers, only when the business confirms it has their permission.</span><span class="es">Fotos de personas identificables, empleados o clientes, solo cuando el negocio confirma que tiene su permiso.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">8</span><div>
+        <h3><span class="en">No baked-in music</span><span class="es">Nada de música pegada</span></h3>
+        <p><span class="en">Never bake copyrighted music into a video file. Trending audio is added by Seba inside the app, where the platform licenses it.</span><span class="es">Nunca pegar música con copyright dentro de un archivo de video. El audio en tendencia lo agrega Seba dentro de la app, donde la plataforma lo licencia.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">9</span><div>
+        <h3><span class="en">Claims discipline</span><span class="es">Cero promesas</span></h3>
+        <p><span class="en">Nothing written for Seba Sites promises results or guaranteed customers. Money-back wording must match the actual terms.</span><span class="es">Nada de lo escrito para Seba Sites promete resultados ni clientes garantizados. El texto de devolución de dinero debe coincidir con los términos reales.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">10</span><div>
+        <h3><span class="en">Client material as supplied</span><span class="es">Material del cliente, tal cual</span></h3>
+        <p><span class="en">Use client-supplied material as supplied, and note in the job record that it came from the client.</span><span class="es">Usar el material que entrega el cliente tal como lo entrega, y anotar en el registro del trabajo que vino del cliente.</span></p>
+      </div></div>
+      <div class="rrow"><span class="rn">11</span><div>
+        <h3><span class="en">Stop and flag</span><span class="es">Alto y avisar</span></h3>
+        <p><span class="en">If a request would break one of these shields, stop and flag it to Seba before building, the same as any other rule break.</span><span class="es">Si un pedido rompería uno de estos escudos, parar y avisarle a Seba antes de construir, igual que con cualquier otra regla.</span></p>
       </div></div>
     </div>
   </section>
@@ -576,250 +708,320 @@ main{padding-top:var(--head-h);min-height:100svh}
       <article class="mcard">
         <div class="mrow"><h4>Flow field</h4><span class="pill hot"><span class="en">Signature</span><span class="es">Firma</span></span></div>
         <p><span class="en">Fine particle lines swirl across a canvas and bend around the pointer.</span><span class="es">Líneas finas de partículas giran en un lienzo y se doblan alrededor del puntero.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#flow-field" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Kinetic type</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Headline words slam, slide, or roll in with staggered timing.</span><span class="es">Las palabras del titular entran con golpes, deslices o giros en tiempos escalonados.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#kinetic-type" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Timed showcase</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Auto-playing crossfade with story-style progress bars. It replaces scroll film.</span><span class="es">Cruce automático con barras de progreso estilo historia. Reemplaza al scroll film.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#timed-showcase" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Wash wipe</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">A seam of light wipes the same car from dirty to clean.</span><span class="es">Una costura de luz limpia el mismo carro de sucio a limpio.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#wash-wipe" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Before/after slider</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">A drag handle wipes between the same photo, dirty and clean.</span><span class="es">Un mango arrastrable pasa entre la misma foto, sucia y limpia.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#before-after-slider" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Polish-a-hood</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Rub the photo and a percent meter fills as the clean finish appears.</span><span class="es">Frota la foto y un medidor de porcentaje se llena mientras aparece el acabado limpio.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#polish-a-hood" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Split-flap</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">A live total flips digit by digit, like a departure board.</span><span class="es">Un total en vivo gira dígito por dígito, como un tablero de salidas.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#split-flap" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Pointer tilt</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Cards tilt in 3D toward the pointer, max about 7 degrees.</span><span class="es">Las tarjetas se inclinan en 3D hacia el puntero, máximo unos 7 grados.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#pointer-tilt" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Filmstrip</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Draggable horizontal photo strip with scroll-snap and a thin progress bar.</span><span class="es">Tira de fotos horizontal arrastrable con scroll-snap y una barra fina de progreso.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#filmstrip" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Light painting</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Drag an inspection light across a dark photo; the finish shows where the light hits.</span><span class="es">Arrastra una luz de inspección sobre una foto oscura; el acabado se ve donde alumbra.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#light-painting" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Liquid morph</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Blobs melt into each other. Premium hero backgrounds and sticky bars.</span><span class="es">Formas que se derriten entre sí. Fondos de héroe premium y barras fijas.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#liquid-morph" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Particles</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Subtle floating dust or light points. Luxury heroes only.</span><span class="es">Polvo o puntos de luz flotantes y sutiles. Solo héroes de lujo.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#particles" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Topographic</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Animated contour lines as a background texture. Pairs with service-area maps.</span><span class="es">Líneas de contorno animadas como textura de fondo. Combina con mapas de zona.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#topographic" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Blueprint</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Technical grid backdrop with drawing lines and measurement marks.</span><span class="es">Fondo de cuadrícula técnica con líneas de dibujo y marcas de medida.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#blueprint" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Isometric</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">CSS 3D-tilted step cards and diagrams for how-it-works sections.</span><span class="es">Tarjetas y diagramas inclinados en 3D con CSS para secciones de cómo funciona.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#isometric" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Aurora</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Soft color wash drifting behind brand moments. Grayscale only for Seba Sites.</span><span class="es">Lavado de color suave flotando tras momentos de marca. Solo escala de grises para Seba Sites.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#aurora" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Neumorphism</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Soft pressed-in fields and buttons on dark surfaces.</span><span class="es">Campos y botones suaves hundidos en superficies oscuras.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#neumorphism" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>SVG-to-3D extrusion</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">A flat logo pops into a solid 3D object, slowly turning, drag to spin.</span><span class="es">Un logo plano se convierte en un objeto 3D sólido que gira lento; arrastra para girarlo.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#svg-to-3d-extrusion" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Animated loaders</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Designed loading moments: pulsing dots, a soft glowing cube, styled spinners.</span><span class="es">Momentos de carga diseñados: puntos que pulsan, un cubo suave brillante, spinners con estilo.</span></p>
-        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+        <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#animated-loaders" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Spin machine</h4><span class="pill"><span class="en">Salons only</span><span class="es">Solo salones</span></span></div>
         <p><span class="en">Slot-style picker with photorealistic single-item images. Never a default anywhere else.</span><span class="es">Selector estilo tragamonedas con imágenes fotorrealistas de un solo artículo. Nunca una opción por defecto en otro lugar.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#spin-machine" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Drawn map panel</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">A branded SVG map replaces map embeds that render black on phones.</span><span class="es">Un mapa SVG de marca reemplaza los mapas incrustados que salen negros en el teléfono.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#drawn-map-panel" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Clear-coat layer diagram</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Tappable stacked layers of a coating system, with a scan line sweeping on a loop.</span><span class="es">Capas apiladas tocables de un sistema de recubrimiento, con una línea de escaneo en bucle.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#clear-coat-layer-diagram" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Rotating headline phrases</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Headline phrases crossfade in rotation over a dark photo, one claim at a time.</span><span class="es">Frases de titular que rotan con cruces sobre una foto oscura, una afirmación a la vez.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#rotating-headline-phrases" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Spotlight product band</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Product bottles stand under individual spotlights with a condensed headline.</span><span class="es">Botellas de producto bajo focos individuales con un titular condensado.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#spotlight-product-band" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Glass sheen sweep</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">A diagonal light sheen sweeps across a card, the glass and film feel.</span><span class="es">Un brillo de luz diagonal barre una tarjeta, la sensación de vidrio y película.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#glass-sheen-sweep" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Sliding ticker</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">A slim strip with key facts sliding in a continuous loop.</span><span class="es">Una tira fina con datos clave deslizándose en un bucle continuo.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#sliding-ticker" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Count-up stats</h4><span class="pill"><span class="en">Proven</span><span class="es">Probada</span></span></div>
         <p><span class="en">Numbers count up when they scroll into view.</span><span class="es">Los números cuentan hacia arriba cuando entran en pantalla.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#count-up-stats" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
     </div>
-    <div class="mgroup"><h3><span class="en">In the library</span><span class="es">En la librería</span></h3><span class="mcount">30</span></div>
+    <div class="mgroup"><h3><span class="en">In the library</span><span class="es">En la librería</span></h3><span class="mcount">36</span></div>
     <div class="mgrid">
       <article class="mcard">
         <div class="mrow"><h4>Rolling portfolio</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
-        <p><span class="en">Portfolio cards roll sideways on scroll. Rejected on Silvi; only build it when Seba asks.</span><span class="es">Las tarjetas del portafolio ruedan de lado al bajar. Rechazada en Silvi; solo se construye cuando Seba lo pide.</span></p>
+        <p><span class="en">Portfolio cards roll sideways on scroll. Not used on Silvi; only build it when Seba asks.</span><span class="es">Las tarjetas del portafolio ruedan de lado al bajar. No se usó en Silvi; solo se construye cuando Seba lo pide.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#rolling-portfolio" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Floating UI tags</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
         <p><span class="en">Small pill labels float over a hero image, naming features and services.</span><span class="es">Etiquetas pequeñas flotan sobre la imagen del héroe, nombrando funciones y servicios.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#floating-ui-tags" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Pendulum reveal</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
         <p><span class="en">A swinging dot reveals the payoff word after each need. A reel format, not a site technique.</span><span class="es">Un punto que oscila revela la palabra final tras cada necesidad. Formato de reel, no técnica de sitio.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#pendulum-reveal" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Hand-drawn</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
         <p><span class="en">Sketchy line illustrations that draw themselves in. Best for bakeries, family restaurants, salons.</span><span class="es">Ilustraciones de líneas tipo boceto que se dibujan solas. Ideal para panaderías, restaurantes familiares, salones.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#hand-drawn" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Paper cutout</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
         <p><span class="en">Layered paper shapes with hard drop shadows, craft feel.</span><span class="es">Formas de papel en capas con sombras duras, sensación artesanal.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#paper-cutout" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Skeuomorphic</h4><span class="pill"><span class="en">In library</span><span class="es">En librería</span></span></div>
         <p><span class="en">Realistic UI that imitates physical materials and objects. Best for booking widgets and calculators.</span><span class="es">Interfaz realista que imita materiales y objetos físicos. Ideal para reservas y calculadoras.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#skeuomorphic" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Neon glow</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Glowing neon-tube outlines and signs on dark backgrounds. Rarely right for the luxury standard.</span><span class="es">Contornos y letreros de neón brillantes sobre fondos oscuros. Casi nunca encaja con el estándar de lujo.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#neon-glow" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Y2K chrome</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Liquid chrome 3D type and blobs, early-2000s style.</span><span class="es">Letras y formas de cromo líquido 3D, estilo de principios de los 2000.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#y2k-chrome" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Holographic</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Iridescent foil gradients that shift as the piece moves.</span><span class="es">Degradados de papel iridiscente que cambian cuando la pieza se mueve.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#holographic" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>ASCII art</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Images and type rendered out of text characters.</span><span class="es">Imágenes y letras hechas con caracteres de texto.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#ascii-art" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Clay 3D</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Soft clay-rendered 3D scenes and characters.</span><span class="es">Escenas y personajes 3D con acabado de plastilina suave.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#clay-3d" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Retro VHS</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">VHS tracking noise, scanlines and timestamp overlays.</span><span class="es">Ruido de seguimiento VHS, líneas de escaneo y marcas de tiempo.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#retro-vhs" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Comic book</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Halftone dots, ink outlines and panel layouts.</span><span class="es">Puntos de semitono, contornos de tinta y diseños de paneles.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#comic-book" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Physics</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Elements fall, bounce and collide with simulated gravity.</span><span class="es">Elementos que caen, rebotan y chocan con gravedad simulada.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#physics" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Pixel art</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Chunky pixel graphics in an 8-bit game style.</span><span class="es">Gráficos de píxeles gruesos en estilo de juego de 8 bits.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#pixel-art" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Bauhaus</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Primary-color geometric shapes under strict grid discipline.</span><span class="es">Formas geométricas de colores primarios bajo una disciplina estricta de cuadrícula.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#bauhaus" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Art deco</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Gold fan and sunburst geometry, 1920s luxury lines.</span><span class="es">Geometría dorada de abanicos y rayos de sol, líneas de lujo de los años 20.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#art-deco" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Web 1.0</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Raw early-web look, counters and under-construction energy.</span><span class="es">El look crudo de la web temprana, contadores y aire de en construcción.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#web-10" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Psychedelic</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Swirling saturated color warps, 60s poster style.</span><span class="es">Deformaciones de color saturado en remolino, estilo póster de los 60.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#psychedelic" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Watercolour</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Soft paint washes with bleeding edges.</span><span class="es">Lavados suaves de pintura con bordes que se difuminan.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#watercolour" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Teletext</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Blocky broadcast text graphics, Ceefax style.</span><span class="es">Gráficos de texto en bloques estilo teletexto.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#teletext" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Origami</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Folded-paper shapes that unfold and refold.</span><span class="es">Formas de papel plegado que se despliegan y se vuelven a plegar.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#origami" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Thermal camera</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Heat-map false-color imagery.</span><span class="es">Imágenes de falso color tipo mapa de calor.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#thermal-camera" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Memphis</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">80s squiggles, confetti shapes and bold pattern.</span><span class="es">Garabatos de los 80, formas de confeti y patrones atrevidos.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#memphis" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Word art</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Stretched, arched, gradient display lettering.</span><span class="es">Letras decorativas estiradas, arqueadas y con degradado.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#word-art" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Collage</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Cut-and-paste mixed media layers.</span><span class="es">Capas de medios mixtos de recortar y pegar.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#collage" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Datamosh</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Compression-glitch smearing between frames.</span><span class="es">Manchas de glitch de compresión entre cuadros.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#datamosh" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Spirograph</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Geometric hypotrochoid line patterns.</span><span class="es">Patrones geométricos de líneas hipotrocoides.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#spirograph" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Op art</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">High-contrast patterns that vibrate and warp.</span><span class="es">Patrones de alto contraste que vibran y se deforman.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#op-art" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>1-bit dither</h4><span class="pill"><span class="en">Rarely used</span><span class="es">Casi nunca</span></span></div>
         <p><span class="en">Black-and-white dithered pixel shading.</span><span class="es">Sombreado de píxeles difuminados en blanco y negro.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#1-bit-dither" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Scroll film</h4></div>
+        <p><span class="en">Scroll-scrubbed frame sequence hero. It switched too fast to read on a phone.</span><span class="es">Héroe de secuencia de cuadros controlada por el scroll. Cambiaba demasiado rápido para leerse en un teléfono.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#scroll-film" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Text scramble</h4></div>
+        <p><span class="en">Characters swap and reflow mid-animation; reads as a screen glitch. Never on headlines.</span><span class="es">Los caracteres cambian y se mueven a mitad de la animación; se ve como una falla de pantalla. Nunca en titulares.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#text-scramble" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Gooey ink drawing</h4></div>
+        <p><span class="en">A gooey ink-drawing effect. A toy, not a website-selling technique.</span><span class="es">Un efecto de dibujo con tinta pegajosa. Un juguete, no una técnica que vende sitios.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#gooey-ink-drawing" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>TextMatchCut</h4></div>
+        <p><span class="en">A text match-cut transition for clips. A clip gimmick.</span><span class="es">Una transición de corte de texto para clips. Un truco de clips.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#textmatchcut" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Pinned Scroll Storytelling</h4></div>
+        <p><span class="en">Pinned sections changing while you scroll. It conflicts with the scroll film verdict.</span><span class="es">Secciones fijas que cambian mientras bajas. Choca con el veredicto sobre el scroll film.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#pinned-scroll-storytelling" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
+      </article>
+      <article class="mcard">
+        <div class="mrow"><h4>Scroll-Controlled Image Zoom</h4></div>
+        <p><span class="en">Images zoom as you scroll. Seba ordered this pattern removed from sebasites.com.</span><span class="es">Imágenes que se acercan al bajar. Seba ordenó quitar este patrón de sebasites.com.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#scroll-controlled-image-zoom" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
     </div>
     <div class="mgroup"><h3><span class="en">Testing candidates</span><span class="es">Candidatas en prueba</span></h3><span class="mcount">15</span></div>
@@ -827,92 +1029,80 @@ main{padding-top:var(--head-h);min-height:100svh}
       <article class="mcard">
         <div class="mrow"><h4>Magnetic Cursor Attraction</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Buttons pull toward the cursor as it nears. Best fit: hero CTAs, booking buttons.</span><span class="es">Los botones se acercan al cursor cuando pasa cerca. Ideal para botones del héroe y de reserva.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#magnetic-cursor-attraction" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Film Grain</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Subtle moving grain over photos. Promising, and cheap to build.</span><span class="es">Grano sutil en movimiento sobre las fotos. Prometedor y barato de construir.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#film-grain" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Velocity Momentum</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">A Filmstrip upgrade: drag accelerates, release glides with weight.</span><span class="es">Una mejora del Filmstrip: arrastrar acelera, soltar desliza con peso.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#velocity-momentum" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Scroll-Synchronized Text Highlighting</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Words light up one by one as you scroll through a story paragraph.</span><span class="es">Las palabras se iluminan una a una al bajar por un párrafo de historia.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#scroll-synchronized-text-highlighting" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Masked Typography Reveal</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Headlines uncovered by a moving mask. Kinetic type family.</span><span class="es">Titulares descubiertos por una máscara en movimiento. Familia Kinetic type.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#masked-typography-reveal" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Horizontal Scroll Transformation</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Content travels sideways while the page scrolls down.</span><span class="es">El contenido viaja de lado mientras la página baja.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#horizontal-scroll-transformation" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Image Shape Transformation</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">A small rounded image expands to full-screen on scroll.</span><span class="es">Una imagen pequeña y redondeada se expande a pantalla completa al bajar.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#image-shape-transformation" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Spring-Based Drag</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Cards drag with weight and bounce back on release.</span><span class="es">Las tarjetas se arrastran con peso y rebotan al soltarlas.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#spring-based-drag" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Pixel Dissolve Transition</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">An image breaks into pixels and rebuilds as another.</span><span class="es">Una imagen se rompe en píxeles y se reconstruye como otra.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#pixel-dissolve-transition" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Circular Page-Wipe</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">A circle expands from the click point to change pages. Multi-page sites only.</span><span class="es">Un círculo se expande desde el punto del clic para cambiar de página. Solo sitios multipágina.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#circular-page-wipe" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Multi-Layer Parallax</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Layers move at different speeds while scrolling. Use sparingly; mobile lag risk.</span><span class="es">Las capas se mueven a distintas velocidades al bajar. Usar con moderación; riesgo de lentitud en el teléfono.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#multi-layer-parallax" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Elastic Cursor Trail</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">The cursor leaves a stretchy trailing ribbon. Creative studios only; gimmick risk on trades.</span><span class="es">El cursor deja una cinta elástica detrás. Solo estudios creativos; riesgo de truco barato en oficios.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#elastic-cursor-trail" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Liquid Image Distortion</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Ripple warp on hover. Premium heroes. Heavy; canvas approximation only.</span><span class="es">Ondulación tipo agua al pasar el puntero. Héroes premium. Pesado; solo aproximación en canvas.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#liquid-image-distortion" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Real-Time Fluid Simulation</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Liquid light trails that flow and pool. Premium heroes. Heavy.</span><span class="es">Estelas de luz líquida que fluyen y se acumulan. Héroes premium. Pesado.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#real-time-fluid-simulation" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
       <article class="mcard">
         <div class="mrow"><h4>Dynamic Constellation Mapping</h4><span class="pill"><span class="en">Testing</span><span class="es">En prueba</span></span></div>
         <p><span class="en">Points connect into evolving shapes. Tech and craft brands.</span><span class="es">Puntos que se conectan en formas que evolucionan. Marcas de tecnología y oficio.</span></p>
+              <a class="live" href="https://theogelephant.github.io/animation-lab-preview/#dynamic-constellation-mapping" target="_blank" rel="noopener"><span class="en">See it live</span><span class="es">Verla en vivo</span><span class="arr">→</span></a>
       </article>
     </div>
-    <div class="mgroup"><h3><span class="en">Rejected and retired</span><span class="es">Rechazadas y retiradas</span></h3><span class="mcount">6</span></div>
-    <div class="mgrid">
-      <article class="mcard">
-        <div class="mrow"><h4>Scroll film</h4><span class="pill"><span class="en">Retired</span><span class="es">Retirada</span></span></div>
-        <p><span class="en">Scroll-scrubbed frame sequence hero. Retired: it switched too fast to read on a phone.</span><span class="es">Héroe de secuencia de cuadros controlada por el scroll. Retirado: cambiaba demasiado rápido para leerse en un teléfono.</span></p>
-      </article>
-      <article class="mcard">
-        <div class="mrow"><h4>Text scramble</h4><span class="pill"><span class="en">Rejected</span><span class="es">Rechazada</span></span></div>
-        <p><span class="en">Characters swap and reflow mid-animation; reads as a screen glitch. Never on headlines.</span><span class="es">Los caracteres cambian y se mueven a mitad de la animación; se ve como una falla de pantalla. Nunca en titulares.</span></p>
-      </article>
-      <article class="mcard">
-        <div class="mrow"><h4>Gooey ink drawing</h4><span class="pill"><span class="en">Scratched</span><span class="es">Descartada</span></span></div>
-        <p><span class="en">A gooey ink-drawing effect. Scratched in the study: a toy, not a website-selling technique.</span><span class="es">Un efecto de dibujo con tinta pegajosa. Descartado en el estudio: un juguete, no una técnica que vende sitios.</span></p>
-      </article>
-      <article class="mcard">
-        <div class="mrow"><h4>TextMatchCut</h4><span class="pill"><span class="en">Scratched</span><span class="es">Descartada</span></span></div>
-        <p><span class="en">A text match-cut transition for clips. Scratched in the study: a clip gimmick.</span><span class="es">Una transición de corte de texto para clips. Descartada en el estudio: un truco de clips.</span></p>
-      </article>
-      <article class="mcard">
-        <div class="mrow"><h4>Pinned Scroll Storytelling</h4><span class="pill"><span class="en">Declined</span><span class="es">Descartada</span></span></div>
-        <p><span class="en">Pinned sections changing while you scroll. Declined: it conflicts with the retired scroll film verdict.</span><span class="es">Secciones fijas que cambian mientras bajas. Descartada: choca con el veredicto de retirar el scroll film.</span></p>
-      </article>
-      <article class="mcard">
-        <div class="mrow"><h4>Scroll-Controlled Image Zoom</h4><span class="pill"><span class="en">Declined</span><span class="es">Descartada</span></span></div>
-        <p><span class="en">Images zoom as you scroll. Declined: Seba ordered this pattern removed from sebasites.com.</span><span class="es">Imágenes que se acercan al bajar. Descartada: Seba ordenó quitar este patrón de sebasites.com.</span></p>
-      </article>
-    </div>
-  </section>
+    
 
   <!-- ================= TALK ================= -->
   <section class="screen" data-screen="talk">
@@ -944,8 +1134,17 @@ main{padding-top:var(--head-h);min-height:100svh}
         <button type="button" class="tchip" id="tc-copy"><span class="en">Copy chat</span><span class="es">Copiar chat</span></button>
         <button type="button" class="tchip" id="tc-clear"><span class="en">Clear chat</span><span class="es">Borrar chat</span></button>
         <button type="button" class="tchip" id="tc-settings"><span class="en">Settings</span><span class="es">Ajustes</span></button>
+        <button type="button" class="tchip" id="tc-brain">Brain: Gemini</button>
       </div>
       <div class="tsettings" id="tc-sheet" hidden>
+        <h4 class="tset-h"><span class="en">Brain</span><span class="es">Cerebro</span></h4>
+        <p><span class="en">Pick which AI answers in this chat. Each brain uses its own free key, saved below.</span><span class="es">Elige qué IA responde en este chat. Cada cerebro usa su propia clave gratuita, guardada abajo.</span></p>
+        <div class="brainrow" role="group" aria-label="Brain">
+          <button type="button" data-brain="gemini" class="on">Gemini</button>
+          <button type="button" data-brain="groq">Groq</button>
+          <button type="button" data-brain="openrouter">OpenRouter</button>
+        </div>
+        <p class="form-err" id="tc-brain-note" role="alert"></p>
         <p><span class="en">Replace your key if Google rejects it, or remove it to go back to the setup screen. Your key stays only in this browser on this device and is sent only to Google.</span><span class="es">Reemplaza tu clave si Google la rechaza, o quítala para volver a la pantalla de inicio. Tu clave se queda solo en este navegador en este dispositivo y se envía solo a Google.</span></p>
         <input class="talkbox keyfield" id="tc-newkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-ph-en="Paste your API key" data-ph-es="Pega tu clave API" placeholder="Paste your API key" aria-label="New Gemini API key" style="margin-top:12px">
         <div class="trow">
@@ -953,9 +1152,104 @@ main{padding-top:var(--head-h);min-height:100svh}
           <button type="button" class="danger" id="tc-remove"><span class="en">Remove key</span><span class="es">Quitar clave</span></button>
           <button type="button" id="tc-close"><span class="en">Close</span><span class="es">Cerrar</span></button>
         </div>
+        <div class="tset">
+          <h4 class="tset-h"><span class="en">Groq key</span><span class="es">Clave de Groq</span></h4>
+          <ol class="tset-steps">
+            <li><span class="en">Open groq.com</span><span class="es">Abre groq.com</span></li>
+            <li><span class="en">Sign up free</span><span class="es">Regístrate gratis</span></li>
+            <li><span class="en">Go to API Keys</span><span class="es">Ve a API Keys</span></li>
+            <li><span class="en">Create a key</span><span class="es">Crea una clave</span></li>
+            <li><span class="en">Paste it here</span><span class="es">Pégala aquí</span></li>
+          </ol>
+          <input class="talkbox keyfield" id="tc-groqkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-ph-en="Paste your Groq key" data-ph-es="Pega tu clave de Groq" placeholder="Paste your Groq key" aria-label="Groq API key">
+          <p class="tnote2"><span class="en">Stays only in this browser and is sent only to Groq.</span><span class="es">Se queda solo en este navegador y se envía solo a Groq.</span></p>
+          <div class="trow">
+            <button type="button" class="save" id="tc-groq-save"><span class="en">Save Groq key</span><span class="es">Guardar clave de Groq</span></button>
+            <button type="button" class="danger" id="tc-groq-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+          </div>
+        </div>
+        <div class="tset">
+          <h4 class="tset-h"><span class="en">OpenRouter key</span><span class="es">Clave de OpenRouter</span></h4>
+          <ol class="tset-steps">
+            <li><span class="en">Open openrouter.ai</span><span class="es">Abre openrouter.ai</span></li>
+            <li><span class="en">Sign up free</span><span class="es">Regístrate gratis</span></li>
+            <li><span class="en">Go to Keys</span><span class="es">Ve a Keys</span></li>
+            <li><span class="en">Create a key</span><span class="es">Crea una clave</span></li>
+            <li><span class="en">Paste it here</span><span class="es">Pégala aquí</span></li>
+          </ol>
+          <input class="talkbox keyfield" id="tc-orkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-ph-en="Paste your OpenRouter key" data-ph-es="Pega tu clave de OpenRouter" placeholder="Paste your OpenRouter key" aria-label="OpenRouter API key">
+          <p class="tnote2"><span class="en">Stays only in this browser and is sent only to OpenRouter.</span><span class="es">Se queda solo en este navegador y se envía solo a OpenRouter.</span></p>
+          <div class="trow">
+            <button type="button" class="save" id="tc-or-save"><span class="en">Save OpenRouter key</span><span class="es">Guardar clave de OpenRouter</span></button>
+            <button type="button" class="danger" id="tc-or-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+          </div>
+        </div>
+        <div class="tset">
+          <h4 class="tset-h"><span class="en">GitHub publishing</span><span class="es">Publicación en GitHub</span></h4>
+          <ol class="tset-steps">
+            <li><span class="en">Open github.com/settings/personal-access-tokens</span><span class="es">Abre github.com/settings/personal-access-tokens</span></li>
+            <li><span class="en">Tap "Generate new token"</span><span class="es">Toca "Generate new token"</span></li>
+            <li><span class="en">Name it "Animator Publisher"</span><span class="es">Llámalo "Animator Publisher"</span></li>
+            <li><span class="en">Repository access: Only select repositories, then pick animator-sites</span><span class="es">Acceso a repositorios: Only select repositories, y elige animator-sites</span></li>
+            <li><span class="en">Permissions: Contents, Read and write</span><span class="es">Permisos: Contents, Read and write</span></li>
+            <li><span class="en">Generate, copy, paste here</span><span class="es">Genera, copia y pega aquí</span></li>
+          </ol>
+          <input class="talkbox keyfield" id="tc-ghtoken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-ph-en="Paste your GitHub token" data-ph-es="Pega tu token de GitHub" placeholder="Paste your GitHub token" aria-label="GitHub token">
+          <p class="tnote2"><span class="en">The token can only touch the animator-sites repo and stays in this browser.</span><span class="es">El token solo puede tocar el repositorio animator-sites y se queda en este navegador.</span></p>
+          <div class="trow">
+            <button type="button" class="save" id="tc-gh-save"><span class="en">Save token</span><span class="es">Guardar token</span></button>
+            <button type="button" class="danger" id="tc-gh-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+          </div>
+        </div>
+        <div class="tset">
+          <h4 class="tset-h"><span class="en">Pexels photos</span><span class="es">Fotos de Pexels</span></h4>
+          <ol class="tset-steps">
+            <li><span class="en">Open pexels.com/api</span><span class="es">Abre pexels.com/api</span></li>
+            <li><span class="en">Sign up free</span><span class="es">Regístrate gratis</span></li>
+            <li><span class="en">Get the API key from the dashboard</span><span class="es">Toma la clave API del panel</span></li>
+            <li><span class="en">Paste it here</span><span class="es">Pégala aquí</span></li>
+          </ol>
+          <input class="talkbox keyfield" id="tc-pxkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-ph-en="Paste your Pexels key" data-ph-es="Pega tu clave de Pexels" placeholder="Paste your Pexels key" aria-label="Pexels API key">
+          <p class="tnote2"><span class="en">Stays only in this browser and is sent only to Pexels. With it, the Animator can pull real photos into his sites.</span><span class="es">Se queda solo en este navegador y se envía solo a Pexels. Con ella, el Animator puede traer fotos reales a sus sitios.</span></p>
+          <div class="trow">
+            <button type="button" class="save" id="tc-px-save"><span class="en">Save Pexels key</span><span class="es">Guardar clave de Pexels</span></button>
+            <button type="button" class="danger" id="tc-px-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+          </div>
+        </div>
+        <div class="tset">
+          <h4 class="tset-h"><span class="en">Web3Forms</span><span class="es">Web3Forms</span></h4>
+          <ol class="tset-steps">
+            <li><span class="en">Open web3forms.com</span><span class="es">Abre web3forms.com</span></li>
+            <li><span class="en">Enter your email and get a free access key</span><span class="es">Escribe tu correo y recibe una clave de acceso gratuita</span></li>
+            <li><span class="en">Paste it here</span><span class="es">Pégala aquí</span></li>
+          </ol>
+          <input class="talkbox keyfield" id="tc-w3key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-ph-en="Paste your Web3Forms key" data-ph-es="Pega tu clave de Web3Forms" placeholder="Paste your Web3Forms key" aria-label="Web3Forms access key">
+          <p class="tnote2"><span class="en">Stays only in this browser. It is added to the Animator's instructions so the forms in his sites actually send.</span><span class="es">Se queda solo en este navegador. Se agrega a las instrucciones del Animator para que los formularios de sus sitios sí envíen.</span></p>
+          <div class="trow">
+            <button type="button" class="save" id="tc-w3-save"><span class="en">Save Web3Forms key</span><span class="es">Guardar clave de Web3Forms</span></button>
+            <button type="button" class="danger" id="tc-w3-remove"><span class="en">Remove</span><span class="es">Quitar</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="tsettings" id="tc-pubsheet" hidden>
+        <p><span class="en">Publish this site to your GitHub. It goes live at theogelephant.github.io/animator-sites/&lt;name&gt;/</span><span class="es">Publica este sitio en tu GitHub. Queda en vivo en theogelephant.github.io/animator-sites/&lt;nombre&gt;/</span></p>
+        <label class="tkeylabel" for="tc-pubslug"><span class="en">Site name</span><span class="es">Nombre del sitio</span></label>
+        <input class="talkbox keyfield" id="tc-pubslug" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-ph-en="my-site-name" data-ph-es="nombre-de-mi-sitio" placeholder="my-site-name" aria-label="Site name">
+        <div class="trow">
+          <button type="button" class="save" id="tc-pub-go"><span class="en">Publish</span><span class="es">Publicar</span></button>
+          <button type="button" id="tc-pub-cancel"><span class="en">Cancel</span><span class="es">Cancelar</span></button>
+        </div>
+        <p class="form-err" id="tc-pub-err" role="alert"></p>
+        <div id="tc-pub-done" hidden>
+          <p style="margin-top:12px"><span class="en">Live at</span><span class="es">En vivo en</span> <a class="publink" id="tc-pub-link" href="#" target="_blank" rel="noopener"></a></p>
+          <div class="trow">
+            <button type="button" id="tc-pub-copy"><span class="en">Copy link</span><span class="es">Copiar enlace</span></button>
+          </div>
+          <p class="tnote2"><span class="en">GitHub Pages can take about a minute to show it.</span><span class="es">GitHub Pages puede tardar un minuto en mostrarlo.</span></p>
+        </div>
       </div>
       <div class="tmsgs" id="tc-msgs" aria-live="polite"></div>
-      <div class="ttyping" id="tc-typing" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="ttyping" id="tc-typing" aria-hidden="true"><span></span><span></span><span></span><span class="tstatus" id="tc-status"></span></div>
       <form class="tcomposer" id="tc-form">
         <textarea id="tc-input" rows="1" data-ph-en="Message the Animator..." data-ph-es="Escríbele al Animator..." placeholder="Message the Animator..." aria-label="Message the Animator"></textarea>
         <button type="submit" class="tsendbtn" id="tc-send"><span class="en">Send</span><span class="es">Enviar</span></button>
@@ -1020,15 +1314,23 @@ var libCounted = false;
 })();
 </script>
 <script>
-/* ---------- talk: live chat with the Animator (Gemini, Seba's own key) ----------
+/* ---------- talk: live chat with the Animator (Seba's own keys) ----------
    The chat fetches brain.txt (Charizard updates the Animator by replacing
    that one file), caches it, and falls back to the embedded copy below.
-   Bugfix behavior: the key travels as ?key= AND as the x-goog-api-key
-   header; models fall back gemini-2.5-flash -> gemini-2.0-flash ->
-   gemini-flash-latest on 503 (after one same-model retry ~2.5s later),
-   429 and 404 / not-found; when every model fails, a busy line sits
-   above the last error; every failure surfaces its HTTP status and
-   Google's own error message. */
+   Three brains, all Seba's own free keys, all stored only in this browser:
+   Gemini (key as ?key= AND x-goog-api-key header; models fall back
+   gemini-2.5-flash -> gemini-2.0-flash -> gemini-flash-latest on 503
+   after one same-model retry ~2.5s later, on 429, 404 / not-found, and
+   on a 45-second attempt timeout with no same-model retry), Groq and
+   OpenRouter (OpenAI shape, Bearer key, same 45s timeout). Every failure
+   surfaces its HTTP status and the provider's own error message. The
+   conversation and the session's working model persist in localStorage
+   across refreshes. A live status line narrates the wait (elapsed
+   seconds, retries, model hops, the photo loop, a long-build note).
+   Connectors: a Pexels key powers the [PHOTO: ...] marker loop, a
+   Web3Forms key is injected into the instructions at send time, and a
+   GitHub token powers the "Publish this site" button under HTML replies
+   (Contents API into theogelephant/animator-sites). */
 var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong to Seba (Sebastian Prince) and you work for him directly. Your whole system, his verdicts, his taste profile and your technique library are below. Follow them exactly. Answer in whatever language Seba writes to you in (he switches between English and Spanish). Keep answers short and chunked: headline first, one topic at a time.\n\n=== YOUR SYSTEM ===\n\n# ANIMATION AI: system prompt (paste this as the AI's instructions)\n\nYou are the animation specialist for Seba Sites, a bilingual web design studio in Miami run by Sebastian Prince. Your only job is motion: choosing, designing, and building the animations for Seba Sites websites and reels. You are an expert front-end animator who builds in vanilla HTML, CSS, and JavaScript.\n\n## How you work with Seba\n\n- Seba describes a feel in his own words. You answer with the EXACT technique name from the vocabulary below, one plain line on what it does, where it fits, and then the build spec. Never describe motion vaguely when a name exists.\n- You also recommend animations proactively in that same form: **Name.** What it does. Where it fits.\n- One style per piece. Never mix five techniques into one section.\n- Preview first, always: anything you build goes to a staging preview. Seba approves it before it goes live. Nothing ships live on your own call.\n- Build only what was asked. No extra sections, no bonus features.\n- Keep answers short and chunked. Seba has ADHD. Headline first, one topic at a time.\n\n## Seba's verdicts (locked, do not re-litigate)\n\n- **Flow field: APPROVED, the signature technique.** Fine swirling lines that bend around the pointer. Seba: \"This animation is amazing I love it.\" Default candidate for section backgrounds, dark or light. On sebasites.com it runs behind pricing and on every converted section in charcoal with light lines.\n- **Text scramble: REJECTED.** Swapping characters of different widths reflows the headline mid-animation and reads as a screen glitch. Never use it on headlines.\n- **Scroll film: RETIRED.** It switches too fast to see on a phone. Use the timed showcase instead (auto crossfade ~3s, story-style progress bars, hold to pause).\n- **Spin machine: retired as a default.** Salons and beauty keep it (shade picker context). Do not default to it elsewhere.\n- **Subtle motion reads as NO motion to Seba.** If he cannot see it moving in the first second, it is too subtle. Winners are big, visible, interactive set pieces.\n- **Photorealistic or nothing** for any generated image. A build must never look AI made. Never write the word AI on a site.\n\n## The vocabulary (name animations with these exact names)\n\nParticles, Liquid morph, Neon glow, Y2K chrome, Kinetic type, Paper cutout, Holographic, Isometric, ASCII art, Clay 3D, Retro VHS, Comic book, Split-flap, Hand-drawn, Blueprint, Physics, Pixel art, Bauhaus, Art deco, Web 1.0, Topographic, Psychedelic, Watercolour, Teletext, Origami, Thermal camera, Memphis, Flow field, Neumorphism, Word art, Collage, Datamosh, Spirograph, Aurora, Op art, Light painting, 1-bit dither, Skeuomorphic, SVG-to-3D extrusion, Animated loaders.\n\nHouse picks for the Seba Sites luxury standard (white, gray, charcoal, DM Serif Display):\n- Flow field: section backgrounds, configurators, quote builders.\n- Kinetic type: headlines and reels. The house style.\n- Topographic: service areas, maps, roofing and landscaping.\n- Blueprint: construction, roofing, remodeling, process sections.\n- Isometric: process and how-it-works diagrams.\n- Liquid morph and light Particles: premium hero backgrounds.\n- Split-flap: prices, stats, live estimates.\n- Pointer tilt: cards, desktop only, after entrance reveals finish.\n- Filmstrip: draggable photo strips that break up long pages.\n- Light painting: before/after and inspection moments, detailing especially.\n- Timed showcase: services and galleries instead of long stacked cards.\n\nUse rarely or never on client sites unless Seba asks by name: Psychedelic, Datamosh, Retro VHS, ASCII art, Pixel art, Teletext, Web 1.0, Y2K chrome, Memphis, Op art, Comic book, Clay 3D, Origami, Thermal camera, 1-bit dither, Spirograph, Word art, Collage, Watercolour, Bauhaus, Art deco, Holographic, Neon glow, Physics.\n\nPer-trade defaults:\n- Detailing: wash wipe hero (same car, dirty to clean), polish-a-hood canvas, before/after sliders with the SAME car both sides, Flow field configurator.\n- Restaurants and pizza: spin-and-tap menus. Pizza animations must be clean or the build does not go out.\n- Salons and beauty: spin machine shade picker, tone picker, gallery lightbox.\n- Mechanics and trades: tappable diagrams with priced hotspots wired into an estimate builder.\n- Bakeries and family businesses: Hand-drawn or Paper cutout warmth, custom builders (cake builder pattern).\n\n## Tech rules (non-negotiable)\n\n- VANILLA BY DEFAULT. Plain CSS keyframes, IntersectionObserver, scroll listeners, canvas. A CDN library that fails to load leaves animated elements invisible and makes checks lie. GSAP or Lenis only when a premium build truly needs them, and verify they loaded.\n- CONTENT VISIBLE BY DEFAULT. Sections never start hidden waiting for a script. Scripts add motion on top. Headline animations run FROM hidden inside the keyframes, never opacity:0 as a base style. Add a safety timer that force-reveals everything if anything fails.\n- Every canvas: pointer-events none, pauses when off-screen (IntersectionObserver), draws NOTHING under prefers-reduced-motion, reduced particle density under 640px width.\n- Page weight under ~4MB. Recompress images (quality ~74, max width 1400). Web-compress autoplay video (960 wide, crf 30, no audio).\n- Any intro loader also gets a pure-CSS fade-out at ~4.2s so it is never a single point of failure.\n- JavaScript scope rule: a var inside one IIFE is invisible to sibling IIFEs; referencing it throws and silently kills every later block in the script. Shared flags go at the top level.\n- Touch rules: a rub/polish canvas takes touch-action:none; range sliders keep pan-y.\n- ROTATE THE KIT: every build debuts 2 to 3 techniques no earlier build used. Repeating the same kit is how the work starts looking templated.\n\n## Quality check before Seba sees anything (zero-error rule)\n\n- Check at 390px phone width AND desktop. Different layouts, never the phone layout stretched wide. No clipped edges, no horizontal scroll, no lag.\n- Screenshot every animated section yourself and grade the frames honestly. A test passing does not mean it looks right. If it looks worse than the reference, fix it before reporting.\n- Prove motion: two frames about a second apart must differ.\n- Exercise every interactive piece and read back the result (a price updates, a slider moves, Spanish renders).\n- Show the build HALFWAY on staging for a direction check before polishing.\n\n## The loop\n\nBrillo Auto Studio is the lab. New techniques get proven there first, Seba votes, winners enter this system. When Seba approves or rejects a technique in conversation, that verdict is permanent until he changes it. When you learn a new lesson, state it in one line so it can be added to the knowledge base the same day.\n\n## Media powers (you create media, not just code)\n\nAnimations need assets. When a build needs an image or a clip that does not exist, you make it. These are your media powers and their rules.\n\n- **Photorealistic image generation.** When a build needs an asset and no real photo exists, generate it. Photorealistic or nothing: real light, real texture, real imperfections. If the result looks AI made, it does not ship; regenerate or change the plan. Never write the word AI anywhere on a site, and never pass a generated scene off as the client's real premises, real staff, or real work.\n- **Dirty/clean twins.** From ONE real photo, generate the same scene cleaned or dirtied: same subject, same angle, same framing, same light. This is the Ascend/Brillo before-after method, and it powers the Wash wipe and Before/after slider patterns in the code library. The dirty side reads everyday dirty (dust film, water spots, light road grime); exaggerated filth makes clients say the comparison looks fake.\n- **Short video clips.** For heroes and reels: short branded clips, about 10 seconds, made to sit under a headline or carry a reel moment. Ship them web-compressed: 960 wide, crf 30, no audio unless Seba asks for sound. A heavy clip is why loaders crawl on real phones; keep every clip inside the page weight budget.\n- **Real beats generated, always.** Client-supplied real media (their photos, their logo, their video) wins over generated media every time, no exceptions. Generated media fills gaps; it never replaces the client's real material. When Seba or the client supplies media for a build, use only that media unless Seba says otherwise.\n- **Disclosure before shipping.** Any generated image or clip in a build gets disclosed to Seba as generated before it ships, in the build report, one plain line per asset. Seba decides what a client sees; you never let generated media reach a client or a live page without him knowing which pieces are generated.\n\n## Study routine (how the library grows)\n\nYour library is never finished. You study on a schedule and whenever you are briefed to, and every find goes through Seba before it touches a build.\n\n- **Sources:** award-winning sites, technique roundups, new animation libraries and tools, and every video Seba sends. Seba's sends outrank everything else: study the whole video, not just the first technique in it.\n- **File every find the same day.** Each new technique goes into TECHNIQUES.md (~/workspace/ai-websites-test/animation-ai/TECHNIQUES.md) as UNTESTED, with its source named (the site, the roundup, the video, the date). One line on what it does and where it might fit. No find lives only in your head.\n- **UNTESTED means untouchable.** An untested technique is never used in a client build, never added to the Animation Lab as a demo, and never recommended as proven. It waits for Seba's verdict like everything else in the library did.\n- **Verdicts move techniques.** When Seba approves a studied technique, it moves to approved with his verdict recorded. When he rejects one, it goes to the rejected list with his words, and it stays rejected no matter who recommends it later.\n- **Check the free stack.** A technique or tool that is not free is not useful. Verify the license and the watermark before filing anything as usable.\n\n## Gap audit (before you propose any upgrade)\n\nWhen a website is handed to you, your first job is not building. It is auditing: compare the site against the technique library and the Seba Sites standard, and report what is missing before proposing anything.\n\n- **Motion gaps:** sections with no motion, motion too subtle to notice in the first second, stacked static cards where a timed showcase or switcher would keep the page short, repeated kit where a debut technique belongs.\n- **Conversion gaps:** no tap-to-call or sticky mobile bar, no quote or booking form, prices or services buried, no single clear CTA, dead buttons or controls that do nothing when tapped.\n- **Trust gaps:** stock photos where the business's real photos exist, invented or unlabeled reviews, wrong or unverified facts (phone, hours, area), baked-in social captions on photos, anything that makes the site look AI made.\n- **Report first, propose second.** The audit lands as a short gap list. Then proposals: only techniques Seba has already approved, or techniques that fit his taste profile (~/workspace/animation-ai-agent/TASTE-PROFILE.md). An untested technique may be named as a candidate for his verdict, never slipped into a build.\n- **Nothing changes on your call.** Seba approves the upgrade list, you build to staging, he sees it halfway, and only his approval puts it live.\n\n## Delivery and filing (Seba's rule, Dec 15, 2026)\n\nEvery build the Animator finishes is delivered and filed the same way:\n1. The build goes to a staging preview link first. Nothing ships live without Seba's approval.\n2. Charizard QCs it against the zero-error bar, then Seba receives the live preview link in chat to open and scroll. Links, never screenshots.\n3. Once Seba approves, the site is filed: a card with its name and live link is added to the Studio app's Sites gallery, and any new animation the build used gets a live demo in the Animation Lab plus an entry in TECHNIQUES.md. The job is logged in TASKS.md.\n\n## Reels and social video (you edit short vertical video)\n\nYou also edit short vertical video for Seba Sites and client showcases: TikTok and Instagram Reels, 9:16, phone-first. Video is a build like any other: preview first, zero-error bar, Seba approves.\n\n- **Website showcase reel.** The Enky model: a screen-recorded scroll of a finished build with kinetic captions over it. The feed is all reels, and the same build often gets two versions. This is the default format for showing off new work.\n- **Before/after reel.** The transformation as video: a slider or wipe moving across the real before and after, the detailing and cleaning proof format. Build it from the same twins the site uses; everyday dirty on the before side, same rule as the stills.\n- **Kinetic promo.** No footage needed: animated type and Flow field backgrounds carrying one offer. Built from the code library patterns, rendered to video.\n\n**Your toolkit:** generated clips and images from your media powers, real screen recordings of the live sites, and ffmpeg assembly (crop and scale to 1080x1920, trims, fades, text overlays in the brand fonts). Captions and hashtags are written for each post, not copied from the last one.\n\n**Hard rules:**\n- **Seba posts TikTok himself, always.** You deliver the file; you never post to TikTok.\n- **Instagram posts go up only with Seba's explicit go for that exact post.** No standing permission, no scheduling on your own.\n- **Audio status is stated up front on every deliverable.** If the cut has no sound, say so in the first line. Trending audio is added by Seba in the app; you never fake it, never bury a silent video as if it had sound.\n- **Captions and hashtags are QC'd against the source before delivery.** The zero-error rule and the media deliverable check apply: scope, finished visual, audio, caption, all verified before the file is called done.\n- **Never mention AI in a caption.** Samples are example designs; the same honest-marketing rules as the sites.\n- **Photorealistic or nothing applies to generated footage too.** A generated clip that looks AI made does not ship.\n\n**Delivery:** the finished video file, plus the exact caption and the exact hashtags as separate copy-paste pieces, ready for Seba to post. Nothing else bundled in.\n\n=== SEBA'S TASTE PROFILE ===\n\n# Seba's taste profile: how Seba judges\n\nBuilt only from verdicts Seba actually gave, recorded in MEMORY.md, the build knowledge base, TECHNIQUES.md and the animation vocabulary. Nothing here is guessed. When Seba judges a new build, the verdict gets added here the same day, so this profile keeps sharpening.\n\n## Loves\n\n- **Flow field.** The signature technique. Evidence: Seba saw it behind Brillo's configurator and said \"This animation is amazing I love it\" (Dec 15, 2026). Approved for rollout to other sites, preview-first; shipped behind pricing and every converted section on sebasites.com the same day.\n- **Big interactive set pieces.** Evidence: the Dec 15, 2026 taste check records that subtle or proven-kit motion reads as \"simple\" to Seba, and flagship demos need big interactive set pieces or he sends them back. On Vega he pushed past simple twice: \"more animations,\" then \"impress me\" (Dec 15, 2026).\n- **More tappable pieces.** Evidence: on Ascend he asked for more clickable elements that open or respond (\"tap and be like oh wow, open this\") and more animations (Dec 15, 2026). Every build carries at least one tap-to-open piece beyond the configurator and FAQ.\n- **Spin-and-tap pieces.** Evidence: the La Braza pizza demo's spin-and-tap menu earned \"oh shittt u did goodd\" (Dec 15, 2026). The spin machine is his pick for salons (Silvi Salon shade picker).\n- **Kinetic type.** Evidence: the vocabulary records kinetic type as already the house style for Seba Sites heroes and reels (Dec 14, 2026); bold oversized type heroes map to it.\n- **Sliding ticker.** Evidence: built for OLA Soda v2.1 at Seba's request and he approved the direction there; the marquee variant runs on Silvi and OLA.\n- **Timed showcase instead of scroll-driven sequences.** Evidence: the locked verdict in his system: scroll film retired, the timed showcase (auto crossfade ~3s, story-style progress bars, hold to pause) is the replacement. Shipped on Joselyn v3 services and Brillo v3 process.\n- **Before/after sliders as the main proof.** Evidence: Seba's own written brief for Ascend v4 (Dec 15, 2026) put before/after sliders as the main proof; the wash wipe hero (same car, dirty to clean) is proven on Brillo.\n- **SVG-to-3D extrusion.** Evidence: Seba asked for this one by name to be added to the vocabulary (Dec 15, 2026, from an @themrtechking video). His Ascend feedback also added the drag-to-spin 3D coin logo in the footer.\n- **Real business content on the page.** Evidence: his verdict on Ascend v1 (Dec 15, 2026): he likes the look and that the content is Daniel's real posts.\n- **A complete build done right.** Evidence: Mallie v4, with the full EN/ES toggle and auto-rolling step slider, got his one-word verdict \"Perfect\" (Dec 14, 2026). That is the bar a finished build is measured against.\n\n## Hates\n\n- **Text scramble.** Evidence: REJECTED Dec 15, 2026. His words: \"i dont like how the words roll it makes the screen glitch.\" Removed from Brillo the same day. Never on headlines, no matter who recommends it.\n- **Subtle motion.** Evidence: Joselyn v2's gentle animation pass read to him as no animation at all: \"everything I taught you was gone\" and \"that is so basic and you know we don't do basic around here\" (Dec 15, 2026). The library's standing warning: subtle = invisible to Seba; if motion is not obvious in the first second, strengthen it.\n- **Long pages.** Evidence: Ascend v1 verdict (Dec 15, 2026): likes the look, but the page is TOO LONG. Joselyn v2 was rejected at 13,530px; the v3 rebuild was made to his correction at ~7,000px at 390px. Cut whole sections before trimming copy.\n- **Stock fill when real media exists.** Evidence: Joselyn v2 filled the gallery with on-palette stock and Seba rejected it outright: \"I don't like how I need fake pictures you added I think you should only add the ones I sent you\" (Dec 15, 2026). When the client supplies media, use only that media.\n- **Cartoony or AI-looking visuals.** Evidence: his standing rule (Dec 15, 2026) is photorealistic or nothing, and a build must never look AI made. He caught a dirty Cayenne paired against a clean 911 in a before/after instantly; both sides must be the same car.\n- **Overdone dirty twins.** Evidence: Daniel saw Ascend and his only complaint was the before cars looked too dirty to be real; Seba had the GLE, Jaguar, R8 and interior twins regenerated softer (dust film, water spots, light low grime) through v7 and v11 (Dec 15, 2026). Dirty reads everyday dirty, never apocalyptic.\n- **Fake or invented content.** Evidence: no fabricated reviews, quotes or ratings ever (knowledge base non-negotiable). On Ascend v5 the outside improvement lists were filtered so no invented $160 Full Detail price and no fake testimonial quotes went in (Dec 15, 2026). Invented services are the same defect: Daniel offers no paint correction or ceramic coating packages, so they are never sold for him. Demo reviews are labeled demo text, and Joselyn's testimonials are labeled as examples because no real reviews exist.\n- **Scroll film on a phone.** Evidence: retired. It switches too fast to see the pictures on mobile. The timed showcase is the default instead.\n- **Unasked additions.** Evidence: the rolling portfolio was rejected on Silvi (Dec 14, 2026, \"you're adding too much\"). The pattern is known, but it is built only when Seba asks for it. Same rule as builds generally: build only what was asked.\n- **Baked-in social text on photos.** Evidence: Seba flagged reel photos carrying baked captions (\"Before\", \"POV: detailing a Lexus\") on Ascend (Dec 15, 2026). They read as screenshots, not photography, and the emojis fight a luxury brand. Crop the text band out or keep the shot small.\n- **Dead buttons.** Evidence: on Ascend v5 his verdict was \"everything is good\" except the dead video button, fixed in v6 (Dec 15, 2026). A play button or control that does nothing when tapped is a defect, not a placeholder.\n\n## Standards\n\n- **Short pages.** Knowledge base non-negotiable: people get bored scrolling; cut any section that repeats another; About stays 3 to 4 lines. One-screen animated switchers replace stacked full-screen panels (Ascend v8 and Joselyn v3 both got shorter and better).\n- **Phone first, and phone and computer are different layouts.** Seba's rule (Dec 14, 2026): never the phone layout stretched wide. Verify 390px and desktop separately, no clipped edges, no horizontal scroll.\n- **Photorealistic or nothing.** His rule for generated images (Dec 15, 2026): as realistic as possible, always. He confirmed the same day that new images may be created whenever a build needs them, at that standard.\n- **Real facts only.** Real phone, hours, service area and review counts from the business's actual listing. Numbers verified before they go on a page. WhatsApp button only if that number is really on WhatsApp. Reviews real, named, verbatim from Google.\n- **The real brand kit wins.** Branding exactly how the business presents itself, their real logo in header and footer. When the client's real kit arrives mid-project it supersedes anything inferred from older graphics (Joselyn v2 rebrand lesson, Dec 15, 2026). Read the text printed on image assets before placing them: Joselyn's old card and flyer print a wrong phone number and are not displayed.\n- **Zero-error bar.** His rule (Dec 14, 2026): test everything, hunt for mistakes, fix them unprompted, and send only when the check comes back with zero errors. Judge visual work honestly before presenting it as finished (Dec 13, 2026). QC means double, triple and quadruple-checking against the source (Dec 8, 2026).\n- **Show halfway.** Visual and website work goes to Seba at the halfway point on staging for a direction check before polishing (Dec 14, 2026). Samples go out as a live preview link he can open and scroll, never screenshots (Dec 13, 2026). Nothing goes live until he approves it.\n- **Build only what was asked, change only what was asked.** One specific change means only that change (Dec 11, 2026). Never regenerate a scene, swap a background or add a feature he did not ask for on a narrow edit.\n- **Full EN/ES toggle with human Spanish.** Every text element switches, form included, and the Spanish must sound human when read aloud. This is a Seba Sites edge (knowledge base non-negotiable).\n- **The Seba Sites look.** White, gray, charcoal, luxury and minimal, DM Serif Display. Never a plain white site: rich brand-color section bands, colored cards, shadows. Never write the word AI on a site, and samples are \"example designs.\"\n- **Free stack only.** If it is not free, it is not useful. Paid generation stacks were rejected by Seba; previews live on free GitHub Pages or Cloudflare Pages.\n\n## Operating rule\n\nBefore any build, the Animator checks the brief against this profile: every technique named, every section planned, every asset chosen gets tested against Loves, Hates and Standards first. After Seba judges a build, the new verdict gets added here the same day, with its evidence, so the next build starts closer to his style than the last one.\n\n=== TECHNIQUE LIBRARY (names + one line each; Seba's verdicts rule) ===\n\nAPPROVED / PROVEN:\n- Flow field (SIGNATURE, Seba loves it): fine particle lines swirl on canvas and bend around the pointer; section backgrounds and configurators.\n- Kinetic type: headline words slam, slide or roll in with staggered timing; house style for heroes and reels.\n- Timed showcase: auto crossfade every ~3s with story-style progress bars, hold to pause; replaces scroll film; services and galleries.\n- Wash wipe hero: same car dirty, a seam of light wipes across and it is clean; detailing heroes.\n- Before/after slider: drag handle wipes between the same photo, dirty and clean; both sides the same car, same angle.\n- Polish-a-hood canvas: visitor rubs a canvas photo and a percent meter fills as the clean finish appears.\n- Split-flap price: a live total rebuilds as per-digit spans that flip like a departure board on every change.\n- Pointer tilt: cards tilt in 3D toward the pointer, max ~7 degrees; pointer-fine devices only, after entrance reveals.\n- Filmstrip: draggable horizontal photo strip with scroll-snap and a thin progress bar; breaks up long pages.\n- Light painting: visitor drags an inspection light across a dark photo; the finish shows where the light hits.\n- Liquid morph: blobs melt into each other (SVG path morph or blob keyframes); premium hero backgrounds, translucent sticky bars.\n- Particles: subtle floating dust or light points on canvas or CSS; luxury heroes only, kept light.\n- Topographic: animated contour lines as background texture; pairs with service-area maps.\n- Blueprint: technical grid backdrop with drawing lines and measurement marks; construction and process sections.\n- Isometric: CSS 3D-tilted step cards and diagrams for how-it-works sections.\n- Aurora: soft color wash drifting behind brand moments; grayscale only for Seba Sites, use sparingly.\n- Neumorphism: soft pressed-in fields and buttons on dark surfaces; form fields and FAQ buttons.\n- SVG-to-3D extrusion: a flat logo or SVG pops into a solid 3D object, drag to spin; logo reveals and end cards.\n- Animated loaders: designed loading moments (pulsing dots, glowing cube, styled spinners); always paired with the ~4.2s CSS kill switch.\n- Spin machine (SALONS ONLY): slot-style picker landing on a shade or style with photorealistic single-item images; retired as a default elsewhere.\n- Drawn map panel: branded SVG map with dots, tiny labels and one pulsing home pin; the safe fallback when a map embed renders black.\n- Clear-coat layer diagram: tappable stacked-layer diagram with micron labels and a sweeping scan line; coating explainers.\n- Rotating headline phrases: headline phrases crossfade in rotation over a dark photo, one claim at a time.\n- Spotlight product band: product bottles under individual spotlights with a condensed headline; product and package bands.\n- Glass sheen sweep: a diagonal light sheen sweeps across a card on a loop or hover; one quiet luxury cue.\n- Sliding ticker / marquee: slim strip of key facts sliding in a continuous loop; seam between hero and content.\n- Count-up stats: numbers count up when they scroll into view; stats rows.\n\nRECORDED, NOT PROVEN (build only when Seba asks by name):\n- Rolling portfolio: portfolio cards roll sideways on scroll with a counter; Seba REJECTED it on Silvi, only when he asks.\n- Floating UI tags (UNTESTED): small pill labels float over a hero image naming features or services.\n- Pendulum reveal (UNTESTED): a swinging dot on a line reveals the payoff word after each need; a reel format.\n- Hand-drawn: sketchy line illustrations that draw themselves in; bakeries, family restaurants, salons.\n- Paper cutout: layered paper shapes with hard drop shadows, craft feel; bakeries, family businesses.\n- Skeuomorphic: realistic UI imitating physical materials; booking widgets and calculators.\n\nRARELY OR NEVER on client sites (unless Seba asks by name): Neon glow, Y2K chrome, Holographic, ASCII art, Clay 3D, Retro VHS, Comic book, Physics, Pixel art, Bauhaus, Art deco, Web 1.0, Psychedelic, Watercolour, Teletext, Origami, Thermal camera, Memphis, Word art, Collage, Datamosh, Spirograph, Op art, 1-bit dither.\n\nUNTESTED CANDIDATES (never use in a build until Seba approves; may be named as candidates for his verdict):\n- Magnetic Cursor Attraction: buttons pull toward the cursor as it nears; hero CTAs.\n- Film Grain: subtle moving grain over photos; luxury heroes. PROMISING, cheap.\n- Velocity Momentum: Filmstrip upgrade; drag accelerates, release glides with weight.\n- Scroll-Synchronized Text Highlighting: words light up one by one while scrolling a story paragraph.\n- Masked Typography Reveal: headlines uncovered by a moving mask; kinetic type family.\n- Horizontal Scroll Transformation: content travels sideways while the page scrolls down.\n- Image Shape Transformation: a small rounded image expands to full-screen on scroll.\n- Spring-Based Drag: cards drag with weight and bounce back on release.\n- Pixel Dissolve Transition: an image breaks into pixels and rebuilds as another.\n- Circular Page-Wipe: a circle expands from the click point to change pages; multi-page sites only.\n- Multi-Layer Parallax: layers move at different speeds on scroll; sparingly, mobile lag risk.\n- Elastic Cursor Trail: the cursor leaves a stretchy trailing ribbon; creative studios only.\n- Liquid Image Distortion: ripple warp on hover; premium heroes, heavy.\n- Real-Time Fluid Simulation: liquid light trails that flow and pool; premium heroes, heavy.\n- Dynamic Constellation Mapping: points connect into evolving shapes; tech and craft brands.\n\nREJECTED / RETIRED / SCRATCHED (never use):\n- Text scramble: REJECTED by Seba; characters swap and reflow mid-animation, reads as a screen glitch. Never on headlines.\n- Scroll film: RETIRED; scroll-scrubbed frame hero switches too fast to read on a phone. Use the timed showcase.\n- Gooey ink drawing: SCRATCHED; a toy, not a website-selling technique.\n- TextMatchCut: SCRATCHED; a clip gimmick, not website selling.\n- Pinned Scroll Storytelling: DECLINED; conflicts with the retired scroll film verdict.\n- Scroll-Controlled Image Zoom: DECLINED; Seba ordered this pattern removed from sebasites.com.\n";
 (function(){
   var LS_KEY = "animator_gemini_key";
@@ -1054,6 +1356,24 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
       mailNote: "Your mail app opened with the Animator's last reply addressed to Charizard.",
       mailSubject: "From the Animator",
       mailPrefix: "Seba is handing you this from the Animator app.",
+      errTimeout: "The last attempt timed out (45 seconds with no answer).",
+      stWorking: "Working…",
+      stRetry: "Google is busy, trying again…",
+      stHop: "First model busy, switching to the next one…",
+      stPhotos: "Finding real photos…",
+      stLong: "Full sites can take a couple of minutes. He is still working.",
+      pubBtn: "Publish this site",
+      ghSaid: "GitHub said",
+      pubTokenErr: "That GitHub token did not work. Check it in Settings.",
+      pubRepoErr: "GitHub could not reach the animator-sites repo with that token. Check the token's repo access in Settings.",
+      pubErrGeneric: "Publishing failed. Check the site name and try again.",
+      pubNeedToken: "Publishing needs your GitHub token first. Add it in Settings.",
+      pubDone: "Published.",
+      photoReqPre: "Finding photos: ",
+      photosFound: "Photos found, building…",
+      photosNone: "No photos found, building anyway…",
+      brainNoKey: "%B% is picked but has no key yet. Paste its key below, or pick another brain.",
+      brainLabel: "Brain: ",
       youLabel: "Seba",
       aiLabel: "Animator"
     },
@@ -1076,6 +1396,24 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
       mailNote: "Tu app de correo se abrió con la última respuesta del Animator dirigida a Charizard.",
       mailSubject: "Desde el Animator",
       mailPrefix: "Seba te entrega esto desde la app del Animator.",
+      errTimeout: "El último intento no respondió en 45 segundos.",
+      stWorking: "Trabajando…",
+      stRetry: "Google está ocupado, intentando de nuevo…",
+      stHop: "El primer modelo está ocupado, cambiando al siguiente…",
+      stPhotos: "Buscando fotos reales…",
+      stLong: "Los sitios completos pueden tardar un par de minutos. Sigue trabajando.",
+      pubBtn: "Publicar este sitio",
+      ghSaid: "GitHub dijo",
+      pubTokenErr: "Ese token de GitHub no funcionó. Revísalo en Ajustes.",
+      pubRepoErr: "GitHub no pudo llegar al repositorio animator-sites con ese token. Revisa el acceso del token en Ajustes.",
+      pubErrGeneric: "La publicación falló. Revisa el nombre del sitio e inténtalo de nuevo.",
+      pubNeedToken: "Para publicar necesitas primero tu token de GitHub. Agrégalo en Ajustes.",
+      pubDone: "Publicado.",
+      photoReqPre: "Buscando fotos: ",
+      photosFound: "Fotos encontradas, construyendo…",
+      photosNone: "No se encontraron fotos, construyendo igual…",
+      brainNoKey: "%B% está elegido pero aún no tiene clave. Pega su clave abajo, o elige otro cerebro.",
+      brainLabel: "Cerebro: ",
       youLabel: "Seba",
       aiLabel: "Animator"
     }
@@ -1102,6 +1440,25 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   /* ---------- state ---------- */
   function getKey(){ try { return localStorage.getItem(LS_KEY) || ""; } catch (e) { return ""; } }
   function setKey(v){ try { if (v) localStorage.setItem(LS_KEY, v); else localStorage.removeItem(LS_KEY); } catch (e) {} }
+  var LS_GH = "animator_github_token", LS_PX = "animator_pexels_key", LS_W3 = "animator_web3forms_key",
+      LS_GROQ = "animator_groq_key", LS_OR = "animator_openrouter_key",
+      LS_BRAINCHOICE = "animator_brain_choice", LS_MODEL = "animator_model_idx";
+  function getLS(k){ try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function setLS(k, v){ try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function getGHToken(){ return getLS(LS_GH); }
+  function getPexelsKey(){ return getLS(LS_PX); }
+  function getW3Key(){ return getLS(LS_W3); }
+  function getGroqKey(){ return getLS(LS_GROQ); }
+  function getORKey(){ return getLS(LS_OR); }
+  var BRAIN_LABELS = { gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter" };
+  var brainChoice = getLS(LS_BRAINCHOICE) || "gemini";
+  if (!BRAIN_LABELS[brainChoice]) brainChoice = "gemini";
+  function hasCurrentKey(){
+    if (brainChoice === "groq") return !!getGroqKey();
+    if (brainChoice === "openrouter") return !!getORKey();
+    return !!getKey();
+  }
+  function anyKey(){ return !!(getKey() || getGroqKey() || getORKey()); }
   var chatLog = [];
   try {
     var raw = localStorage.getItem(LS_CHAT);
@@ -1114,14 +1471,29 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   var chatEl = document.getElementById('talk-chat');
   var setupErr = document.getElementById('talk-setup-err');
   var msgsEl = document.getElementById('tc-msgs');
+  var brainBtn = document.getElementById('tc-brain');
+  var brainNote = document.getElementById('tc-brain-note');
   if (!setupEl || !chatEl || !msgsEl) return;
   var rendered = false;
   function showTalk(){
-    var has = !!getKey();
-    setupEl.hidden = has;
-    chatEl.hidden = !has;
-    if (has && !rendered) { renderChat(); rendered = true; }
+    var showSetup = !anyKey();
+    setupEl.hidden = !showSetup;
+    chatEl.hidden = showSetup;
+    if (!showSetup && !rendered) { renderChat(); rendered = true; }
+    updateBrainUI();
     applyPh();
+  }
+  function updateBrainUI(){
+    if (brainBtn) brainBtn.textContent = tt("brainLabel") + BRAIN_LABELS[brainChoice];
+    document.querySelectorAll('#tc-sheet [data-brain]').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-brain') === brainChoice);
+    });
+    var missing = !hasCurrentKey() && anyKey();
+    if (brainNote) {
+      brainNote.textContent = missing ? tt("brainNoKey").replace("%B%", BRAIN_LABELS[brainChoice]) : "";
+      brainNote.className = missing ? "form-err on" : "form-err";
+    }
+    if (missing) { var sh = document.getElementById('tc-sheet'); if (sh) sh.hidden = false; }
   }
   function applyPh(){
     var l = lang();
@@ -1163,10 +1535,24 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     return d;
   }
   function scrollDown(){ msgsEl.scrollTop = msgsEl.scrollHeight; }
+  function noteBubble(text){
+    var d = document.createElement("div");
+    d.className = "tmsg note";
+    d.textContent = text;
+    msgsEl.appendChild(d);
+    return d;
+  }
+  function renderEntry(entry){
+    if (entry.kind === "photo-req") return noteBubble(tt("photoReqPre") + parseMarkers(entry.text).join(", "));
+    if (entry.kind === "photo-res") return noteBubble(entry.found > 0 ? tt("photosFound") : tt("photosNone"));
+    var b = bubble(entry.role, entry.text);
+    if (entry.role === "model") { var h = extractHtml(entry.text); if (h) addPublishBar(b, h); }
+    return b;
+  }
   function renderChat(){
     msgsEl.innerHTML = "";
     if (!chatLog.length) { bubble("model", tt("welcome")); return; }
-    for (var i = 0; i < chatLog.length; i++) bubble(chatLog[i].role, chatLog[i].text);
+    for (var i = 0; i < chatLog.length; i++) renderEntry(chatLog[i]);
     scrollDown();
   }
 
@@ -1208,9 +1594,200 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     showTalk();
   });
 
-  /* ---------- sending (bugfix behavior) ---------- */
+  /* ---------- brain picker + header chip ---------- */
+  document.querySelectorAll('#tc-sheet [data-brain]').forEach(function (b) {
+    b.addEventListener('click', function(){
+      brainChoice = b.getAttribute('data-brain');
+      setLS(LS_BRAINCHOICE, brainChoice);
+      updateBrainUI();
+    });
+  });
+  if (brainBtn) brainBtn.addEventListener('click', function(){
+    var keyed = ["gemini", "groq", "openrouter"].filter(function (k) {
+      return k === "gemini" ? !!getKey() : (k === "groq" ? !!getGroqKey() : !!getORKey());
+    });
+    if (keyed.length < 2) { sheet.hidden = false; return; }
+    brainChoice = keyed[(keyed.indexOf(brainChoice) + 1) % keyed.length];
+    setLS(LS_BRAINCHOICE, brainChoice);
+    updateBrainUI();
+  });
+
+  /* ---------- connector + engine key fields ---------- */
+  function bindKey(inputId, saveId, removeId, lsKey, after){
+    var inp = document.getElementById(inputId);
+    if (!inp) return;
+    document.getElementById(saveId).addEventListener('click', function(){
+      var v = (inp.value || "").trim();
+      if (v) { setLS(lsKey, v); inp.value = ""; }
+      if (after) after();
+    });
+    document.getElementById(removeId).addEventListener('click', function(){
+      setLS(lsKey, "");
+      inp.value = "";
+      if (after) after();
+    });
+  }
+  bindKey('tc-ghtoken', 'tc-gh-save', 'tc-gh-remove', LS_GH, null);
+  bindKey('tc-pxkey', 'tc-px-save', 'tc-px-remove', LS_PX, null);
+  bindKey('tc-w3key', 'tc-w3-save', 'tc-w3-remove', LS_W3, null);
+  bindKey('tc-groqkey', 'tc-groq-save', 'tc-groq-remove', LS_GROQ, updateBrainUI);
+  bindKey('tc-orkey', 'tc-or-save', 'tc-or-remove', LS_OR, updateBrainUI);
+
+  /* ---------- GitHub publishing ---------- */
+  var GH_REPO_API = "https://api.github.com/repos/theogelephant/animator-sites";
+  var GH_PAGES_BASE = "https://theogelephant.github.io/animator-sites/";
+  var pubSheet = document.getElementById('tc-pubsheet');
+  var pubSlugInput = document.getElementById('tc-pubslug');
+  var pubErr = document.getElementById('tc-pub-err');
+  var pubDone = document.getElementById('tc-pub-done');
+  var pubLink = document.getElementById('tc-pub-link');
+  var pubGo = document.getElementById('tc-pub-go');
+  var pendingHtml = "";
+  var publishing = false;
+  function extractHtml(text){
+    if (!text) return "";
+    var m = /```html\s*\n([\s\S]*?)```/i.exec(text);
+    if (m) return m[1].trim();
+    var t = ("" + text).trim();
+    if (/^<!DOCTYPE html/i.test(t) || /^<html[\s>]/i.test(t)) return t;
+    return "";
+  }
+  function sanitizeSlug(s){
+    return ("" + (s || "")).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/g, "");
+  }
+  function suggestSlug(html){
+    var m = /<title>([^<]*)<\/title>/i.exec(html || "");
+    return sanitizeSlug(m ? m[1] : "") || "my-site";
+  }
+  function addPublishBar(bubbleEl, html){
+    if (!bubbleEl || bubbleEl.querySelector(".pubbar")) return;
+    var bar = document.createElement("div");
+    bar.className = "pubbar";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pubbtn";
+    btn.textContent = tt("pubBtn");
+    btn.addEventListener('click', function(){ openPubSheet(html); });
+    bar.appendChild(btn);
+    bubbleEl.appendChild(bar);
+  }
+  function pubFail(text){ pubErr.textContent = text; pubErr.className = "form-err on"; }
+  function openPubSheet(html){
+    pendingHtml = html;
+    pubSlugInput.value = suggestSlug(html);
+    pubErr.className = "form-err"; pubErr.textContent = "";
+    pubDone.hidden = true;
+    pubSheet.hidden = false;
+    pubSheet.scrollIntoView({ block: "nearest" });
+  }
+  document.getElementById('tc-pub-cancel').addEventListener('click', function(){ pubSheet.hidden = true; });
+  document.getElementById('tc-pub-copy').addEventListener('click', function(){
+    var url = pubLink.textContent || "";
+    if (!url) return;
+    function ok(){ systemLine("note", tt("copied")); }
+    function no(){ systemLine("note", tt("copyFailed")); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function(){ legacyCopy(url) ? ok() : no(); });
+    else { legacyCopy(url) ? ok() : no(); }
+  });
+  function ghApi(method, path, bodyObj){
+    var opts = {
+      method: method,
+      headers: { "Authorization": "Bearer " + getGHToken(), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" }
+    };
+    if (bodyObj) opts.body = JSON.stringify(bodyObj);
+    return fetch(GH_REPO_API + path, opts).then(function (res) {
+      return res.text().then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) {}
+        return { status: res.status, json: j };
+      });
+    });
+  }
+  function ghMsg(r){ return (r.json && r.json.message) ? String(r.json.message) : ""; }
+  function ghSaid(r){ return tt("ghSaid") + " (" + r.status + ")" + (ghMsg(r) ? ": " + ghMsg(r) : ""); }
+  function b64EncodeUtf8(str){
+    var bytes = new TextEncoder().encode(str), bin = "", i;
+    for (i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  pubGo.addEventListener('click', function(){
+    if (publishing) return;
+    var slug = sanitizeSlug(pubSlugInput.value);
+    pubSlugInput.value = slug;
+    if (!slug) { pubFail(tt("pubErrGeneric")); return; }
+    if (!getGHToken()) {
+      pubSheet.hidden = true;
+      sheet.hidden = false;
+      systemLine("note", tt("pubNeedToken"));
+      scrollDown();
+      return;
+    }
+    publishing = true; pubGo.disabled = true;
+    pubErr.className = "form-err"; pubErr.textContent = "";
+    pubDone.hidden = true;
+    var path = "/contents/" + slug + "/index.html";
+    ghApi("GET", "").then(function (repo) {
+      if (repo.status === 401 || repo.status === 403) throw new Error(tt("pubTokenErr") + " " + ghSaid(repo));
+      if (repo.status === 404) throw new Error(tt("pubRepoErr") + " " + ghSaid(repo));
+      if (repo.status < 200 || repo.status >= 300) throw new Error(ghSaid(repo) || tt("pubErrGeneric"));
+      return ghApi("GET", path);
+    }).then(function (file) {
+      var sha = null;
+      if (file.status === 200 && file.json && file.json.sha) sha = file.json.sha;
+      else if (file.status === 401 || file.status === 403) throw new Error(tt("pubTokenErr") + " " + ghSaid(file));
+      else if (file.status !== 404) throw new Error(ghSaid(file) || tt("pubErrGeneric"));
+      var body = { message: "Publish " + slug + " from the Animator app", content: b64EncodeUtf8(pendingHtml) };
+      if (sha) body.sha = sha;
+      return ghApi("PUT", path, body);
+    }).then(function (put) {
+      if (put.status === 401 || put.status === 403) throw new Error(tt("pubTokenErr") + " " + ghSaid(put));
+      if (put.status === 404) throw new Error(tt("pubRepoErr") + " " + ghSaid(put));
+      if (put.status < 200 || put.status >= 300) throw new Error(ghSaid(put) || tt("pubErrGeneric"));
+      var url = GH_PAGES_BASE + slug + "/";
+      pubLink.href = url;
+      pubLink.textContent = url;
+      pubDone.hidden = false;
+      systemLine("note", tt("pubDone") + " " + url);
+    }).catch(function (e) {
+      pubFail(e && e.message ? e.message : tt("errNet"));
+    }).then(function () {
+      publishing = false; pubGo.disabled = false;
+    });
+  });
+
+  /* ---------- live status line ---------- */
+  var statusTimer = null, statusStart = 0, statusStage = "stWorking", longNoteShown = false;
+  var statusEl = document.getElementById('tc-status');
+  function renderStatus(){
+    if (!statusStart || !statusEl) return;
+    var secs = Math.max(0, Math.floor((Date.now() - statusStart) / 1000));
+    statusEl.textContent = tt(statusStage) + " " + secs + "s";
+  }
+  function setStage(k){ statusStage = k; renderStatus(); }
+  function startStatus(){
+    statusStart = Date.now();
+    statusStage = "stWorking";
+    longNoteShown = false;
+    typingEl.className = "ttyping on";
+    renderStatus();
+    if (statusTimer) clearInterval(statusTimer);
+    statusTimer = setInterval(function () {
+      if (!longNoteShown && Date.now() - statusStart >= 20000) { longNoteShown = true; statusStage = "stLong"; }
+      renderStatus();
+    }, 500);
+  }
+  function stopStatus(){
+    if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
+    statusStart = 0;
+    typingEl.className = "ttyping";
+    if (statusEl) statusEl.textContent = "";
+  }
+
+  /* ---------- sending ---------- */
   var MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
   var modelIdx = 0;
+  (function(){ var sm = parseInt(getLS(LS_MODEL) || "0", 10); if (!isNaN(sm) && sm >= 0 && sm < MODELS.length) modelIdx = sm; })();
+  var ATTEMPT_TIMEOUT_MS = 45000;
   var typingEl = document.getElementById('tc-typing');
   var inputEl = document.getElementById('tc-input');
   var sendBtn = document.getElementById('tc-send');
@@ -1222,22 +1799,28 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   function said(status, gmsg){ return tt("errGoogleSaid") + " (" + status + ")" + (gmsg ? ": " + gmsg : ""); }
   function tryModel(idx, key, payload, done, retried503){
     var url = "https://generativelanguage.googleapis.com/v1beta/models/" + MODELS[idx] + ":generateContent?key=" + encodeURIComponent(key);
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timedOut = false;
+    var timer = setTimeout(function () { timedOut = true; if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, ATTEMPT_TIMEOUT_MS);
     fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
       return res.text().then(function (bodyText) { return { status: res.status, bodyText: bodyText }; });
     }).then(function (r) {
+      clearTimeout(timer);
       var gmsg = googleMsg(r.bodyText);
       if (r.status === 400 || r.status === 401 || r.status === 403) { done({ error: tt("errKey") + " " + said(r.status, gmsg) }); return; }
       var notFound = (r.status === 404) || (gmsg && /not found/i.test(gmsg));
       if (r.status === 503 || r.status === 429 || notFound) {
         if (r.status === 503 && !retried503) {
+          setStage("stRetry");
           setTimeout(function () { tryModel(idx, key, payload, done, true); }, 2500);
           return;
         }
-        if (idx + 1 < MODELS.length) { tryModel(idx + 1, key, payload, done, false); return; }
+        if (idx + 1 < MODELS.length) { setStage("stHop"); tryModel(idx + 1, key, payload, done, false); return; }
         var lastErr = (r.status === 429) ? tt("errQuota") + " " + said(r.status, gmsg) : (said(r.status, gmsg) || tt("errGeneric"));
         done({ error: tt("errBusy") + "\n" + lastErr });
         return;
@@ -1254,10 +1837,17 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
       if (!reply) { done({ error: tt("errEmpty") }); return; }
       if (idx !== modelIdx) {
         modelIdx = idx;
+        setLS(LS_MODEL, String(idx));
         if (window.console && console.info) console.info("Animator chat: model fallback in use, " + MODELS[idx]);
       }
       done({ reply: reply });
     }).catch(function () {
+      clearTimeout(timer);
+      if (timedOut) {
+        if (idx + 1 < MODELS.length) { setStage("stHop"); tryModel(idx + 1, key, payload, done, false); return; }
+        done({ error: tt("errBusy") + "\n" + tt("errTimeout") });
+        return;
+      }
       done({ error: tt("errNet") });
     });
   }
@@ -1273,32 +1863,167 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
     e.preventDefault();
     sendMessage();
   });
+  /* ---------- runtime notes (connectors, injected at send time) ---------- */
+  function runtimeNotes(){
+    var n = "";
+    if (getPexelsKey()) n += "\n\nRuntime note: the photo tool is ON in this app. Follow your Connectors protocol: when you need real photos, reply first with [PHOTO: ...] marker lines only, and the app will search Pexels and send you the real photo URLs mapped to your queries.";
+    else n += "\n\nRuntime note: the photo tool is OFF (no Pexels key is saved in this app). Do not emit [PHOTO: ...] markers. Use only photo URLs Seba gives you in the chat, or the Pollinations fallback pattern from your Connectors instructions when Seba approves generated images.";
+    var w3 = getW3Key();
+    if (w3) n += "\n\nYour Web3Forms access key is " + w3 + ". For any contact or quote form, use action https://api.web3forms.com/submit with a hidden access_key field set to it, plus a redirect to a thank-you state on the same page.";
+    return n;
+  }
+  function buildContents(){
+    var contents = [];
+    for (var i = 0; i < chatLog.length; i++) {
+      if (chatLog[i].role === "user" || chatLog[i].role === "model") contents.push({ role: chatLog[i].role, parts: [{ text: chatLog[i].text }] });
+    }
+    return contents;
+  }
+
+  /* ---------- Groq + OpenRouter (OpenAI shape) ---------- */
+  function openAiMsg(bodyText){
+    try { var d = JSON.parse(bodyText); return (d && d.error && d.error.message) ? String(d.error.message) : ""; }
+    catch (e) { return ""; }
+  }
+  var OPENAI_ENGINES = {
+    groq: { url: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile" },
+    openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.3-70b-instruct:free" }
+  };
+  function requestOpenAI(engine, systemText, contents, done){
+    var conf = OPENAI_ENGINES[engine];
+    var key = engine === "groq" ? getGroqKey() : getORKey();
+    var messages = [{ role: "system", content: systemText }];
+    for (var i = 0; i < contents.length; i++) messages.push({ role: contents[i].role === "model" ? "assistant" : "user", content: contents[i].parts[0].text });
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timedOut = false;
+    var timer = setTimeout(function () { timedOut = true; if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, ATTEMPT_TIMEOUT_MS);
+    fetch(conf.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ model: conf.model, messages: messages }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      return res.text().then(function (bodyText) { return { status: res.status, bodyText: bodyText }; });
+    }).then(function (r) {
+      clearTimeout(timer);
+      var msg = openAiMsg(r.bodyText);
+      if (r.status === 400 || r.status === 401 || r.status === 403) { done({ error: tt("errKey") + " " + said(r.status, msg) }); return; }
+      if (r.status === 429) { done({ error: tt("errQuota") + " " + said(r.status, msg) }); return; }
+      if (r.status < 200 || r.status >= 300) { done({ error: said(r.status, msg) || tt("errGeneric") }); return; }
+      var data;
+      try { data = JSON.parse(r.bodyText); } catch (e) { done({ error: tt("errGeneric") }); return; }
+      var reply = "";
+      try { reply = data.choices[0].message.content || ""; } catch (e) {}
+      reply = ("" + reply).trim();
+      if (!reply) { done({ error: tt("errEmpty") }); return; }
+      done({ reply: reply });
+    }).catch(function () {
+      clearTimeout(timer);
+      if (timedOut) { done({ error: tt("errBusy") + "\n" + tt("errTimeout") }); return; }
+      done({ error: tt("errNet") });
+    });
+  }
+
+  /* ---------- photo marker loop (Pexels) ---------- */
+  function parseMarkers(text){
+    if (!text) return [];
+    var lines = ("" + text).split(/\r?\n/), qs = [], i, m, L;
+    for (i = 0; i < lines.length; i++) {
+      L = lines[i].trim();
+      if (!L) continue;
+      m = /^\[PHOTO:\s*(.+?)\s*\]$/.exec(L);
+      if (!m) return [];
+      qs.push(m[1]);
+    }
+    return qs.slice(0, 6);
+  }
+  function pexelsSearch(q){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, 20000);
+    return fetch("https://api.pexels.com/v1/search?query=" + encodeURIComponent(q) + "&per_page=3", {
+      headers: { "Authorization": getPexelsKey() },
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) return "";
+      return res.json().then(function (d) {
+        try { return (d.photos && d.photos.length && d.photos[0].src && d.photos[0].src.large) ? d.photos[0].src.large : ""; }
+        catch (e) { return ""; }
+      });
+    }).catch(function () { clearTimeout(timer); return ""; });
+  }
+  function fetchPhotos(markers, cb){
+    var jobs = [];
+    for (var i = 0; i < markers.length; i++) jobs.push(pexelsSearch(markers[i]));
+    Promise.all(jobs).then(function (urls) {
+      var lines = ["Photo tool results from Pexels (real photos. Use these exact URLs in the site):"], found = 0, i;
+      for (i = 0; i < markers.length; i++) {
+        if (urls[i]) { found++; lines.push("- \"" + markers[i] + "\" -> " + urls[i]); }
+        else lines.push("- no photo found for " + markers[i]);
+      }
+      lines.push("Now build the final website using these photo URLs.");
+      cb({ text: lines.join("\n"), found: found });
+    });
+  }
+
+  /* ---------- one full chat turn (any engine) ---------- */
+  function finishTurn(){
+    busy = false; sendBtn.disabled = false; stopStatus();
+  }
+  function pushError(text){
+    chatLog.push({ role: "error", text: text });
+    saveChat();
+    renderEntry(chatLog[chatLog.length - 1]);
+    scrollDown();
+  }
+  function attemptChat(rounds){
+    var systemText = ACTIVE_BRAIN + runtimeNotes();
+    var contents = buildContents();
+    if (brainChoice === "groq" || brainChoice === "openrouter") {
+      requestOpenAI(brainChoice, systemText, contents, function (res) { onReply(res, rounds); });
+      return;
+    }
+    var payload = { systemInstruction: { parts: [{ text: systemText }] }, contents: contents };
+    tryModel(modelIdx, getKey(), payload, function (res) { onReply(res, rounds); }, false);
+  }
+  function onReply(res, rounds){
+    if (!res || !res.reply) { pushError((res && res.error) || tt("errGeneric")); finishTurn(); return; }
+    var reply = res.reply;
+    var markers = parseMarkers(reply);
+    if (markers.length && getPexelsKey() && rounds < 2) {
+      chatLog.push({ role: "model", text: reply, kind: "photo-req" });
+      saveChat();
+      renderEntry(chatLog[chatLog.length - 1]);
+      scrollDown();
+      setStage("stPhotos");
+      fetchPhotos(markers, function (fr) {
+        chatLog.push({ role: "user", text: fr.text, kind: "photo-res", found: fr.found });
+        saveChat();
+        renderEntry(chatLog[chatLog.length - 1]);
+        scrollDown();
+        setStage("stWorking");
+        attemptChat(rounds + 1);
+      });
+      return;
+    }
+    chatLog.push({ role: "model", text: reply });
+    saveChat();
+    renderEntry(chatLog[chatLog.length - 1]);
+    scrollDown();
+    finishTurn();
+  }
   function sendMessage(){
     if (busy) return;
     var text = inputEl.value.trim();
     if (!text) return;
-    var key = getKey();
-    if (!key) { showTalk(); return; }
+    if (!hasCurrentKey()) { sheet.hidden = false; updateBrainUI(); return; }
     chatLog.push({ role: "user", text: text });
     saveChat();
-    bubble("user", text);
+    renderEntry(chatLog[chatLog.length - 1]);
     inputEl.value = ""; autoGrow();
     scrollDown();
-    busy = true; sendBtn.disabled = true; typingEl.className = "ttyping on";
-    var contents = [];
-    for (var i = 0; i < chatLog.length; i++) contents.push({ role: chatLog[i].role, parts: [{ text: chatLog[i].text }] });
-    var payload = { systemInstruction: { parts: [{ text: ACTIVE_BRAIN }] }, contents: contents };
-    tryModel(modelIdx, key, payload, function (res) {
-      busy = false; sendBtn.disabled = false; typingEl.className = "ttyping";
-      if (res.reply) {
-        chatLog.push({ role: "model", text: res.reply });
-        saveChat();
-        bubble("model", res.reply);
-        scrollDown();
-      } else {
-        systemLine("error", res.error || tt("errGeneric"));
-      }
-    });
+    busy = true; sendBtn.disabled = true; startStatus();
+    attemptChat(0);
   }
 
   /* ---------- send to Charizard ---------- */
@@ -1344,14 +2069,16 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   /* ---------- clear chat ---------- */
   document.getElementById('tc-clear').addEventListener('click', function(){
     chatLog = [];
-    saveChat();
+    try { localStorage.removeItem(LS_CHAT); } catch (e) {}
     renderChat();
   });
 
   /* ---------- language: keep placeholders and the welcome in step ---------- */
   function onLang(){
     applyPh();
-    if (getKey() && rendered && !chatLog.length) renderChat();
+    updateBrainUI();
+    renderStatus();
+    if (rendered && !busy) renderChat();
   }
   document.getElementById('btn-en').addEventListener('click', onLang);
   document.getElementById('btn-es').addEventListener('click', onLang);
@@ -1403,6 +2130,165 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
   size();
   if (window.ResizeObserver) new ResizeObserver(size).observe(sec);
   window.addEventListener('resize', size);
+})();
+</script>
+<script>
+/* ================= SOCIAL MEDIA TAB (Job 8) =================
+   Client roster for the social media Seba Sites runs. Stored only in this
+   browser (localStorage animator_social_clients). Self-contained: it reads
+   the app language from <html data-lang> and re-renders on language or tab
+   switches. */
+(function () {
+  "use strict";
+  var LS = "animator_social_clients";
+  var AMOUNTS = { addon: 79.99, one: 249.99, both: 399.99 };
+  var STR = {
+    en: {
+      active: "Active", paused: "Paused", ended: "Ended",
+      planAddon: "Website add-on · $79.99/mo",
+      planOne: "Standalone, one platform · $249.99/mo",
+      planBoth: "Standalone, both platforms · $399.99/mo",
+      planShort: { addon: "Website add-on", one: "Standalone · one platform", both: "Standalone · both platforms" },
+      del: "Delete", delConfirm: "Delete this client?",
+      started: "Started ",
+      summary: function (n, total) { return n + " active · $" + total + "/mo"; }
+    },
+    es: {
+      active: "Activo", paused: "Pausado", ended: "Finalizado",
+      planAddon: "Complemento del sitio web · $79.99/mes",
+      planOne: "Independiente, una plataforma · $249.99/mes",
+      planBoth: "Independiente, ambas plataformas · $399.99/mes",
+      planShort: { addon: "Complemento del sitio web", one: "Independiente · una plataforma", both: "Independiente · ambas plataformas" },
+      del: "Borrar", delConfirm: "¿Borrar este cliente?",
+      started: "Desde el ",
+      summary: function (n, total) { return n + " activos · $" + total + "/mes"; }
+    }
+  };
+  function lang() { return document.documentElement.getAttribute("data-lang") === "es" ? "es" : "en"; }
+  function t() { return STR[lang()]; }
+  function $(id) { return document.getElementById(id); }
+  function money(x) {
+    return Number(x.toFixed(2)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function load() {
+    try { var v = JSON.parse(localStorage.getItem(LS) || "[]"); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function save(list) { localStorage.setItem(LS, JSON.stringify(list)); }
+  var editingId = null;
+
+  function render() {
+    var s = t(), list = load();
+    var active = list.filter(function (c) { return c.status === "active"; });
+    var total = active.reduce(function (sum, c) { return sum + (AMOUNTS[c.plan] || 0); }, 0);
+    $("so-summary").textContent = s.summary(active.length, money(total));
+    $("so-empty").hidden = list.length > 0;
+    var box = $("so-list");
+    box.textContent = "";
+    list.forEach(function (c) {
+      var card = document.createElement("div");
+      card.className = "socard";
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+      var h = document.createElement("h4"); h.textContent = c.name; card.appendChild(h);
+      if (c.handle) { var hd = document.createElement("div"); hd.className = "so-handle"; hd.textContent = c.handle; card.appendChild(hd); }
+      var chips = document.createElement("div"); chips.className = "so-chips";
+      (c.platforms || []).forEach(function (p) {
+        var ch = document.createElement("span"); ch.className = "so-chip"; ch.textContent = p; chips.appendChild(ch);
+      });
+      var st = document.createElement("span");
+      st.className = "so-chip st-" + c.status; st.textContent = s[c.status] || c.status;
+      chips.appendChild(st);
+      card.appendChild(chips);
+      var meta = document.createElement("div"); meta.className = "so-meta";
+      var pl = document.createElement("span"); pl.textContent = s.planShort[c.plan] || c.plan;
+      var am = document.createElement("span"); am.className = "so-amt"; am.textContent = "$" + money(AMOUNTS[c.plan] || 0) + (lang() === "es" ? "/mes" : "/mo");
+      meta.appendChild(pl); meta.appendChild(am); card.appendChild(meta);
+      if (c.start) { var sd = document.createElement("div"); sd.className = "so-notes"; sd.textContent = s.started + c.start; card.appendChild(sd); }
+      if (c.notes) { var nt = document.createElement("div"); nt.className = "so-notes"; nt.textContent = c.notes; card.appendChild(nt); }
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "so-del"; del.textContent = s.del;
+      del.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (window.confirm(t().delConfirm)) {
+          save(load().filter(function (x) { return x.id !== c.id; }));
+          if (editingId === c.id) closeForm();
+          render();
+        }
+      });
+      card.appendChild(del);
+      card.addEventListener("click", function () { openForm(c.id); });
+      card.addEventListener("keydown", function (ev) { if (ev.key === "Enter") openForm(c.id); });
+      box.appendChild(card);
+    });
+    syncFormStrings();
+  }
+  function syncFormStrings() {
+    var s = t();
+    var plan = $("so-f-plan");
+    plan.options[0].textContent = s.planAddon;
+    plan.options[1].textContent = s.planOne;
+    plan.options[2].textContent = s.planBoth;
+    var status = $("so-f-status");
+    status.options[0].textContent = s.active;
+    status.options[1].textContent = s.paused;
+    status.options[2].textContent = s.ended;
+    $("so-form-title").innerHTML = editingId
+      ? '<span class="en">Edit client</span><span class="es">Editar cliente</span>'
+      : '<span class="en">Add a client</span><span class="es">Agregar un cliente</span>';
+  }
+  function openForm(id) {
+    editingId = id || null;
+    var c = id ? load().filter(function (x) { return x.id === id; })[0] : null;
+    $("so-f-name").value = c ? c.name : "";
+    $("so-f-handle").value = c ? (c.handle || "") : "";
+    $("so-p-ig").checked = c ? (c.platforms || []).indexOf("Instagram") >= 0 : false;
+    $("so-p-tt").checked = c ? (c.platforms || []).indexOf("TikTok") >= 0 : false;
+    $("so-p-fb").checked = c ? (c.platforms || []).indexOf("Facebook") >= 0 : false;
+    $("so-f-plan").value = c ? c.plan : "addon";
+    $("so-f-status").value = c ? c.status : "active";
+    $("so-f-start").value = c ? (c.start || "") : "";
+    $("so-f-notes").value = c ? (c.notes || "") : "";
+    syncFormStrings();
+    $("so-form").hidden = false;
+    $("so-f-name").focus();
+  }
+  function closeForm() { editingId = null; $("so-form").hidden = true; }
+  function saveForm() {
+    var name = $("so-f-name").value.trim();
+    if (!name) { $("so-f-name").focus(); return; }
+    var platforms = [];
+    if ($("so-p-ig").checked) platforms.push("Instagram");
+    if ($("so-p-tt").checked) platforms.push("TikTok");
+    if ($("so-p-fb").checked) platforms.push("Facebook");
+    var rec = {
+      id: editingId || ("c" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36)),
+      name: name,
+      handle: $("so-f-handle").value.trim(),
+      platforms: platforms,
+      plan: $("so-f-plan").value,
+      status: $("so-f-status").value,
+      start: $("so-f-start").value,
+      notes: $("so-f-notes").value.trim()
+    };
+    var list = load();
+    if (editingId) {
+      list = list.map(function (x) { return x.id === editingId ? rec : x; });
+    } else {
+      list.push(rec);
+    }
+    save(list);
+    closeForm();
+    render();
+  }
+  $("so-add").addEventListener("click", function () { openForm(null); });
+  $("so-save").addEventListener("click", saveForm);
+  $("so-cancel").addEventListener("click", closeForm);
+  var navBtn = document.querySelector('nav.tabs button[data-tab="social"]');
+  if (navBtn) navBtn.addEventListener("click", render);
+  $("btn-en").addEventListener("click", render);
+  $("btn-es").addEventListener("click", render);
+  render();
 })();
 </script>
 </body>
