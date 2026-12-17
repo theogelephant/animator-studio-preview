@@ -1634,7 +1634,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       gwNoCode: "The door has no access code yet. Add ACCESS_CODE in Cloudflare (Settings, Variables and Secrets), then type the same code here.",
       gwKeysBad: "The keys inside the door are not working. Open Settings and tap Test to see which one to paste again.",
       gwBlocked: "That message got stopped by a safety filter. Say it another way and send again.",
-      gwSlow: "The Animator took too long to answer. Send again; the slow engine is skipped next time.",
+      gwSlow: "The Animator took too long to answer. Send it again and he picks up from there.",
       gwWorksN: "The door answers. %N% of 3 keys work.",
       gwBadKeys: "Key that needs to be pasted again: %L%.",
       gwMissingKeys: "Key not added yet: %L% (Pexels is the one for real photos).",
@@ -1742,7 +1742,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       gwNoCode: "La puerta todavía no tiene código de acceso. Agrega ACCESS_CODE en Cloudflare (Settings, Variables and Secrets) y escribe el mismo código aquí.",
       gwKeysBad: "Las claves dentro de la puerta no funcionan. Abre Ajustes y toca Probar para ver cuál pegar de nuevo.",
       gwBlocked: "Un filtro de seguridad detuvo ese mensaje. Dilo de otra forma y envía de nuevo.",
-      gwSlow: "El Animator tardó demasiado en responder. Envía de nuevo; la próxima vez se salta el motor lento.",
+      gwSlow: "El Animator tardó demasiado en responder. Envíalo de nuevo y sigue desde ahí.",
       gwWorksN: "La puerta responde. Funcionan %N% de 3 claves.",
       gwBadKeys: "Clave que hay que pegar de nuevo: %L%.",
       gwMissingKeys: "Clave que aún no se agregó: %L% (Pexels es la de las fotos reales).",
@@ -2986,7 +2986,20 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     statusEl.textContent = tt(statusStage) + " " + secs + "s";
   }
   function setStage(k){ statusStage = k; renderStatus(); }
+  /* Keep the phone screen on while the Animator works (a locked phone
+     kills the build request). Free browser feature; silently skipped
+     where it is not supported. */
+  var wakeLock = null;
+  function holdScreen(on){
+    try {
+      if (on && !wakeLock && navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; l.addEventListener && l.addEventListener("release", function () { wakeLock = null; }); }, function () {});
+      } else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && busy) holdScreen(true); });
   function startStatus(){
+    holdScreen(true);
     statusStart = Date.now();
     statusStage = "stWorking";
     longNoteShown = false;
@@ -2999,6 +3012,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }, 500);
   }
   function stopStatus(){
+    holdScreen(false);
     if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
     statusStart = 0;
     typingEl.className = "ttyping";
@@ -3595,7 +3609,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      finds an engine, so the app waits on silence, not on the clock: 75s
      with no bytes at all means trouble; a whole turn may run 8 minutes
      (a long build). */
-  var GW_IDLE_MS = 75000, GW_TOTAL_MS = 8 * 60000;
+  /* Build-mode silence window sits above the door's own build deadline
+     (120s), so the app never gives up before the door does (Muse's
+     diagnosis, Dec 16 10:45 PM). Chat stays at 75s (door chat: 60s). */
+  var GW_IDLE_MS = 75000, GW_IDLE_BUILD_MS = 150000, GW_TOTAL_MS = 10 * 60000;
   function gwErrText(code){
     if (code === "keys_bad") return tt("gwKeysBad");
     if (code === "not_set_up") return tt("gwNoKeys");
@@ -3612,14 +3629,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var why = "", settled = false, acc = "", streamErr = "", idleT = null;
     function abort(){ if (ctrl) { try { ctrl.abort(); } catch (e) {} } }
-    function bump(){ clearTimeout(idleT); idleT = setTimeout(function () { why = "slow"; abort(); }, GW_IDLE_MS); }
+    var idleMs = mode === "build" ? GW_IDLE_BUILD_MS : GW_IDLE_MS;
+    function bump(){ clearTimeout(idleT); idleT = setTimeout(function () { why = "slow"; abort(); }, idleMs); }
     var totalT = setTimeout(function () { why = "slow"; abort(); }, GW_TOTAL_MS);
     bump();
     function finish(res){ if (settled) return; settled = true; clearTimeout(idleT); clearTimeout(totalT); done(res); }
     function broke(){
       if (settled) return;
       if (acc) { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
-      if (why === "slow") { finish({ error: tt("gwSlow") }); return; }
+      if (why === "slow" && (mode !== "build" || retried)) { finish({ error: tt("gwSlow") }); return; }
       if (!retried) {
         /* The connection dropped with nothing received (a phone that
            locked or switched apps mid-build kills the request). Try once
