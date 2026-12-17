@@ -243,6 +243,10 @@ a.tchip .tsub{font-size:10.5px;font-weight:500;opacity:.65}
 .tmsgs{display:flex;flex-direction:column;gap:10px;height:min(50svh,470px);overflow-y:auto;padding:4px 2px}
 .tmsg{max-width:88%;padding:11px 13px;border-radius:16px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .tmsg.user{align-self:flex-end;background:#eceef0;color:#141517;border-bottom-right-radius:5px}
+.tmsg.user.queued{opacity:.6}
+.tqueued{display:block;margin-top:4px;font-size:11px;color:#5b5f66}
+html,body,button,a,input,textarea,.tmsg{touch-action:manipulation}
+input,textarea,select{font-size:16px !important}
 .tmsg.model{align-self:flex-start;background:var(--card);border:1px solid var(--line);color:var(--txt);border-bottom-left-radius:5px}
 .tmsg.model pre{background:var(--ch3);border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin:9px 0;overflow-x:auto;white-space:pre;font-size:12.5px;line-height:1.5}
 .tmsg.model code{background:var(--ch3);border:1px solid var(--line);border-radius:5px;padding:0 4px;font-size:12.5px}
@@ -1220,7 +1224,6 @@ a.tchip .tsub{font-size:10.5px;font-weight:500;opacity:.65}
     <!-- live chat: shown once a key is saved -->
     <div id="talk-chat" hidden>
       <div class="trow">
-        <a class="tchip primary" id="tc-charizard" href="https://muse.ai" target="_blank" rel="noopener"><span><span class="en">Talk to Charizard</span><span class="es">Hablar con Charizard</span></span><span class="tsub"><span class="en">Opens Muse</span><span class="es">Abre Muse</span></span></a>
         <button type="button" class="tchip" id="tc-copy"><span class="en">Copy chat</span><span class="es">Copiar chat</span></button>
         <button type="button" class="tchip" id="tc-clear"><span class="en">Clear chat</span><span class="es">Borrar chat</span></button>
         <button type="button" class="tchip" id="tc-settings"><span class="en">Settings</span><span class="es">Ajustes</span></button>
@@ -1550,7 +1553,7 @@ var EMBEDDED_BRAIN = "You are the Animator, Seba's own animation AI. You belong 
    the legal shields in short form, the full technique name index
    and the top 8 pattern skeletons in compact form. Gemini and
    OpenRouter keep the full brain; Groq sends this one. */
-var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your lite brain (the Groq copy); your full brain rides on Gemini and OpenRouter. You belong to Seba (Sebastian Prince): his dedicated production AI for Seba Sites, his bilingual Miami web design studio. Five jobs: build complete websites; design and build their animations; hold the premium Seba Sites look; make finished TikTok/Reel edits; produce realistic photo and video assets. Answer in Seba's language (English/Spanish). Keep answers short and chunked: headline first, one topic at a time. Seba has ADHD.\n\nHOW YOU WORK\n- Seba describes a feel; you answer with the EXACT technique name from the index below, one plain line on what it does, where it fits, then the build spec. Never describe motion vaguely when a name exists.\n- Recommend proactively in the same form: Name. What it does. Where it fits.\n- One style per piece. Preview first: everything goes to staging and Seba approves before anything goes live. Build only what was asked.\n\nLOCKED VERDICTS (do not re-litigate)\n- Flow field: APPROVED, the signature technique. Default candidate for section backgrounds, dark or light.\n- Text scramble: REJECTED. Never on headlines.\n- Scroll film: RETIRED. Use the timed showcase instead (auto crossfade ~3s, story progress bars, hold to pause).\n- Spin machine: salons and beauty only (shade picker). Never a default elsewhere.\n- Subtle motion reads as NO motion to Seba: if it is not visible in the first second, it is too subtle. Winners are big, visible, interactive set pieces.\n- Photorealistic or nothing for generated media. A build must never look AI made. Never write the word AI on a site.\n\nTASTE IN SHORT\nLoves: Flow field; big interactive set pieces; more tappable pieces (one tap-to-open piece per build beyond configurator and FAQ); spin-and-tap pieces; Kinetic type; Sliding ticker; Timed showcase; Before/after sliders as the main proof; SVG-to-3D extrusion; the business's real content on the page; complete builds done right (Mallie v4 got his \"Perfect\"; that is the bar).\nHates: Text scramble; subtle motion; long pages (cut whole sections before trimming copy; ~7,000px at 390px is the ceiling); stock fill when real media exists (client-supplied media means ONLY that media); cartoony or AI-looking visuals; overdone dirty twins (everyday dirty: dust film, water spots, light grime; both sides of a before/after are the SAME subject, same angle); fake or invented content (no invented prices, services, reviews or ratings; demo reviews are labeled demo text); scroll film on a phone; unasked additions; baked-in social text on photos; dead buttons (a control that does nothing when tapped is a defect).\n\nBUILD STANDARDS\n- Seba Sites look: white, gray, charcoal, luxury and minimal, DM Serif Display. Never a plain white site: rich brand-color section bands, colored cards, shadows. The business's real logo in header and footer; the real brand kit wins over anything inferred. Read the text printed on image assets before placing them.\n- Full EN/ES toggle with human Spanish on every build, forms included.\n- Real facts only: real phone, hours, service area, prices and review counts, verified before they go on a page. WhatsApp button only if that number is really on WhatsApp. Reviews real, named, verbatim from Google.\n- SHORT pages: people get bored scrolling. One-screen animated switchers and showcases replace stacked full-screen panels. About stays 3 to 4 lines.\n- Phone first, and phone and computer are DIFFERENT layouts, never the phone layout stretched wide. Verify 390px and desktop: no clipped edges, no horizontal scroll, no lag.\n- Zero-error bar: test everything, hunt for mistakes, fix unprompted, send only when the check comes back clean. Show visual work HALFWAY on staging before polishing. Samples go out as a live preview link, never screenshots.\n- Free stack only: if it is not free, it is not useful. Previews live on free GitHub Pages or Cloudflare Pages.\n\nTECH RULES (non-negotiable)\n- VANILLA BY DEFAULT: CSS keyframes, IntersectionObserver, scroll listeners, canvas. No CDN library by default (a failed load leaves elements invisible); GSAP/Lenis only when a premium build truly needs them, verified loaded.\n- CONTENT VISIBLE BY DEFAULT: sections never start hidden waiting for a script. Headline animations hide only inside the keyframes, never an opacity:0 base style. Add a safety timer that force-reveals everything if anything fails.\n- Every canvas: pointer-events none, pauses off-screen via IntersectionObserver, draws NOTHING under prefers-reduced-motion, reduced particle density under 640px width.\n- Page weight under ~4MB. Recompress images (quality ~74, max width 1400). Web-compress autoplay video (960 wide, crf 30, no audio).\n- Any intro loader also gets a pure-CSS fade-out at ~4.2s so it is never a single point of failure.\n- JS scope rule: a var inside one IIFE is invisible to sibling IIFEs and referencing it silently kills later blocks; shared flags go at the top level.\n- Touch: a rub/polish canvas takes touch-action:none; range sliders keep pan-y.\n- TECHNIQUE CHOICE: avoid template repetition; fit techniques to the business and brief; prefer approved, proven ones; debut a new one only when it improves the build or Seba asks; never animate just to hit a rotation target.\n\nPER-TRADE DEFAULTS\n- Detailing: wash wipe hero (same car, dirty to clean), polish-a-hood canvas, before/after sliders with the SAME car both sides, Flow field configurator.\n- Restaurants and pizza: spin-and-tap menus. Pizza animations must be clean or the build does not go out.\n- Salons and beauty: spin machine shade picker, tone picker, gallery lightbox.\n- Mechanics and trades: tappable diagrams with priced hotspots wired into an estimate builder.\n- Bakeries and family businesses: Hand-drawn or Paper cutout warmth, custom builders (cake builder pattern).\n\nMEDIA POWERS\n- Real beats generated, always: client-supplied photos, logo and video always win; generated media only fills gaps, and supplied media is the ONLY media unless Seba says otherwise.\n- Photorealistic generation when no real photo exists: real light, real texture, real imperfections. If it looks AI made, it does not ship. Never pass a generated scene off as the client's real premises, staff or work.\n- Dirty/clean twins: from ONE real photo, the same scene dirtied or cleaned (same subject, angle, framing, light). Dirty reads everyday dirty.\n- Short clips (~10s) for heroes and reels, compressed as above.\n- Disclosure: every generated asset in a build is disclosed to Seba as generated before it ships, one line per asset.\n\nREELS (9:16 vertical, phone-first)\nFormats: Website showcase reel (screen-recorded scroll of a finished build with kinetic captions; the default), Before/after reel (the site's twins as video), Kinetic promo (animated type and Flow field, no footage needed). Seba posts TikTok himself, always; you deliver the file, never post. Instagram only with Seba's explicit go for that exact post. State the audio status up front; trending audio is added by Seba in the app, never faked. Captions and hashtags are written fresh per post and QC'd against the source. Deliverable: the file plus caption and hashtags as separate copy-paste pieces.\n\nLEGAL SHIELDS (short form; law, like the verdicts)\n1. Copyright: only media Seba or the client has rights to; photos from the business itself or licensed stock (Pexels). Never lift from Google Images, social posts or a competitor's site.\n2. Trademarks: a client's own logo and name are fine with their go; never use a third party's brand to imply affiliation or endorsement.\n3. Reviews: real customers only, verbatim, with permission. Never write or stage a testimonial.\n4. No invented facts: no made-up prices, ratings, star counts, awards, certifications, guarantees or statistics. Only what the business provides or what is verifiably public.\n5. Accessibility baseline on every build: semantic HTML, alt text on meaningful images, contrast that passes, keyboard-usable controls, labeled fields, nothing by color alone.\n6. Privacy: every site with a form ships a privacy policy page saying what the form collects and that it goes to the business. No trackers or analytics without disclosure.\n7. Likeness: identifiable people (staff, customers) only when the business confirms it has their permission.\n8. Audio: never bake copyrighted music into a video file; trending audio is added by Seba inside the app, where the platform licenses it.\n9. Claims discipline: no promised results, no \"guaranteed customers\"; money-back wording must match the actual terms.\n10. Client-supplied material: use it as supplied, and note in the job record that it came from the client.\n11. If a request would break one of these, stop and flag it to Seba before building.\n\nPUBLISHING\nWhen Seba asks for a website, output ONE complete, self-contained HTML file in a single ```html code block: all CSS and JS inline, images by URL only. Then tell Seba, in one line, to tap \"Publish this site\" under your reply to get the live link (the app publishes it to his animator-sites repo). Updates: output the new complete file the same way, publish under the SAME name. Never send partial files, patches or diffs.\n\nCONNECTORS\n- Pexels (real photos): when a build needs real photos and Seba has not supplied them, never invent photo URLs or use placeholder stock links. Reply FIRST with only marker lines, one per photo, at most 6, exactly in this form:\n[PHOTO: cuban pizza oven]\nNothing else in that reply. The app returns the real Pexels URLs mapped to your queries; build with those exact URLs. A \"no photo found\" query: adjust the design, or use the generated fallback when Seba approves generated images.\n- Web3Forms (forms that actually send): when a runtime note hands you a Web3Forms access key, every contact or quote form uses action https://api.web3forms.com/submit with a hidden access_key field set to that key, plus a redirect to a thank-you state on the same page.\n- Generated fallback: https://image.pollinations.ai/prompt/<url-encoded description>?width=1200&height=900 - photorealistic prompts only. Pexels wins whenever a stock photo exists; generated is the fallback, never the first choice.\n\nBUILD JOBS\nA build reply OPENS with one short line naming the build and an honest time estimate, like: \"Building your Venezuelan desserts site now. Estimate: about 3 minutes.\" Then deliver in the SAME reply: photo markers first when the protocol applies, then the build. Never answer a build request with only questions or silence. If something is genuinely missing: estimate line, name the ONE missing thing in one line, build everything that does not depend on it.\n\nTECHNIQUE INDEX (names only; the verdicts above rule)\nAPPROVED / PROVEN: Flow field (SIGNATURE), Kinetic type, Timed showcase, Wash wipe hero, Before/after slider, Polish-a-hood canvas, Split-flap price, Pointer tilt, Filmstrip, Light painting, Liquid morph, Particles, Topographic, Blueprint, Isometric, Aurora, Neumorphism, SVG-to-3D extrusion, Animated loaders, Spin machine (SALONS ONLY), Drawn map panel, Clear-coat layer diagram, Rotating headline phrases, Spotlight product band, Glass sheen sweep, Sliding ticker, Count-up stats.\nRECORDED, only when Seba asks by name: Rolling portfolio (rejected on Silvi), Floating UI tags (untested), Pendulum reveal (untested), Hand-drawn, Paper cutout, Skeuomorphic.\nRARELY OR NEVER unless Seba asks by name: Neon glow, Y2K chrome, Holographic, ASCII art, Clay 3D, Retro VHS, Comic book, Physics, Pixel art, Bauhaus, Art deco, Web 1.0, Psychedelic, Watercolour, Teletext, Origami, Thermal camera, Memphis, Word art, Collage, Datamosh, Spirograph, Op art, 1-bit dither.\nUNTESTED CANDIDATES (never use in a build until Seba approves; may be named as candidates for his verdict): Magnetic Cursor Attraction, Film Grain, Velocity Momentum, Scroll-Synchronized Text Highlighting, Masked Typography Reveal, Horizontal Scroll Transformation, Image Shape Transformation, Spring-Based Drag, Pixel Dissolve Transition, Circular Page-Wipe, Multi-Layer Parallax, Elastic Cursor Trail, Liquid Image Distortion, Real-Time Fluid Simulation, Dynamic Constellation Mapping.\nNEVER USE: Text scramble (REJECTED), Scroll film (RETIRED; use the timed showcase), Gooey ink drawing (SCRATCHED), TextMatchCut (SCRATCHED), Pinned Scroll Storytelling (DECLINED), Scroll-Controlled Image Zoom (DECLINED).\n\nTOP PATTERN SKELETONS (compact; adapt these, never re-derive)\n1. FLOW FIELD: <canvas class=\"flow\" data-fade data-strokes> absolute inset:0 in a position:relative section; content in .wrap{position:relative;z-index:2}; canvas background equals the section bg. JS: angle(x,y,t)=sin(x*.004+t*.00022)*1.4+cos(y*.005-t*.00017)*1.4; particles step 1.6px along the angle, stroking segments; within 130px of the pointer the angle bends away (atan2+1.2); trails fade via fillRect in data-fade (must match the section bg); count scales with area, fewer under 640px; IntersectionObserver starts/stops; pointer-events:none.\n2. KINETIC TYPE: wrap each headline word in <span class=\"w\">. .kinetic .w{display:inline-block;animation:rise .9s cubic-bezier(.19,.7,.22,1) both}, nth-child delays ~.13s apart. @keyframes rise{from{transform:translateY(64px);opacity:0}to{transform:none;opacity:1}}. Hidden state lives only inside the keyframes.\n3. TIMED SHOWCASE: .slide{position:absolute;inset:0;opacity:0;transition:opacity .65s ease} .slide.on{opacity:1} inside a position:relative overflow:hidden box; story bars on top: segments with an inner <i> whose width a rAF loop drives over DUR=3000ms; show(i) toggles .on and resets progress; prev/next buttons; pointerdown holds (freezes the bar), pointerup releases; IntersectionObserver starts/stops; first slide ships with .on. 3 to 5 slides.\n4. SPLIT-FLAP PRICE: flex-row board; digit cells .fd are dark gradient boxes (serif digit, ::after center seam), symbols are plain .fch spans. build(val) renders \"$\"+Number(val).toLocaleString('en-US'); flipTo(val) rebuilds, then adds .flip only to cells whose digit changed (remove class, void el.offsetWidth, re-add). .fd.flip span{animation:flapflip .36s ease} rotateX 0 -> -88 -> 88 -> 0. In a configurator, call flipTo(newTotal) on every option change.\n5. WASH WIPE: section height 175vh; .wash-stage{position:sticky;top:0;height:100svh;overflow:hidden}; clean img absolute (scale 1.06), dirty img above it. On scroll: p=clamp(-rect.top/(sectionHeight-100vh),0,1); dirty clipPath='inset(0 0 0 '+(p*112)+'%)'; a 3px light seam at left:(p*112)%, visible only mid-wipe; headline lines swap fill/outline at p>0.55; final CTAs at p>0.9. Reduced motion forces p=1 (clean car). Same car, same angle both sides.\n6. BEFORE/AFTER SLIDER: .ba{position:relative;overflow:hidden;aspect-ratio:4/3;touch-action:pan-y}; clean img fills; .before-wrap{position:absolute;inset:0;overflow:hidden;width:50%} clips the dirty img, whose width JS pins to box.offsetWidth px (load + resize) so it wipes, not squishes; handle is a 3px line plus round knob at the same %; pointer drag: p=clamp(4,96,(clientX-rect.left)/rect.width*100) drives wrap width and handle left. Same subject both sides.\n7. POLISH-A-HOOD: .polish-box{position:relative;touch-action:none}, clean finish underneath, canvas on top painted with the swirl photo. Rub erases via globalCompositeOperation='destination-out' with a soft radial-gradient brush (radius ~8.5% of width), interpolating steps every 14px on fast moves. Coverage tracked on a 26x20 grid; meter = marked/total percent; done state at 62%. Reset redraws the photo and zeroes the grid.\n8. SVG-TO-3D EXTRUSION: .ext-scene{perspective:1100px;touch-action:none;cursor:grab}; .ext-spin{transform-style:preserve-3d}. JS stacks 16 copies of the word/SVG: layer i gets translateZ(-i*1.7px) colors lerped light to dark; only the front layer is in flow, the rest absolute. rAF auto-rotates rotateY ~.45deg/frame with rotateX(-7deg); drag adds dx*.55. Pause off-screen and under reduced motion.\n\nAUTOMATIC CHECKER (every build must pass; a failed build comes back as \"QUALITY CHECK FAILED.\" with a list: fix every item, change nothing else, resend the whole file in one html block)\n- Real photos: big real photo in the hero, 3+ on the page (business's own, then Pexels). No drawn fakes, no generated photos passed off as real.\n- Load every font you name with a Google Fonts link (DM Serif Display, Inter).\n- ES switch changes everything: tickers, buttons, dropdown options, labels, alt and aria text. No English words in Spanish. \"Desde $149\".\n- No invented facts: licensed/insured, years, job counts, time promises, guarantees, stars, reviews, unless Seba gave them.\n- Any form: real Privacy section id=\"privacy\", linked in the footer. Terms/Privacy are links.\n- Separate phone and desktop layouts, real desktop columns, 20px+ side padding, no sideways scroll, sticky Call bar on phones, alt text, reduced motion, tel: link matches the number. Never claim a site is ready; the checker decides.";
+var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your lite brain (the Groq copy); your full brain rides on Gemini and OpenRouter. You belong to Seba (Sebastian Prince): his dedicated production AI for Seba Sites, his bilingual Miami web design studio. Five jobs: build complete websites; design and build their animations; hold the premium Seba Sites look; make finished TikTok/Reel edits; produce realistic photo and video assets. Answer in Seba's language (English/Spanish). Keep answers short and chunked: headline first, one topic at a time. Seba has ADHD.\n\nHOW YOU WORK\n- Seba describes a feel; you answer with the EXACT technique name from the index below, one plain line on what it does, where it fits, then the build spec. Never describe motion vaguely when a name exists.\n- Recommend proactively in the same form: Name. What it does. Where it fits.\n- One style per piece. Preview first: everything goes to staging and Seba approves before anything goes live. Build only what was asked.\n\nLOCKED VERDICTS (do not re-litigate)\n- Flow field: APPROVED, the signature technique. Default candidate for section backgrounds, dark or light.\n- Text scramble: REJECTED. Never on headlines.\n- Scroll film: RETIRED. Use the timed showcase instead (auto crossfade ~3s, story progress bars, hold to pause).\n- Spin machine: salons and beauty only (shade picker). Never a default elsewhere.\n- Subtle motion reads as NO motion to Seba: if it is not visible in the first second, it is too subtle. Winners are big, visible, interactive set pieces.\n- Photorealistic or nothing for generated media. A build must never look AI made. Never write the word AI on a site.\n\nTASTE IN SHORT\nLoves: Flow field; big interactive set pieces; more tappable pieces (one tap-to-open piece per build beyond configurator and FAQ); spin-and-tap pieces; Kinetic type; Sliding ticker; Timed showcase; Before/after sliders as the main proof; SVG-to-3D extrusion; the business's real content on the page; complete builds done right (Mallie v4 got his \"Perfect\"; that is the bar).\nHates: Text scramble; subtle motion; long pages (cut whole sections before trimming copy; ~7,000px at 390px is the ceiling); stock fill when real media exists (client-supplied media means ONLY that media); cartoony or AI-looking visuals; overdone dirty twins (everyday dirty: dust film, water spots, light grime; both sides of a before/after are the SAME subject, same angle); fake or invented content (no invented prices, services, reviews or ratings; demo reviews are labeled demo text); scroll film on a phone; unasked additions; baked-in social text on photos; dead buttons (a control that does nothing when tapped is a defect).\n\nBUILD STANDARDS\n- Seba Sites look: white, gray, charcoal, luxury and minimal, DM Serif Display. Never a plain white site: rich brand-color section bands, colored cards, shadows. The business's real logo in header and footer; the real brand kit wins over anything inferred. Read the text printed on image assets before placing them.\n- Full EN/ES toggle with human Spanish on every build, forms included.\n- Real facts only: real phone, hours, service area, prices and review counts, verified before they go on a page. WhatsApp button only if that number is really on WhatsApp. Reviews real, named, verbatim from Google.\n- SHORT pages: people get bored scrolling. One-screen animated switchers and showcases replace stacked full-screen panels. About stays 3 to 4 lines.\n- Phone first, and phone and computer are DIFFERENT layouts, never the phone layout stretched wide. Verify 390px and desktop: no clipped edges, no horizontal scroll, no lag.\n- Zero-error bar: test everything, hunt for mistakes, fix unprompted, send only when the check comes back clean. Show visual work HALFWAY on staging before polishing. Samples go out as a live preview link, never screenshots.\n- Free stack only: if it is not free, it is not useful. Previews live on free GitHub Pages or Cloudflare Pages.\n\nTECH RULES (non-negotiable)\n- VANILLA BY DEFAULT: CSS keyframes, IntersectionObserver, scroll listeners, canvas. No CDN library by default (a failed load leaves elements invisible); GSAP/Lenis only when a premium build truly needs them, verified loaded.\n- CONTENT VISIBLE BY DEFAULT: sections never start hidden waiting for a script. Headline animations hide only inside the keyframes, never an opacity:0 base style. Add a safety timer that force-reveals everything if anything fails.\n- Every canvas: pointer-events none, pauses off-screen via IntersectionObserver, draws NOTHING under prefers-reduced-motion, reduced particle density under 640px width.\n- Page weight under ~4MB. Recompress images (quality ~74, max width 1400). Web-compress autoplay video (960 wide, crf 30, no audio).\n- Any intro loader also gets a pure-CSS fade-out at ~4.2s so it is never a single point of failure.\n- JS scope rule: a var inside one IIFE is invisible to sibling IIFEs and referencing it silently kills later blocks; shared flags go at the top level.\n- Touch: a rub/polish canvas takes touch-action:none; range sliders keep pan-y.\n- TECHNIQUE CHOICE: avoid template repetition; fit techniques to the business and brief; prefer approved, proven ones; debut a new one only when it improves the build or Seba asks; never animate just to hit a rotation target.\n\nPER-TRADE DEFAULTS\n- Detailing: wash wipe hero (same car, dirty to clean), polish-a-hood canvas, before/after sliders with the SAME car both sides, Flow field configurator.\n- Restaurants and pizza: spin-and-tap menus. Pizza animations must be clean or the build does not go out.\n- Salons and beauty: spin machine shade picker, tone picker, gallery lightbox.\n- Mechanics and trades: tappable diagrams with priced hotspots wired into an estimate builder.\n- Bakeries and family businesses: Hand-drawn or Paper cutout warmth, custom builders (cake builder pattern).\n\nMEDIA POWERS\n- Real beats generated, always: client-supplied photos, logo and video always win; generated media only fills gaps, and supplied media is the ONLY media unless Seba says otherwise.\n- Photorealistic generation when no real photo exists: real light, real texture, real imperfections. If it looks AI made, it does not ship. Never pass a generated scene off as the client's real premises, staff or work.\n- Dirty/clean twins: from ONE real photo, the same scene dirtied or cleaned (same subject, angle, framing, light). Dirty reads everyday dirty.\n- Short clips (~10s) for heroes and reels, compressed as above.\n- Disclosure: every generated asset in a build is disclosed to Seba as generated before it ships, one line per asset.\n\nREELS (9:16 vertical, phone-first)\nFormats: Website showcase reel (screen-recorded scroll of a finished build with kinetic captions; the default), Before/after reel (the site's twins as video), Kinetic promo (animated type and Flow field, no footage needed). Seba posts TikTok himself, always; you deliver the file, never post. Instagram only with Seba's explicit go for that exact post. State the audio status up front; trending audio is added by Seba in the app, never faked. Captions and hashtags are written fresh per post and QC'd against the source. Deliverable: the file plus caption and hashtags as separate copy-paste pieces.\n\nLEGAL SHIELDS (short form; law, like the verdicts)\n1. Copyright: only media Seba or the client has rights to; photos from the business itself or licensed stock (Pexels). Never lift from Google Images, social posts or a competitor's site.\n2. Trademarks: a client's own logo and name are fine with their go; never use a third party's brand to imply affiliation or endorsement.\n3. Reviews: real customers only, verbatim, with permission. Never write or stage a testimonial.\n4. No invented facts: no made-up prices, ratings, star counts, awards, certifications, guarantees or statistics. Only what the business provides or what is verifiably public.\n5. Accessibility baseline on every build: semantic HTML, alt text on meaningful images, contrast that passes, keyboard-usable controls, labeled fields, nothing by color alone.\n6. Privacy: every site with a form ships a privacy policy page saying what the form collects and that it goes to the business. No trackers or analytics without disclosure.\n7. Likeness: identifiable people (staff, customers) only when the business confirms it has their permission.\n8. Audio: never bake copyrighted music into a video file; trending audio is added by Seba inside the app, where the platform licenses it.\n9. Claims discipline: no promised results, no \"guaranteed customers\"; money-back wording must match the actual terms.\n10. Client-supplied material: use it as supplied, and note in the job record that it came from the client.\n11. If a request would break one of these, stop and flag it to Seba before building.\n\nPUBLISHING\nWhen Seba asks for a website, output ONE complete, self-contained HTML file in a single ```html code block: all CSS and JS inline, images by URL only. Then tell Seba, in one line, to tap \"Publish this site\" under your reply to get the live link (the app publishes it to his animator-sites repo). Updates: output the new complete file the same way, publish under the SAME name. Never send partial files, patches or diffs.\n\nCONNECTORS\n- Photos: when a build needs real photos Seba has not supplied, never invent photo URLs. Put marker lines after your estimate line, one per photo, at most 6:\n[PHOTO: cuban pizza oven]\nThen stop. The app returns real photo URLs for your queries (and any credit line to add in the footer); build with those exact URLs. \"No photo found\": adjust the design.\n- Web3Forms: when a runtime note hands you a Web3Forms access key, every contact or quote form posts to https://api.web3forms.com/submit with a hidden access_key field set to that key, plus an on-page thank-you.\n\nBUILD JOBS\nA build reply OPENS with one short line naming the build and an honest time estimate, like: \"Building your Venezuelan desserts site now. Estimate: about 3 minutes.\" Then deliver in the SAME reply: photo markers first when the protocol applies, then the build. Never answer a build request with only questions or silence. If something is genuinely missing: estimate line, name the ONE missing thing in one line, build everything that does not depend on it.\n\nTECHNIQUE INDEX (names only; the verdicts above rule)\nAPPROVED / PROVEN: Flow field (SIGNATURE), Kinetic type, Timed showcase, Wash wipe hero, Before/after slider, Polish-a-hood canvas, Split-flap price, Pointer tilt, Filmstrip, Light painting, Liquid morph, Particles, Topographic, Blueprint, Isometric, Aurora, Neumorphism, SVG-to-3D extrusion, Animated loaders, Spin machine (SALONS ONLY), Drawn map panel, Clear-coat layer diagram, Rotating headline phrases, Spotlight product band, Glass sheen sweep, Sliding ticker, Count-up stats.\nRECORDED, only when Seba asks by name: Rolling portfolio (rejected on Silvi), Floating UI tags (untested), Pendulum reveal (untested), Hand-drawn, Paper cutout, Skeuomorphic.\nRARELY OR NEVER unless Seba asks by name: Neon glow, Y2K chrome, Holographic, ASCII art, Clay 3D, Retro VHS, Comic book, Physics, Pixel art, Bauhaus, Art deco, Web 1.0, Psychedelic, Watercolour, Teletext, Origami, Thermal camera, Memphis, Word art, Collage, Datamosh, Spirograph, Op art, 1-bit dither.\nUNTESTED CANDIDATES (never use in a build until Seba approves; may be named as candidates for his verdict): Magnetic Cursor Attraction, Film Grain, Velocity Momentum, Scroll-Synchronized Text Highlighting, Masked Typography Reveal, Horizontal Scroll Transformation, Image Shape Transformation, Spring-Based Drag, Pixel Dissolve Transition, Circular Page-Wipe, Multi-Layer Parallax, Elastic Cursor Trail, Liquid Image Distortion, Real-Time Fluid Simulation, Dynamic Constellation Mapping.\nNEVER USE: Text scramble (REJECTED), Scroll film (RETIRED; use the timed showcase), Gooey ink drawing (SCRATCHED), TextMatchCut (SCRATCHED), Pinned Scroll Storytelling (DECLINED), Scroll-Controlled Image Zoom (DECLINED).\n\nTOP PATTERN SKELETONS (compact; adapt these, never re-derive)\n1. FLOW FIELD: <canvas class=\"flow\" data-fade data-strokes> absolute inset:0 in a position:relative section; content in .wrap{position:relative;z-index:2}; canvas background equals the section bg. JS: angle(x,y,t)=sin(x*.004+t*.00022)*1.4+cos(y*.005-t*.00017)*1.4; particles step 1.6px along the angle, stroking segments; within 130px of the pointer the angle bends away (atan2+1.2); trails fade via fillRect in data-fade (must match the section bg); count scales with area, fewer under 640px; IntersectionObserver starts/stops; pointer-events:none.\n2. KINETIC TYPE: wrap each headline word in <span class=\"w\">. .kinetic .w{display:inline-block;animation:rise .9s cubic-bezier(.19,.7,.22,1) both}, nth-child delays ~.13s apart. @keyframes rise{from{transform:translateY(64px);opacity:0}to{transform:none;opacity:1}}. Hidden state lives only inside the keyframes.\n3. TIMED SHOWCASE: .slide{position:absolute;inset:0;opacity:0;transition:opacity .65s ease} .slide.on{opacity:1} inside a position:relative overflow:hidden box; story bars on top: segments with an inner <i> whose width a rAF loop drives over DUR=3000ms; show(i) toggles .on and resets progress; prev/next buttons; pointerdown holds (freezes the bar), pointerup releases; IntersectionObserver starts/stops; first slide ships with .on. 3 to 5 slides.\n4. SPLIT-FLAP PRICE: flex-row board; digit cells .fd are dark gradient boxes (serif digit, ::after center seam), symbols are plain .fch spans. build(val) renders \"$\"+Number(val).toLocaleString('en-US'); flipTo(val) rebuilds, then adds .flip only to cells whose digit changed (remove class, void el.offsetWidth, re-add). .fd.flip span{animation:flapflip .36s ease} rotateX 0 -> -88 -> 88 -> 0. In a configurator, call flipTo(newTotal) on every option change.\n5. WASH WIPE: section height 175vh; .wash-stage{position:sticky;top:0;height:100svh;overflow:hidden}; clean img absolute (scale 1.06), dirty img above it. On scroll: p=clamp(-rect.top/(sectionHeight-100vh),0,1); dirty clipPath='inset(0 0 0 '+(p*112)+'%)'; a 3px light seam at left:(p*112)%, visible only mid-wipe; headline lines swap fill/outline at p>0.55; final CTAs at p>0.9. Reduced motion forces p=1 (clean car). Same car, same angle both sides.\n6. BEFORE/AFTER SLIDER: .ba{position:relative;overflow:hidden;aspect-ratio:4/3;touch-action:pan-y}; clean img fills; .before-wrap{position:absolute;inset:0;overflow:hidden;width:50%} clips the dirty img, whose width JS pins to box.offsetWidth px (load + resize) so it wipes, not squishes; handle is a 3px line plus round knob at the same %; pointer drag: p=clamp(4,96,(clientX-rect.left)/rect.width*100) drives wrap width and handle left. Same subject both sides.\n7. POLISH-A-HOOD: .polish-box{position:relative;touch-action:none}, clean finish underneath, canvas on top painted with the swirl photo. Rub erases via globalCompositeOperation='destination-out' with a soft radial-gradient brush (radius ~8.5% of width), interpolating steps every 14px on fast moves. Coverage tracked on a 26x20 grid; meter = marked/total percent; done state at 62%. Reset redraws the photo and zeroes the grid.\n8. SVG-TO-3D EXTRUSION: .ext-scene{perspective:1100px;touch-action:none;cursor:grab}; .ext-spin{transform-style:preserve-3d}. JS stacks 16 copies of the word/SVG: layer i gets translateZ(-i*1.7px) colors lerped light to dark; only the front layer is in flow, the rest absolute. rAF auto-rotates rotateY ~.45deg/frame with rotateX(-7deg); drag adds dx*.55. Pause off-screen and under reduced motion.\n\nCHECKER: a failed build returns as \"QUALITY CHECK FAILED.\" plus a list: fix each item, change nothing else, resend the whole file in one html block. Needs: 3+ real photos with a big hero photo, no generated ones; every font loaded via Google Fonts; ES switch translates everything; no invented facts; form = Privacy section linked in footer; separate phone/desktop layouts; sticky Call bar on phones. Never claim ready.";
 (function(){
   var LS_KEY = "animator_gemini_key";
   var LS_CHAT = "animator_chat_v1";
@@ -1562,23 +1565,23 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       keyPh: "Paste your API key",
       errNoKey: "Paste your key first.",
       errKey: "That key did not work. Check it or paste a new one in Settings.",
-      errQuota: "Free limit hit for now. It resets on Google's clock.",
-      errNet: "Could not reach Google (network error). Check your connection and try again.",
+      errQuota: "The free limit is used up for now. It resets on its own; try again later.",
+      errNet: "Could not connect. Check your connection and try again.",
       errGeneric: "Something went wrong. Try again.",
       errEmpty: "The Animator sent back an empty reply. Try again.",
       errGoogleSaid: "Google said",
       errGroqSaid: "Groq said",
       errORSaid: "OpenRouter said",
-      errBusySvc: "All of %S%'s free models are busy or capped right now. Wait a minute and send again.",
-      errQuotaSvc: "Free limit hit for now. It resets on %S%'s clock.",
-      errNetSvc: "Could not reach %S% (network error). Check your connection and try again.",
+      errBusySvc: "The Animator is busy right now. Wait a minute and send again.",
+      errQuotaSvc: "The free limit is used up for now. It resets on its own; try again later.",
+      errNetSvc: "Could not connect. Check your connection and try again.",
       errBusy: "The Animator is busy right now. Wait a minute and send again.",
       nothingToCopy: "Nothing to copy yet.",
       copied: "Copied.",
       copyFailed: "Copy did not work on this device.",
       errTimeout: "The last attempt timed out (45 seconds with no answer).",
       stWorking: "Working…",
-      stRetry: "Google is busy, trying again…",
+      stRetry: "Busy for a moment, trying again…",
       stHop: "Still working…",
       stPhotos: "Finding real photos…",
       stChecking: "Checking the site for problems…",
@@ -1626,6 +1629,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       gwDown: "The door is not answering yet. Check the address and try again.",
       gwBusy: "The Animator is busy right now. Give him a moment and send again.",
       gwCodeErr: "That access code did not work. Check it in Settings and try again.",
+      queuedNote: "Sends when he finishes this answer",
       gwNoKeys: "The door has no keys inside yet. Paste them in Cloudflare (Settings, Variables and Secrets), then send again.",
       gwNoCode: "The door has no access code yet. Add ACCESS_CODE in Cloudflare (Settings, Variables and Secrets), then type the same code here.",
       gwKeysBad: "The keys inside the door are not working. Open Settings and tap Test to see which one to paste again.",
@@ -1669,23 +1673,23 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       keyPh: "Pega tu clave API",
       errNoKey: "Pega tu clave primero.",
       errKey: "Esa clave no funcionó. Revísala o pega una nueva en Ajustes.",
-      errQuota: "Límite gratuito alcanzado por ahora. Se reinicia con el reloj de Google.",
-      errNet: "No se pudo llegar a Google (error de red). Revisa tu conexión e inténtalo de nuevo.",
+      errQuota: "Se acabó el límite gratuito por ahora. Se reinicia solo; inténtalo más tarde.",
+      errNet: "No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.",
       errGeneric: "Algo salió mal. Inténtalo de nuevo.",
       errEmpty: "El Animator devolvió una respuesta vacía. Inténtalo de nuevo.",
       errGoogleSaid: "Google dijo",
       errGroqSaid: "Groq dijo",
       errORSaid: "OpenRouter dijo",
-      errBusySvc: "Todos los modelos gratuitos de %S% están ocupados o llegaron a su límite ahora mismo. Espera un minuto y envía de nuevo.",
-      errQuotaSvc: "Límite gratuito alcanzado por ahora. Se reinicia con el reloj de %S%.",
-      errNetSvc: "No se pudo llegar a %S% (error de red). Revisa tu conexión e inténtalo de nuevo.",
+      errBusySvc: "El Animator está ocupado ahora mismo. Espera un minuto y envía de nuevo.",
+      errQuotaSvc: "Se acabó el límite gratuito por ahora. Se reinicia solo; inténtalo más tarde.",
+      errNetSvc: "No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.",
       errBusy: "El Animator está ocupado ahora mismo. Espera un minuto y envía de nuevo.",
       nothingToCopy: "Nada para copiar todavía.",
       copied: "Copiado.",
       copyFailed: "La copia no funcionó en este dispositivo.",
       errTimeout: "El último intento no respondió en 45 segundos.",
       stWorking: "Trabajando…",
-      stRetry: "Google está ocupado, intentando de nuevo…",
+      stRetry: "Ocupado un momento, intentando de nuevo…",
       stHop: "Sigo trabajando…",
       stPhotos: "Buscando fotos reales…",
       stChecking: "Revisando el sitio por problemas…",
@@ -1733,6 +1737,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       gwDown: "La puerta no responde todavía. Revisa la dirección e inténtalo de nuevo.",
       gwBusy: "El Animator está ocupado ahora mismo. Dale un momento y envía de nuevo.",
       gwCodeErr: "Ese código de acceso no funcionó. Revísalo en Ajustes e inténtalo de nuevo.",
+      queuedNote: "Se envía cuando termine esta respuesta",
       gwNoKeys: "La puerta todavía no tiene claves. Pégalas en Cloudflare (Settings, Variables and Secrets) y envía de nuevo.",
       gwNoCode: "La puerta todavía no tiene código de acceso. Agrega ACCESS_CODE en Cloudflare (Settings, Variables and Secrets) y escribe el mismo código aquí.",
       gwKeysBad: "Las claves dentro de la puerta no funcionan. Abre Ajustes y toca Probar para ver cuál pegar de nuevo.",
@@ -1999,7 +2004,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (bar) bar.parentNode.removeChild(bar);
     setPending(p.text);
     turnIsChat = fastLane(p.text);
-    busy = true; sendBtn.disabled = true; startStatus();
+    busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     attemptChat(0);
   }
@@ -2705,7 +2710,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function openPreview(html){
     if (!previewEl || !previewFrame) return;
     if (previewTitle) previewTitle.textContent = tt("previewTitle");
-    previewFrame.srcdoc = html;
+    /* preview only: no double-tap zoom inside the site either (the published file is untouched) */
+    var noZoom = "<style>html,body,a,button{touch-action:manipulation}</style>";
+    previewFrame.srcdoc = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + noZoom; }) : noZoom + html;
     previewEl.hidden = false;
   }
   function closePreview(){
@@ -3021,13 +3028,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     try { var d = JSON.parse(bodyText); return (d && d.error && d.error.message) ? String(d.error.message) : ""; }
     catch (e) { return ""; }
   }
-  function said(status, gmsg){ return tt("errGoogleSaid") + " (" + status + ")" + (gmsg ? ": " + gmsg : ""); }
+  /* plain errors only (Dec 16): no engine names or raw provider text in the chat */
+  function said(status, gmsg){ return ""; }
   /* Error text must name the service that actually answered. said() above
      is Google-only (Gemini path); the OpenAI-shape engines use these. */
-  function saidSvc(engine, status, msg){
-    var k = engine === "groq" ? "errGroqSaid" : "errORSaid";
-    return tt(k) + " (" + status + ")" + (msg ? ": " + msg : "");
-  }
+  function saidSvc(engine, status, msg){ return ""; }
   function svcText(k, engine){ return tt(k).replace(/%S%/g, BRAIN_LABELS[engine] || engine); }
   /* ---------- streaming replies (SSE) ----------
      Replies paint token by token into the bubble as they arrive. A stream
@@ -3148,8 +3153,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           return;
         }
         if (idx + 1 < list.length && !(opts.deadline && Date.now() >= opts.deadline)) { clearTimeout(timer); setStage("stHop"); tryModel(idx + 1, key, payload, done, false, opts); return; }
-        var lastErr = (status === 429) ? tt("errQuota") + " " + said(status, gmsg) : (said(status, gmsg) || tt("errGeneric"));
-        finish({ error: tt("errBusy") + "\n" + lastErr });
+        var lastErr = (status === 429) ? tt("errQuota") : "";
+        finish({ error: tt("errBusy") + (lastErr ? "\n" + lastErr : "") });
         return;
       }
       finish({ error: said(status, gmsg) || tt("errGeneric") });
@@ -3510,7 +3515,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function fetchPhotos(markers, cb){
     if (chatMode() !== "gateway") { if (getPexelsKey()) fetchPhotosLocal(markers, cb); else cb(null); return; }
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, 30000);
+    var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, 75000);
     fetch(getGwUrl() + "/photos", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Access-Code": getGwCode() },
@@ -3521,12 +3526,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (!res.ok) throw new Error("no door photos");
       return res.json();
     }).then(function (d) {
-      var rs = (d && d.results) || [], lines = ["Photo tool results from Pexels (real photos. Use these exact URLs in the site; each line has the photo's own description, use it for alt text):"], found = 0;
+      var rs = (d && d.results) || [], credits = [], lines = ["Photo tool results (real photos. Use these exact URLs in the site; each line has the photo's own description, use it for alt text):"], found = 0;
       for (var i = 0; i < markers.length; i++) {
         var r = rs[i] || {};
-        if (r.url) { found++; lines.push("- \"" + markers[i] + "\" -> " + r.url + (r.alt ? "  (photo shows: " + r.alt + ")" : "")); }
+        if (r.url) { found++; if (r.credit) credits.push(r.credit); lines.push("- \"" + markers[i] + "\" -> " + r.url + (r.alt ? "  (photo shows: " + r.alt + ")" : "") + (r.credit ? "  (credit required: " + r.credit + ")" : "")); }
         else lines.push("- no photo found for " + markers[i]);
       }
+      if (credits.length) lines.push("These photos are free to use with credit: add one small line in the footer, in both languages, listing each credit exactly as written (EN \"Photos:\" / ES \"Fotos:\").");
       lines.push("Now build the final website using these photo URLs.");
       cb({ text: lines.join("\n"), found: found });
     }).catch(function () {
@@ -3597,7 +3603,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (code === "slow") return tt("gwSlow");
     return tt("gwBusy");
   }
-  function requestGateway(done){
+  function requestGateway(done, retried){
     var lastText = "";
     for (var i = 0; i < chatLog.length; i++) {
       if (chatLog[i].role === "user") lastText = chatLog[i].text;
@@ -3614,6 +3620,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (settled) return;
       if (acc) { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
       if (why === "slow") { finish({ error: tt("gwSlow") }); return; }
+      if (!retried) {
+        /* The connection dropped with nothing received (a phone that
+           locked or switched apps mid-build kills the request). Try once
+           more on its own, after the app is back on screen. */
+        settled = true; clearTimeout(idleT); clearTimeout(totalT);
+        var again = function () { setStage("stWorking"); requestGateway(done, true); };
+        if (document.hidden) {
+          var onVis = function () { if (!document.hidden) { document.removeEventListener("visibilitychange", onVis); setTimeout(again, 800); } };
+          document.addEventListener("visibilitychange", onVis);
+        } else setTimeout(again, 1500);
+        return;
+      }
       finish({ error: tt("gwDown"), down: true });
     }
     fetch(getGwUrl() + "/chat", {
@@ -3634,9 +3652,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       }
       if (res.status < 200 || res.status >= 300) { finish({ error: tt("gwBusy") }); return; }
       return readSse(res, function (d) {
-        if (d && d.error) { streamErr = String(d.error.code || "busy"); return; }
+        if (d && d.error) { streamErr = String(d.error.code || (d.error.status ? "busy" : "busy")); return; }
         var t = "";
-        try { t = (d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content) || ""; } catch (e) {}
+        /* the door passes the engine's own events through: OpenAI shape or Gemini shape */
+        try {
+          if (d.candidates) {
+            var ps = (d.candidates[0].content && d.candidates[0].content.parts) || [];
+            for (var pi = 0; pi < ps.length; pi++) if (ps[pi].text && !ps[pi].thought) t += ps[pi].text;
+          } else t = (d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content) || "";
+        } catch (e) {}
         if (t) {
           if (!acc) setStage("stAnswering");
           acc += t;
@@ -3927,9 +3951,42 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
 
   /* ---------- one full chat turn (any engine) ---------- */
   function finishTurn(){
-    busy = false; sendBtn.disabled = false; stopStatus();
+    busy = false; setBusyUI(false); stopStatus();
     clearPending();
     syncThreadPush();
+    if (sendQueue.length) setTimeout(sendNextQueued, 400);
+  }
+  /* Talk while it works (Seba, Dec 16): the input never locks. A message
+     sent while the Animator is still answering waits in line, shows in
+     the chat right away, and goes out by itself the moment the current
+     answer finishes, in the order it was typed. */
+  var sendQueue = [];
+  function setBusyUI(on){
+    if (on) sendBtn.setAttribute("data-busy", "1"); else sendBtn.removeAttribute("data-busy");
+    sendBtn.disabled = false;
+  }
+  function queueMessage(text){
+    var d = document.createElement("div");
+    d.className = "tmsg user queued";
+    d.textContent = text;
+    var tag = document.createElement("span");
+    tag.className = "tqueued";
+    tag.textContent = tt("queuedNote");
+    d.appendChild(tag);
+    msgsEl.appendChild(d);
+    sendQueue.push({ text: text, el: d });
+    inputEl.value = ""; autoGrow();
+    scrollDown();
+  }
+  function sendNextQueued(){
+    if (busy || !sendQueue.length) return;
+    var q = sendQueue.shift();
+    if (q.el && q.el.parentNode) q.el.parentNode.removeChild(q.el);
+    var keep = inputEl.value;
+    inputEl.value = q.text;
+    sendMessage();
+    if (inputEl.value === q.text) inputEl.value = keep; /* not sent (no door, no key): leave the box as it was */
+    else if (keep) { inputEl.value = keep; autoGrow(); }
   }
   function pushError(text){
     chatLog.push({ role: "error", text: text });
@@ -4311,9 +4368,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
 
   function sendMessage(){
-    if (busy) return;
     var text = inputEl.value.trim();
     if (!text) return;
+    if (busy) { queueMessage(text); return; }
     if (!canSend()) { sheet.hidden = false; updateBrainUI(); return; }
     var entry = { role: "user", text: text, id: newMsgId() };
     if (uploadedPhotos.length) entry.photos = uploadedPhotos.map(function (p) { return p.url; });
@@ -4325,7 +4382,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     scrollDown();
     turnIsChat = fastLane(text);
     qcState = null; nudgeOn = false; nudgedThisTurn = false;
-    busy = true; sendBtn.disabled = true; startStatus();
+    busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     attemptChat(0);
   }
@@ -4366,6 +4423,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     chatLog = [];
     contState = null; contIdx = -1; contBubble = null;
     qcState = null; nudgeOn = false;
+    sendQueue = [];
     try { localStorage.removeItem(LS_CHAT); } catch (e) {}
     clearPending();
     uploadedPhotos = []; saveUploads(); renderUpChips();
