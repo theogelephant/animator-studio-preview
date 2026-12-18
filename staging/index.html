@@ -1947,8 +1947,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        the card, never a plan list or a "here is the complete build" speech */
     if (parts.length > 1) {
       parts[0] = buildLead(parts[0]);
-      /* the card under it carries the publish-or-changes question: never twice */
-      for (var k = 2; k < parts.length; k += 2) parts[k] = parts[k].replace(/(Done\.\s*)?Do you want to publish it yet, or do you want some changes\?|(Listo\.\s*)?¿Quieres publicarl[ao] ya[^?]*\?/gi, "");
+      /* the card under it carries the closing question: nothing after the block ever paints, in any language (run 3) */
+      for (var k = 2; k < parts.length; k += 2) parts[k] = "";
     }
     for (var i = 0; i < parts.length; i++) {
       if (i % 2 === 1) {
@@ -1971,7 +1971,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     t = ("" + (t || "")).replace(/^\s+/, "");
     var line = t.split(/\n/)[0] || "";
     if (/^(\s*[-*\d]|#)/.test(line) || /complete build|full build|here is|aqu[ií] est[aá]/i.test(line)) return "";
-    if (/publish it yet|some changes\?|publicarl[ao]|^\s*[¡!]?\s*(done|listo|lista|fixed|arreglado|ready)\b/i.test(line)) return ""; /* the card asks it (Dec 18 batch) */
+    if (/publish it yet|some changes\?|publicar|algún cambio|^\s*[¡!]?\s*(done|listo|lista|fixed|arreglado|ready)\b/i.test(line)) return ""; /* the card asks it (Dec 18 batch) */
     return line.slice(0, 220) + "\n";
   }
   function bubble(role, text){
@@ -3132,6 +3132,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (statusTimer) clearInterval(statusTimer);
     statusTimer = setInterval(function () {
       if (!longNoteShown && Date.now() - statusStart >= 20000) { longNoteShown = true; statusStage = turnIsChat ? "stLongChat" : "stLong"; }
+      if (!turnIsChat && busy && Date.now() - statusStart > BUILD_CAP_MS + Math.min(45000, BUILD_CAP_MS / 4)) { hardStop(); return; } /* run 3: nothing outlives the cap */
       renderStatus();
     }, 500);
   }
@@ -3395,7 +3396,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var n = "";
     if (sebaLang() === "es") n += "\n\nRuntime note: Seba wrote his last message in Spanish. Write every word of your reply to him in Spanish. A new website opens in Spanish first (lang_default \"es\"), and stays bilingual EN/ES.";
     else n += "\n\nRuntime note: Seba wrote his last message in English. Write your reply to him in English. A new website opens in English first (lang_default \"en\"), and stays bilingual EN/ES.";
-    if (photoToolOn()) n += "\n\nRuntime note: the photo tool is ON in this app. Follow your Connectors protocol: when you need real photos, reply first with [PHOTO: ...] marker lines only, and the app will search Pexels and send you the real photo URLs mapped to your queries.";
+    if (photoToolOn() && window.AnimatorTemplates && templateTurn()) n += "\n\nRuntime note: photos in TEMPLATE MODE: do NOT send [PHOTO: ...] lines and do not wait for photos. Put a \"search\" in each photo field of the site-json block (3 to 6 plain words naming what the picture shows, the trade's own subject). The app finds the real photos itself.";
+    else if (photoToolOn()) n += "\n\nRuntime note: the photo tool is ON in this app. Follow your Connectors protocol: when you need real photos, reply first with [PHOTO: ...] marker lines only, and the app will search Pexels and send you the real photo URLs mapped to your queries.";
     else n += "\n\nRuntime note: the photo tool is OFF (no Pexels key is saved in this app). Do not emit [PHOTO: ...] markers. Use only photo URLs Seba gives you in the chat, or the Pollinations fallback pattern from your Connectors instructions when Seba approves generated images.";
     if (window.AnimatorTemplates && templateTurn()) n += "\n\nRuntime note: TEMPLATE MODE is ON. For a standard business website (one business, its services, contact), do NOT write html, CSS or JavaScript. The app owns a finished design with all the motion built in (name intro, drawing-to-photo hero, moving services band, scroll story, timed showcase, flow field, filmstrip, prices, EN/ES, call bar, privacy and terms). Your build reply is: your building and estimate line, then ONE ```site-json block, then the Done line. To change a template site, send the complete corrected site-json block again. Write html only if Seba asks for something the template cannot be (a game, a tool, a one-off layout he describes).\n" + window.AnimatorTemplates.schemaText();
     var w3 = getW3Key();
@@ -3827,14 +3829,14 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function savedJob(){ try { var j = JSON.parse(getLS("animator_job_v1") || "null"); return j && j.id ? j : null; } catch (e) { return null; } }
   function saveJob(j){ try { if (j) setLS("animator_job_v1", JSON.stringify(j)); else localStorage.removeItem("animator_job_v1"); } catch (e) {} }
   function pollJob(id, startedAt, done){
-    var settled = false, seen = "", timer = null, pollStart = Date.now();
-    function finish(res){ if (settled) return; settled = true; if (res) res.viaJob = true; clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); saveJob(null); done(res); }
+    var settled = false, seen = "", timer = null, pollStart = Date.now(), mySerial = turnSerial;
+    function finish(res){ if (settled) return; settled = true; if (mySerial !== turnSerial) { clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); return; } if (res) res.viaJob = true; clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); saveJob(null); done(res); }
     function later(ms){ clearTimeout(timer); timer = setTimeout(tick, ms); }
     function onVis(){ if (!document.hidden && !settled) later(300); }
     document.addEventListener("visibilitychange", onVis);
     function tick(){
       if (settled) return;
-      if (document.hidden) return; /* no polling in the background: onVis picks it up */
+      /* run 3: a hidden tab kept polling off, and the cap with it. Ask in the background too, just slower. */
       if (flightEpoch !== chatEpoch) { finish({ error: "" }); return; }
       /* the door holds a job 1 hour; a picked-up job gets 12 more minutes of asking */
       if (!turnIsChat && statusStart && Date.now() - statusStart > BUILD_CAP_MS + 20000) { finish({ error: tt("capStop") }); return; }
@@ -3852,7 +3854,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
             return;
           }
           if (d && d.state === "failed") { finish(t ? { reply: t.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true } : { error: gwErrText(d.error), fatal: d.error === "keys_bad" }); return; }
-          later(2500);
+          later(document.hidden ? 8000 : 2500);
         });
       }).catch(function () { later(5000); }); /* the door or the network blinked: keep asking */
     }
@@ -3907,7 +3909,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (mode === "build" && !gwJobsOff && !retried) { startJob(mode, done, function () { requestGateway(done, "nojob"); }); return; }
     if (retried === "nojob") retried = false;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var why = "", settled = false, acc = "", streamErr = "", idleT = null;
+    var why = "", settled = false, acc = "", streamErr = "", idleT = null, mySerial = turnSerial;
     function abort(){ if (ctrl) { try { ctrl.abort(); } catch (e) {} } }
     var idleMs = mode === "build" ? GW_IDLE_BUILD_MS : GW_IDLE_MS;
     function bump(){ clearTimeout(idleT); idleT = setTimeout(function () { why = "slow"; abort(); }, idleMs); }
@@ -3915,7 +3917,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var capLeft = (mode === "build" && !turnIsChat && statusStart) ? Math.max(5000, BUILD_CAP_MS + 20000 - (Date.now() - statusStart)) : GW_TOTAL_MS;
     var totalT = setTimeout(function () { why = "slow"; abort(); }, Math.min(GW_TOTAL_MS, capLeft));
     bump();
-    function finish(res){ if (settled) return; settled = true; clearTimeout(idleT); clearTimeout(totalT); done(res); }
+    function finish(res){ if (settled) return; settled = true; clearTimeout(idleT); clearTimeout(totalT); if (mySerial !== turnSerial) { abort(); return; } done(res); }
     function broke(){
       if (settled) return;
       if (acc) { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
@@ -4362,7 +4364,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   try { var capT = parseInt(localStorage.getItem("animator_test_cap_ms") || "0", 10); if (capT > 0) BUILD_CAP_MS = capT; } catch (e) {} /* tests only */
   /* Dec 18 batch: a build turn never ends quiet. If a fix round fails,
      the last checked build still lands as its card. */
-  var turnLast = null;
+  var turnLast = null, htmlAskedThisTurn = false, turnSerial = 0;
+  /* a normal business site build (not a game, a tool, or a layout Seba described) */
+  function templateTurn0(){
+    var said = sebaSaid().said || "";
+    if (/\b(game|juego|tool|herramienta|calculator|calculadora|dashboard|app\b|custom layout|from scratch|html)\b/i.test(said)) return false;
+    return templateTurn();
+  }
   function fixTurn(){
     for (var i = chatLog.length - 1; i >= 0; i--) { var e = chatLog[i]; if (e.role === "user") return e.kind === "qc"; }
     return false;
@@ -4384,6 +4392,12 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     return true;
   }
   function overCap(){ return !turnIsChat && statusStart && Date.now() - statusStart > BUILD_CAP_MS; }
+  /* The turn timer's last word: whatever is still in the air is dropped (its late answer is ignored) and the turn ends with a card or one plain line. */
+  function hardStop(){
+    if (!busy) return;
+    turnSerial++; /* late answers of this turn are dropped where they land */
+    capStop();
+  }
   function capStop(){
     dropStream();
     if (contState && contIdx >= 0 && chatLog[contIdx]) { chatLog[contIdx].incomplete = true; saveChat(); }
@@ -4417,8 +4431,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     setStage("stChecking");
     var facts = [];
     for (var fi = 0; fi < chatLog.length; fi++) if (chatLog[fi].role === "user" && !chatLog[fi].kind) facts.push(chatLog[fi].text);
-    var epoch = chatEpoch;
+    var epoch = chatEpoch, mySerial = turnSerial;
     window.AnimatorChecker.run(html, { facts: facts.join("\n") }).then(function (rep) {
+      if (mySerial !== turnSerial) return; /* the turn timer already ended this turn */
       if (epoch !== chatEpoch) { qcState = null; finishTurn(); return; }
       var entry = chatLog[idx];
       if (rep.pass || (qcState && qcState.rounds >= QC_MAX_ROUNDS) || overCap()) {
@@ -4610,6 +4625,103 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     tryModel(modelIdx, getKey(), payload, done, false, { deadline: turnDeadline() });
   }
+  var TRADE_WORDS = {
+    "landscaping": "lawn grass garden yard hedge mow mower landscap plant shrub tree mulch sod turf flower",
+    "tree service": "tree trunk branch chainsaw arborist stump forest wood",
+    "pressure washing": "wash pressure spray clean driveway patio deck concrete sidewalk water hose",
+    "cleaning": "clean house kitchen room mop vacuum sponge bathroom living cleaner tidy home",
+    "auto detailing": "car vehicle auto wash detail polish wax foam wheel tire interior suv truck",
+    "mechanic": "car engine mechanic garage tire auto vehicle repair",
+    "barber": "barber hair haircut beard fade razor shave clipper salon chair",
+    "salon": "nail manicure pedicure lash eyelash salon beauty polish hand makeup brow",
+    "restaurant": "food pizza dish restaurant meal plate kitchen chef cheese oven dinner",
+    "bakery": "cake bread pastry bakery dessert croissant cookie bake baker oven cupcake",
+    "remodeling": "kitchen bathroom home interior renovation remodel cabinet tile room house",
+    "painting": "paint painter wall house brush roller interior exterior",
+    "roofing": "roof shingle roofer house tile",
+    "tile": "tile floor bathroom kitchen ceramic marble",
+    "fencing": "fence gate yard wood",
+    "hvac": "air conditioner hvac unit vent duct technician",
+    "pool": "pool water swimming"
+  };
+  function tradeWords(trade){
+    var t = String(trade || "").toLowerCase();
+    for (var k in TRADE_WORDS) if (t.indexOf(k) >= 0 || k.indexOf(t) >= 0 && t.length > 3) return TRADE_WORDS[k].split(" ");
+    return null;
+  }
+  function photoFits(alt, words){
+    alt = String(alt || "").toLowerCase();
+    if (/\b(illustration|drawing|vector|logo|cartoon|poster|sign|text|lettering|map|figurine|toy)\b/.test(alt)) return false;
+    if (!words || !alt) return true;
+    for (var i = 0; i < words.length; i++) if (alt.indexOf(words[i]) >= 0) return true;
+    return false;
+  }
+  function photoSlots(fill){
+    var slots = [];
+    /* alt text falls back to the block's own EN/ES words, never Pexels' English-only description (the ES check fails on it) */
+    var bname = (fill.business && fill.business.name) || "";
+    function add(holder, key, alt){ var p = holder && holder[key]; if (p && typeof p === "object" && p.search && !p.url) slots.push({ h: holder, k: key, p: p, alt: alt }); }
+    add(fill.hero, "photo", fill.hero && fill.hero.headline);
+    if (fill.story) { add(fill.story, "after", fill.story.title); add(fill.story, "before", fill.story.title); }
+    (Array.isArray(fill.services) ? fill.services : []).forEach(function (sv) { add(sv, "photo", sv && sv.name); });
+    if (Array.isArray(fill.gallery)) for (var i = 0; i < fill.gallery.length; i++) add(fill.gallery, i, (fill.services && fill.services[i % Math.max(1, fill.services.length)] || {}).name || { en: bname, es: bname });
+    return slots;
+  }
+  function sitePhotoSearches(reply){
+    if (chatMode() !== "gateway") return false;
+    var src = siteJsonOf(reply);
+    if (src === null || !/"search"\s*:/.test(src)) return false;
+    try { return photoSlots(parseLoose(src)).length > 0; } catch (e) { return false; }
+  }
+  function resolveSitePhotos(reply, cb){
+    var src = siteJsonOf(reply), fill;
+    try { fill = parseLoose(src); } catch (e) { cb(reply); return; }
+    var B = fill.business || {}, words = tradeWords(B.trade), slots = photoSlots(fill), used = {};
+    JSON.stringify(fill).replace(/"url"\s*:\s*"([^"]+)"/g, function (m, u) { used[u] = 1; return m; });
+    var lead = words ? words[0] : "";
+    function q(sl, pass){
+      var t = String(sl.p.search).slice(0, 80);
+      if (pass === 1 && lead && t.toLowerCase().indexOf(lead) < 0) t = lead + " " + t;
+      if (pass === 2) t = (lead || String(B.trade || "")) + " " + t.split(/\s+/).slice(0, 2).join(" ") + " professional";
+      return t;
+    }
+    function ask(list, pass, next){
+      if (!list.length) { next([]); return; }
+      var miss = [], i = 0;
+      (function batch(){
+        if (i >= list.length) { next(miss); return; }
+        var part = list.slice(i, i + 6); i += 6;
+        fetch(getGwUrl() + "/photos", { method: "POST", headers: { "Content-Type": "application/json", "X-Access-Code": getGwCode() }, body: JSON.stringify({ queries: part.map(function (sl) { return q(sl, pass); }) }) })
+          .then(function (r) { return r.ok ? r.json() : { results: [] }; }, function () { return { results: [] }; })
+          .then(function (d) {
+            var rs = (d && d.results) || [];
+            part.forEach(function (sl, j) {
+              var r = rs[j] || {};
+              if (r.url && !used[r.url] && photoFits(r.alt, words)) {
+                used[r.url] = 1;
+                var alt = sl.p.alt && typeof sl.p.alt === "object" && sl.p.alt.en && sl.p.alt.es ? sl.p.alt : (sl.alt && typeof sl.alt === "object" && sl.alt.en ? { en: sl.alt.en, es: sl.alt.es || sl.alt.en } : { en: bname, es: bname });
+                sl.h[sl.k] = { url: r.url, alt: alt };
+              } else miss.push(sl);
+            });
+            batch();
+          });
+      })();
+    }
+    ask(slots, 1, function (m1) {
+      ask(m1, 2, function (m2) {
+        m2.forEach(function (sl) { sl.h[sl.k] = null; });
+        if (Array.isArray(fill.gallery)) fill.gallery = fill.gallery.filter(Boolean);
+        if (fill.hero && !fill.hero.photo) {
+          var alt0 = null;
+          (fill.services || []).some(function (sv) { if (sv && sv.photo && sv.photo.url) { alt0 = sv.photo; return true; } return false; });
+          if (!alt0 && fill.story && fill.story.after && fill.story.after.url) alt0 = fill.story.after;
+          if (!alt0 && fill.gallery && fill.gallery[0]) alt0 = fill.gallery[0];
+          fill.hero.photo = alt0;
+        }
+        cb(reply.replace(src, JSON.stringify(fill, null, 1) + "\n"));
+      });
+    });
+  }
   function onReply(res, rounds){
     nudgeOn = false;
     if (flightEpoch !== chatEpoch) {
@@ -4631,6 +4743,17 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       return;
     }
     var reply = memTags(res.reply);
+    if (!turnIsChat && !overCap() && sitePhotoSearches(reply)) {
+      /* Dec 18 run 3: the app picks the photos (one request per build, no repeats, no wrong subjects) */
+      setStage("stPhotos");
+      var photoSerial = turnSerial;
+      resolveSitePhotos(reply, function (fixed) {
+        if (photoSerial !== turnSerial) return;
+        if (flightEpoch !== chatEpoch) { finishTurn(); return; }
+        onReply({ reply: fixed, viaJob: res.viaJob, partial: res.partial }, rounds);
+      });
+      return;
+    }
     var markers = parseMarkers(reply);
     if (markers.length && overCap()) { capStop(); return; }
     if (markers.length && rounds < 2 && !contState) {
@@ -4735,6 +4858,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (streamEl) streamEl.innerHTML = wasFix ? "" : renderRich(reply);
     else { if (isBuild) chatLog[rIdx].qcPending = true; target = renderEntry(chatLog[rIdx]); if (isBuild) delete chatLog[rIdx].qcPending; }
     scrollDown();
+    if (isBuild && window.AnimatorTemplates && siteJsonOf(reply) === null && templateTurn0() && !htmlAskedThisTurn && !overCap()) {
+      /* run 3 prompt 1: the brain wrote raw html for a normal business site, so no template fix applied */
+      htmlAskedThisTurn = true;
+      chatLog[rIdx].hide = true; saveChat();
+      if (target && target.parentNode) target.parentNode.removeChild(target);
+      chatLog.push({ role: "user", text: "TEMPLATE MODE is ON and this is a standard business website. Do not send html. Send the same site as ONE complete site-json block (fields only), with a search in each photo field.", kind: "qc", n: 1, id: newMsgId() });
+      saveChat();
+      renderEntry(chatLog[chatLog.length - 1]);
+      scrollDown();
+      setStage("stWorking");
+      attemptChat(2);
+      return;
+    }
     if (isBuild) { afterBuild(target, h, rIdx); return; }
     var tpBad = assembleSite(reply);
     if (tpBad && !tpBad.ok && (!qcState || qcState.rounds < QC_MAX_ROUNDS) && !overCap()) {
@@ -4786,7 +4922,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     inputEl.value = ""; autoGrow();
     scrollDown();
     turnIsChat = fastLane(text);
-    qcState = null; nudgeOn = false; nudgedThisTurn = false; turnLast = null;
+    qcState = null; nudgeOn = false; nudgedThisTurn = false; turnLast = null; htmlAskedThisTurn = false;
     busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     attemptChat(0);
