@@ -1686,6 +1686,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       photoReqPre: "Finding real photos…",
       photosFound: "Photos found, building…",
       photosNone: "No photos found, building anyway…",
+      photosDown: "I could not get real photos right now, so I stopped instead of making a site without them. Try again in about an hour.",
       brainNoKey: "%B% is picked but has no key yet. Paste its key below, or pick another brain.",
       brainLabel: "Brain: ",
       youLabel: "Seba",
@@ -1805,6 +1806,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       photoReqPre: "Buscando fotos reales…",
       photosFound: "Fotos encontradas, construyendo…",
       photosNone: "No se encontraron fotos, construyendo igual…",
+      photosDown: "No pude conseguir fotos reales ahora, así que paré en vez de hacer una página sin ellas. Inténtalo otra vez en una hora más o menos.",
       brainNoKey: "%B% está elegido pero aún no tiene clave. Pega su clave abajo, o elige otro cerebro.",
       brainLabel: "Cerebro: ",
       youLabel: "Seba",
@@ -4742,6 +4744,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (src === null) return false;
     try { var f = parseLoose(src); return !!f && typeof f === "object" && !f.prepared; } catch (e) { return false; }
   }
+  var lastPhotoStats = null;
+  /* batch/staging only: a plain line for Muse's runner, never saved, never in Seba's real app */
+  function testNote(t){ var box = document.getElementById("tc-msgs"); if (!box) return; var d = document.createElement("div"); d.className = "tmsg testnote"; d.style.cssText = "font:12px/1.4 monospace;opacity:.7;margin:6px 0"; d.textContent = t; box.appendChild(d); }
   function resolveSitePhotos(reply, cb){
     var src = siteJsonOf(reply), fill;
     try { fill = parseLoose(src); } catch (e) { cb(reply); return; }
@@ -4751,6 +4756,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var B = fill.business || {}, ti = tradeInfo(B.trade), words = ti ? ti.words : null, bad = ti ? ti.bad : [], slots = photoSlots(fill), used = {}, bname = B.name || "";
     JSON.stringify(fill).replace(/"url"\s*:\s*"([^"]+)"/g, function (m, u) { used[u] = 1; return m; });
     var LEADS = { "pressure washing": "pressure washing", "auto detailing": "car", "landscaping": "landscaping", "tree service": "tree", "pool": "pool", "cleaning": "house cleaning", "mechanic": "mechanic", "barber": "barber", "salon": "salon", "bakery": "bakery", "restaurant": "food", "remodeling": "home", "painting": "painting", "roofing": "roof", "tile": "tile", "fencing": "fence", "hvac": "air conditioner" };
+    var pst = { asked: 0, got: 0, dup: 0, credit: 0, off: 0, offAlts: [], doorFail: 0, src: {}, placed: 0 };
     var lead = ti ? (LEADS[ti.key] || ti.words[0]) : "", bank = (ti ? ti.bank : []).slice(), asked = {};
     function q(sl, pass){
       var t = String(sl.p.search).slice(0, 80);
@@ -4773,12 +4779,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           .then(function (r) { return r.ok ? r.json() : { results: [] }; }, function () { return { results: [] }; })
           .then(function (d) {
             var rs = (d && d.results) || [];
+            if (!(d && d.results)) pst.doorFail++;
             part.forEach(function (sl, j) {
               var r = rs[j] || {}, cands = [r].concat(Array.isArray(r.more) ? r.more : []), pick = null;
+              pst.asked++;
+              if (r.source) pst.src[r.source] = (pst.src[r.source] || 0) + 1;
               for (var c = 0; c < cands.length && !pick; c++) {
                 var x = cands[c] || {};
+                /* a Pexels photo with no description is trusted only on the tested trade searches (passes 2 and 3) */
+                var okAlt = photoFits(x.alt, words, bad) || (pass > 1 && !String(x.alt || "").trim() && /^https:\/\/images\.pexels\.com\//.test(x.url));
+                if (x.url) { pst.got++; if (used[x.url]) pst.dup++; else if (x.credit) pst.credit++; else if (!okAlt) { pst.off++; if (pst.offAlts.length < 4) pst.offAlts.push(String(x.alt || "(no description)").slice(0, 50)); } }
                 /* a photo that needs a credit line is skipped: the page has no place to credit it */
-                if (x.url && !used[x.url] && !x.credit && photoFits(x.alt, words, bad)) pick = x;
+                if (x.url && !used[x.url] && !x.credit && okAlt) pick = x;
               }
               if (pick) {
                 used[pick.url] = 1;
@@ -4794,6 +4806,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       ask(m1, 2, function (m2) {
        ask(m2, 3, function (m3) {
         m3.forEach(function (sl) { sl.h[sl.k] = null; });
+        pst.placed = slots.length - m3.length;
+        lastPhotoStats = pst;
+        if (window.ANIMATOR_BATCH) testNote("[test only] photos: " + pst.placed + " of " + slots.length + " slots filled; door answered " + pst.got + " photos over " + pst.asked + " searches" +
+          (pst.doorFail ? ", door call failed " + pst.doorFail + "x" : "") + "; rejected " + pst.dup + " repeat, " + pst.off + " off-subject, " + pst.credit + " credit-needed" +
+          (Object.keys(pst.src).length ? "; sources " + JSON.stringify(pst.src) : "") + (pst.offAlts.length ? "; off e.g. " + pst.offAlts.join(" | ") : ""));
         if (Array.isArray(fill.gallery)) fill.gallery = fill.gallery.filter(Boolean);
         /* a missing hero MOVES a photo from elsewhere (never copies it): the template shows each photo once */
         if (fill.hero && !(fill.hero.photo && fill.hero.photo.url)) {
@@ -4959,6 +4976,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     if (isBuild) { afterBuild(target, h, rIdx); return; }
     var tpBad = assembleSite(reply);
+    if (tpBad && !tpBad.ok && /hero\.photo is missing/.test(tpBad.error) && lastPhotoStats && lastPhotoStats.placed === 0) {
+      /* run 5 / smoke 1: no real photo came back at all. The brain cannot fix that, so no polishing rounds: say it plainly. */
+      if (target && target.parentNode) target.parentNode.removeChild(target);
+      chatLog[rIdx].hide = true; saveChat();
+      lastPhotoStats = null;
+      pushError(tt("photosDown"));
+      qcState = null;
+      finishTurn();
+      return;
+    }
     if (tpBad && !tpBad.ok && (!qcState || qcState.rounds < QC_MAX_ROUNDS) && !overCap()) {
       qcState = qcState || { rounds: 0 };
       qcState.rounds++;
