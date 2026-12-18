@@ -129,8 +129,10 @@
       '{ "template":"story", "sample":true|false, "lang_default":"en"|"es",',
       '  "business":{ "name":"", "trade":"remodeling|painting|roofing|tile|landscaping|tree service|fencing|hvac|pressure washing|cleaning|pool|auto detailing|mechanic|barber|salon|restaurant|bakery|other",',
       '    "city":"", "phone":"", "whatsapp_verified":false, "email":"", "hours":{"en":"","es":""}, "area":{"en":"","es":""} },',
-      '  "look":{ "theme":"charcoal|plaster", "fonts":"editorial|classic|warm|modern", "accent":"#rrggbb", "mark_letter":0 },',
-      '  "hero":{ "kicker":{"en":"","es":""}, "headline":{"en":"","es":""}, "sub":{"en":"","es":""}, "photo":{"url":"https://...","alt":{"en":"","es":""}} },',
+      '  "look":{ "theme":"charcoal|plaster", "fonts":"editorial|classic|warm|modern", "accent":"#rrggbb", "mark_letter":0, "bg":"auto|waves|sweep|sparkle|float|drift|none", "trail":"auto|line|sparkle|bubble|spark|none" },',
+      '  (bg and trail: leave "auto" and the app picks by trade: waves only for water trades, light sweep for detailing and barbers, sparkles for nails and beauty, floating shapes for bakeries and landscaping, color drift for the rest; the trail follows the mouse on computers. Pick another only when Seba asks.)',
+      '  "hero":{ "kicker":{"en":"","es":""}, "headline":{"en":"","es":""}, "sub":{"en":"","es":""}, "photo":{"search":"3 to 6 words","alt":{"en":"","es":""}} },',
+      '  A photo is {"search":"3 to 6 plain words naming what the picture shows, the trade\'s own subject (lawn mower striped grass, not happy worker)","alt":{...}}. The app finds a real photo for each search, never the same one twice. Use {"url":"https://..."} only for photos Seba gave you. Do not send [PHOTO: ...] lines in TEMPLATE MODE.',
       '  "story":{ "mode":"sketch|wipe", "title":{"en":"","es":""}, "before":{photo, wipe only: the SAME place dirty}, "after":{photo},',
       '    "beats":[{"en":"","es":""},{"en":"","es":""},{"en":"","es":""}] },',
       '  "services":[ {"name":{"en":"","es":""}, "text":{"en":"","es":""}, "photo":{...}, "price":"only if Seba gave it"} ]  (3 to 5),',
@@ -148,17 +150,29 @@
     if (!fill || typeof fill !== "object") throw new Error("fill is not an object");
     var warnings = [];
     var B = fill.business || {};
-    var name = str(B.name, 60);
-    if (!name) throw new Error("business.name is missing");
+    var sample0 = fill.sample !== false;
     var trade = tradeOf(B.trade);
+    var name = str(B.name, 60);
+    /* Dec 18 run 3: a sample with no name or phone gets an example one instead of a failed build */
+    if (!name && sample0) { var c0 = str(B.city, 30); name = (c0 ? c0 + " " : "") + trade.replace(/\b\w/g, function (m) { return m.toUpperCase(); }); warnings.push("example name used: " + name); }
+    if (!name) throw new Error("business.name is missing");
     var T = TRADES[trade];
     var look = fill.look || {};
+    /* Background motion (Seba, Dec 18: "more background animations, like the trail"; Muse's study). Picked by trade; the brain may pick another that fits. */
+    var BG_BY = { "pressure washing": "waves", "cleaning": "waves", "pool": "waves", "auto detailing": "sweep", "barber": "sweep", "salon": "sparkle", "bakery": "float", "landscaping": "float", "tree service": "float" };
+    var TRAIL_BY = { "salon": "sparkle", "bakery": "sparkle", "cleaning": "bubble", "pressure washing": "bubble", "pool": "bubble", "auto detailing": "spark" };
+    var WATER = { "pressure washing": 1, "cleaning": 1, "pool": 1, "auto detailing": 1 };
+    var fxBg = /^(waves|sweep|sparkle|float|drift|none)$/.test(look.bg) ? look.bg : (BG_BY[trade] || "drift");
+    if (fxBg === "waves" && !WATER[trade]) fxBg = BG_BY[trade] || "drift"; /* water motion only for water trades */
+    var fxTrail = /^(line|sparkle|bubble|spark|none)$/.test(look.trail) ? look.trail : (TRAIL_BY[trade] || "line");
     var theme = THEMES[look.theme] || THEMES.charcoal;
     var fonts = FONT_PAIRS[look.fonts] || FONT_PAIRS.editorial;
     var accent = hex(look.accent, T.accent);
     var sample = fill.sample !== false;
     var langDefault = fill.lang_default === "es" ? "es" : "en";
-    var phone = str(B.phone, 30), tel = telHref(phone);
+    var phone = str(B.phone, 30);
+    if (!telHref(phone) && sample) { phone = "(305) 555-0100"; warnings.push("example phone used (555 numbers are not real)"); }
+    var tel = telHref(phone);
     if (!tel) warnings.push("no usable phone number");
     var wa = B.whatsapp_verified === true && tel ? "https://wa.me/" + digits(phone).replace(/^(\d{10})$/, "1$1") : "";
     var city = str(B.city, 40);
@@ -172,14 +186,22 @@
     var sub = bi(H.sub, 220);
 
     var S = fill.story || {};
-    var mode = S.mode === "wipe" || S.mode === "sketch" ? S.mode : T.story;
+    /* Seba, Dec 18 (bakery): before/after only where a job turns dirty or old into clean or new. Food, beauty and barbers never get it. */
+    var WIPE_OK = { "pressure washing": 1, "cleaning": 1, "pool": 1, "auto detailing": 1, "landscaping": 1, "tree service": 1, "painting": 1, "remodeling": 1, "roofing": 1, "tile": 1, "fencing": 1 };
+    var mode = S.mode === "wipe" && WIPE_OK[trade] ? "wipe" : S.mode === "sketch" ? "sketch" : (T.story === "wipe" && WIPE_OK[trade] ? "wipe" : "sketch");
+    if (S.mode === "wipe" && mode !== "wipe") warnings.push("before/after does not fit a " + trade + ": drawing-to-photo story used instead");
     var after = photo(S.after) || heroPhoto;
     var before = photo(S.before);
     /* no real before photo: the same finished photo starts dulled (no "before" claim on the page), and the seam washes it clean */
     var dullBase = mode === "wipe" && !before;
+    /* Dec 18 run 3: never the same photo three times. The contact block takes a photo the page has not shown yet, or none. */
+    var shownUrls = {}; shownUrls[heroPhoto.url] = 1; shownUrls[after.url] = 1;
+    var contactPhoto = null;
     if (dullBase) warnings.push("no real before photo: the wipe starts from the finished photo dulled down");
     var storyTitle = bi(S.title, 90);
+    if (!WIPE_OK[trade] && /\b(before|after|antes|despu[eé]s)\b/i.test(storyTitle.en + " " + storyTitle.es)) storyTitle = { en: "", es: "" };
     var beats = (Array.isArray(S.beats) ? S.beats : []).slice(0, 3).map(function (b) { return bi(b, 140); }).filter(function (b) { return b.en; });
+    if (!WIPE_OK[trade]) beats = beats.filter(function (b) { return !/\b(before|antes)\b/i.test(b.en + " " + b.es); });
 
     var services = (Array.isArray(fill.services) ? fill.services : []).slice(0, 5).map(function (s) {
       return { name: bi(s && s.name, 50), text: bi(s && s.text, 220), photo: photo(s && s.photo), price: str(s && s.price, 24) };
@@ -189,6 +211,8 @@
 
     var process = (Array.isArray(fill.process) ? fill.process : []).slice(0, 3).map(function (p) { return { title: bi(p && p.title, 50), text: bi(p && p.text, 180) }; }).filter(function (p) { return p.title.en; });
     var gallery = (Array.isArray(fill.gallery) ? fill.gallery : []).map(photo).filter(Boolean).slice(0, 8);
+    services.forEach(function (s0) { if (s0.photo) shownUrls[s0.photo.url] = (shownUrls[s0.photo.url] || 0); });
+    gallery.concat(services.map(function (s0) { return s0.photo; })).some(function (p0) { if (p0 && !shownUrls[p0.url]) { contactPhoto = p0; return true; } return false; });
     if (gallery.length && gallery.length < 3) gallery = [];
     var prices = (Array.isArray(fill.prices) ? fill.prices : []).slice(0, 10).map(function (x) {
       return { name: bi(x && x.name, 60), note: bi(x && x.note, 140), price: str(x && x.price, 16), unit: bi(x && x.unit, 24), from: !!(x && x.from) };
@@ -275,6 +299,11 @@
       ".ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}",
       ".btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:999px;text-decoration:none;font:600 16px/1 var(--body);border:1px solid transparent;cursor:pointer}",
       ".btn-a{background:var(--acc);color:var(--ink)}.btn-g{border-color:color-mix(in srgb,var(--paper) 30%,transparent);color:var(--paper)}",
+      ".hero>.hero-copy,.hero>.hero-media{position:relative;z-index:1}.hero-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}.hero-bg canvas{position:absolute;left:0;bottom:0;width:100%;height:100%}",
+      ".hero-bg[data-bg=drift]::before{content:'';position:absolute;top:-20%;bottom:-20%;left:-60%;width:220%;background:radial-gradient(30% 45% at 30% 40%,color-mix(in srgb,var(--acc) 20%,transparent),transparent 70%),radial-gradient(28% 40% at 68% 62%,color-mix(in srgb,var(--acc) 12%,transparent),transparent 70%);animation:hbdrift 22s ease-in-out infinite alternate;will-change:transform}@keyframes hbdrift{to{transform:translateX(22%)}}",
+      ".hb-o{position:absolute;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,transparent);animation:hbfloat var(--t) ease-in-out var(--dl) infinite alternate;will-change:transform}@keyframes hbfloat{from{transform:translateY(24px)}to{transform:translateY(-44px)}}",
+      ".hb-sweep{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 36%,rgba(255,255,255,.26) 50%,transparent 64%);transform:translateX(-130%);animation:hbsweep 7s ease-in-out 2.6s infinite}@keyframes hbsweep{0%{transform:translateX(-130%)}32%,100%{transform:translateX(130%)}}",
+      ".trail-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}",
       ".hero-media{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:4/5;animation:clipin 1.3s cubic-bezier(.7,0,.2,1) both .2s}",
       ".hero-media img{width:100%;height:100%;object-fit:cover;transform:scale(1.08);animation:settle 2.2s cubic-bezier(.2,.8,.2,1) both .2s}",
       "@keyframes clipin{from{clip-path:inset(100% 0 0 0 round 22px)}to{clip-path:inset(0 0 0 0 round 22px)}}@keyframes settle{to{transform:scale(1)}}",
@@ -422,7 +451,7 @@
       (tel ? '<a class="navcall" href="' + tel + '" data-en="' + esc(W.call.en + " " + phone) + '" data-es="' + esc(W.call.es + " " + phone) + '">' + esc(W.call.en + " " + phone) + "</a>" : "") + "</div></header>");
     html.push('<main id="top">');
     /* hero */
-    html.push('<section class="hero"><div class="hero-copy">' + t2(kicker, "p", "kick") + words(headline) + (sub.en ? t2(sub, "p", "lede") : "") +
+    html.push('<section class="hero">' + (fxBg !== "none" ? '<div class="hero-bg" data-bg="' + fxBg + '" aria-hidden="true"></div>' : "") + '<div class="hero-copy">' + t2(kicker, "p", "kick") + words(headline) + (sub.en ? t2(sub, "p", "lede") : "") +
       '<div class="ctas">' + t2(W.estimate, "a", "btn btn-a", ' href="#contact"') +
       (tel ? '<a class="btn btn-g" href="' + tel + '" data-en="' + esc(W.call.en + " " + phone) + '" data-es="' + esc(W.call.es + " " + phone) + '">' + esc(W.call.en + " " + phone) + "</a>" : "") +
       "</div></div><div class=\"hero-media\" data-mode=\"" + mode + "\">" + img(heroPhoto, "hero-photo", true, ' fetchpriority="high"') + "</div></section>");
@@ -477,7 +506,7 @@
       (hours.en ? "<div>" + t2(W.hours, "p", "lb") + t2(hours, "p") + "</div>" : "") +
       (area.en ? "<div>" + t2(W.area, "p", "lb") + t2(area, "p") + "</div>" : "") +
       (!form && tel ? '<div><a class="btn btn-a" href="' + tel + '" data-en="' + esc(W.callNow.en) + '" data-es="' + esc(W.callNow.es) + '">' + esc(W.callNow.en) + "</a></div>" : "") +
-      "</div>" + (form || '<div class="c-photo rvc">' + img(after) + "</div>") + "</div></div></section>");
+      "</div>" + (form || (contactPhoto ? '<div class="c-photo rvc">' + img(contactPhoto) + "</div>" : "")) + "</div></div></section>");
     html.push("</main>");
     /* footer */
     html.push('<footer><div class="wrap"><div class="f-grid"><div><a class="wm" href="#top" translate="no" aria-label="' + esc(name) + '">' + wordmark(name, T.mark, look.mark_letter) + "</a>" +
@@ -487,9 +516,9 @@
     /* phone bar */
     if (tel) html.push('<nav class="pbar" data-en-aria="Quick actions" data-es-aria="Acciones rápidas" aria-label="Quick actions"><a class="pa" href="' + tel + '" data-en="' + esc(W.callNow.en) + '" data-es="' + esc(W.callNow.es) + '">' + esc(W.callNow.en) + "</a>" +
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(W.estimate, "a", "", ' href="#contact"')) + "</nav>");
-    html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker }) + ");\n<\/script>");
+    html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */
@@ -512,6 +541,72 @@
       try { localStorage.setItem("site-lang", l); } catch (e) {}
     }
     d.querySelectorAll(".lang button").forEach(function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-l")); }); });
+    /* background motion: one effect behind the hero + the trail on computers. Stops off screen and in a hidden tab; none with reduced motion. */
+    (function () {
+      if (R) return;
+      var acc = (getComputedStyle(d.documentElement).getPropertyValue("--acc") || "#c9a46a").trim(), phone = innerWidth < 700;
+      function rgba(a) { var h = acc.replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); var n = parseInt(h, 16); return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")"; }
+      var bgEl = d.querySelector(".hero-bg"), kind = cfg.bg;
+      if (bgEl && kind === "float") {
+        for (var i = 0; i < (phone ? 4 : 7); i++) { var o = d.createElement("span"); o.className = "hb-o"; var z = 40 + Math.random() * 120; o.style.cssText = "width:" + z + "px;height:" + z + "px;left:" + (Math.random() * 92) + "%;top:" + (10 + Math.random() * 75) + "%;--t:" + (7 + Math.random() * 7) + "s;--dl:-" + (Math.random() * 7) + "s"; bgEl.appendChild(o); }
+      }
+      if (kind === "sweep") { var hm = d.querySelector(".hero-media"); if (hm) { var sw = d.createElement("span"); sw.className = "hb-sweep"; hm.appendChild(sw); } }
+      if (bgEl && (kind === "waves" || kind === "sparkle")) {
+        var cv = d.createElement("canvas"), cx = cv.getContext("2d"), on = false, W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1), t0 = performance.now(), stars = [];
+        bgEl.appendChild(cv);
+        function size() { W = bgEl.clientWidth; H = bgEl.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); stars = []; for (var k = 0; k < (phone ? 26 : 48); k++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 1.6, p: Math.random() * 6.3, s: .6 + Math.random() * 1.4 }); }
+        size(); addEventListener("resize", size);
+        function frame(now) {
+          if (!on) return;
+          var t = (now - t0) / 1000; cx.clearRect(0, 0, W, H);
+          if (kind === "waves") {
+            var step = phone ? 18 : 10;
+            for (var w = 0; w < 3; w++) {
+              cx.beginPath();
+              for (var x = 0; x <= W + step; x += step) { var y = H * (.78 + w * .07) + Math.sin(x / (140 + w * 50) + t * (.6 + w * .25)) * (10 + w * 5); if (x === 0) cx.moveTo(x, y); else cx.lineTo(x, y); }
+              cx.lineTo(W, H); cx.lineTo(0, H); cx.closePath(); cx.fillStyle = rgba(.07 + w * .03); cx.fill();
+            }
+          } else {
+            stars.forEach(function (st) { var a = .25 + .75 * Math.max(0, Math.sin(st.p + t * st.s)); cx.globalAlpha = a; cx.fillStyle = rgba(.9); cx.beginPath(); cx.arc(st.x, st.y, st.r, 0, 6.3); cx.fill(); });
+            cx.globalAlpha = 1;
+          }
+          requestAnimationFrame(frame);
+        }
+        function go(v) { if (v && !on && !d.hidden) { on = true; requestAnimationFrame(frame); } else if (!v) on = false; }
+        var vis = false;
+        new IntersectionObserver(function (es) { vis = es[0].isIntersecting; go(vis); }).observe(bgEl);
+        d.addEventListener("visibilitychange", function () { go(vis && !d.hidden); });
+      }
+      /* the trail: computers only (no mouse on phones, and a finger trail would fight scrolling) */
+      if (cfg.trail && cfg.trail !== "none" && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        var tc = d.createElement("canvas"), tx = tc.getContext("2d"), pts = [], run = false, tdpr = Math.min(2, devicePixelRatio || 1), style = cfg.trail;
+        tc.className = "trail-cv"; d.body.appendChild(tc);
+        function tsize() { tc.width = innerWidth * tdpr; tc.height = innerHeight * tdpr; tx.setTransform(tdpr, 0, 0, tdpr, 0, 0); }
+        tsize(); addEventListener("resize", tsize);
+        addEventListener("pointermove", function (e) {
+          if (e.pointerType !== "mouse") return;
+          pts.push({ x: e.clientX, y: e.clientY, b: performance.now(), vx: (Math.random() - .5) * 1.4, vy: (Math.random() - .5) * 1.4 - (style === "bubble" ? .8 : 0) });
+          if (pts.length > 60) pts.shift();
+          if (!run) { run = true; requestAnimationFrame(tick); }
+        }, { passive: true });
+        function tick(now) {
+          tx.clearRect(0, 0, innerWidth, innerHeight);
+          pts = pts.filter(function (p) { return now - p.b < 550; });
+          if (style === "line") {
+            tx.lineCap = "round"; tx.lineJoin = "round";
+            for (var i = 1; i < pts.length; i++) { var a = 1 - (now - pts[i].b) / 550; tx.strokeStyle = rgba(.55 * a); tx.lineWidth = 2.5 * a + .5; tx.beginPath(); tx.moveTo(pts[i - 1].x, pts[i - 1].y); tx.lineTo(pts[i].x, pts[i].y); tx.stroke(); }
+          } else pts.forEach(function (p) {
+            var a = 1 - (now - p.b) / 550, k = (now - p.b) / 16; p.x += p.vx; p.y += p.vy;
+            tx.globalAlpha = a;
+            if (style === "bubble") { tx.strokeStyle = rgba(.8); tx.lineWidth = 1.2; tx.beginPath(); tx.arc(p.x, p.y, 3 + k * .25, 0, 6.3); tx.stroke(); }
+            else if (style === "spark") { tx.fillStyle = "rgba(255,255,255,.9)"; tx.fillRect(p.x, p.y, 2, 2); }
+            else { var r = 3.2 * a + 1; tx.fillStyle = rgba(.95); tx.beginPath(); tx.moveTo(p.x, p.y - r); tx.lineTo(p.x + r * .3, p.y - r * .3); tx.lineTo(p.x + r, p.y); tx.lineTo(p.x + r * .3, p.y + r * .3); tx.lineTo(p.x, p.y + r); tx.lineTo(p.x - r * .3, p.y + r * .3); tx.lineTo(p.x - r, p.y); tx.lineTo(p.x - r * .3, p.y - r * .3); tx.fill(); }
+            tx.globalAlpha = 1;
+          });
+          if (pts.length) requestAnimationFrame(tick); else { run = false; tx.clearRect(0, 0, innerWidth, innerHeight); }
+        }
+      }
+    })();
     var saved = null; try { saved = localStorage.getItem("site-lang"); } catch (e) {}
     if ((saved || cfg.lang) !== "en") setLang(saved || cfg.lang);
     /* line art: the photo redrawn as a pencil drawing (edge detection). null if the photo host blocks reading it. */
