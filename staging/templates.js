@@ -376,6 +376,7 @@
       "form.cf textarea{min-height:110px;resize:vertical}.cf-ok{color:var(--acc);margin:0}",
       "@media(min-width:900px){.c-grid{grid-template-columns:.9fr 1.1fr;gap:80px}}",
       /* phone: Seba's ~7,000px ceiling at 390px (batch test Dec 17 found 7,900px) */
+      "html{overflow-x:clip}@media(max-width:899px){.nav{gap:12px}.wm{font-size:" + Math.max(15, Math.min(27, Math.floor(232 / (Math.max(name.length, 1) * 0.56)))) + "px;min-width:0;flex:0 1 auto}.navr{flex:0 0 auto}}" +
       "@media(max-width:899px){.proc{padding:64px 0}.steps{gap:12px;margin-top:26px}.step{display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:18px 20px}.step::before{grid-row:span 2;font-size:34px;margin:0}.step h3{font-size:19px}.contact{padding:64px 0 84px}.prices{padding-top:64px;padding-bottom:64px}.pl li{padding:16px 0}.svc{padding-top:64px;padding-bottom:64px}.work{padding-top:60px;padding-bottom:60px}}",
       /* footer + legal */
       "footer{padding:56px 0 120px;background:var(--ink2);color:var(--stone);font-size:15px}",

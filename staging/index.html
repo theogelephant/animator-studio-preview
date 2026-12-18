@@ -299,6 +299,7 @@ input,textarea,select{font-size:16px !important}
 .buildcard{margin-top:10px;border:1px solid var(--line2);border-radius:12px;padding:12px;background:var(--ch3)}
 .buildcard .bc-title{font-weight:700;font-size:14.5px;margin:0 0 9px}
 .buildcard .bc-row{display:flex;gap:8px;flex-wrap:wrap}
+.buildcard .bc-left{margin:0 0 10px;font-size:14px}.buildcard .bc-left summary{cursor:pointer;min-height:44px;display:flex;align-items:center;opacity:.8}
 .buildcard .bc-issues{margin:0 0 10px;padding-left:18px;font-size:14px;line-height:1.45}
 .buildcard .bc-note{margin:0 0 9px;font-size:13px;opacity:.75}
 .tpreview{position:fixed;inset:0;z-index:300;background:#101114;display:flex;flex-direction:column}
@@ -1598,7 +1599,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       stPhotos: "Finding real photos…",
       stChecking: "Checking the site for problems…",
       qcFixNote: "Polishing a few details…",
-      qcNotReady: "Not ready yet. These problems are still there:",
+      qcNotReady: "Not ready yet. Tap Make changes and I will keep working on it.",
+      qcWhatsLeft: "What still needs work",
       qcLiveSkipped: "(The live test could not run on this device, so only the basic check ran.)",
       stLong: "Full sites can take a couple of minutes. He is still working.",
       stAnswering: "Answering…",
@@ -1711,7 +1713,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       stPhotos: "Buscando fotos reales…",
       stChecking: "Revisando el sitio por problemas…",
       qcFixNote: "Puliendo unos detalles…",
-      qcNotReady: "Todavía no está listo. Siguen estos problemas:",
+      qcNotReady: "Todavía no está listo. Toca Hacer cambios y sigo trabajando.",
+      qcWhatsLeft: "Lo que falta",
       qcLiveSkipped: "(La prueba en vivo no pudo correr en este equipo, así que solo corrió la revisión básica.)",
       stLong: "Los sitios completos pueden tardar un par de minutos. Sigue trabajando.",
       stAnswering: "Respondiendo…",
@@ -1958,7 +1961,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     t = ("" + (t || "")).replace(/^\s+/, "");
     var line = t.split(/\n/)[0] || "";
     if (/^(\s*[-*\d]|#)/.test(line) || /complete build|full build|here is|aqu[ií] est[aá]/i.test(line)) return "";
-    if (/publish it yet|some changes\?|publicarl[ao]|^\s*(done|listo|fixed|arreglado)\b/i.test(line)) return ""; /* the card asks it (Dec 18 batch) */
+    if (/publish it yet|some changes\?|publicarl[ao]|^\s*[¡!]?\s*(done|listo|lista|fixed|arreglado|ready)\b/i.test(line)) return ""; /* the card asks it (Dec 18 batch) */
     return line.slice(0, 220) + "\n";
   }
   function bubble(role, text){
@@ -2810,10 +2813,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       /* AUTOMATIC CHECKER (Dec 16, 2026): a build that still fails after
          the fix rounds shows its problems in plain words and gets no
          Publish button. Preview stays, so Seba can still look. */
+      /* Dec 18 run 2: the list stays folded, one tap away, never the headline */
+      var det = document.createElement("details");
+      det.className = "bc-left";
+      var sm = document.createElement("summary"); sm.textContent = tt("qcWhatsLeft"); det.appendChild(sm);
       var ul = document.createElement("ul");
       ul.className = "bc-issues";
       (qc.items || []).forEach(function (it) { var li = document.createElement("li"); li.textContent = (lang() === "es" ? it.es : it.en); ul.appendChild(li); });
-      card.appendChild(ul);
+      det.appendChild(ul);
+      card.appendChild(det);
     }
     if (qc && qc.live && qc.live !== "done") {
       var ln = document.createElement("p"); ln.className = "bc-note"; ln.textContent = tt("qcLiveSkipped"); card.appendChild(ln);
@@ -3351,7 +3359,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   function runtimeNotes(){
     var n = "";
-    if (sebaLang() === "es") n += "\n\nRuntime note: Seba wrote his last message in Spanish. Write every word of your reply to him in Spanish (the website itself stays bilingual, EN/ES).";
+    if (sebaLang() === "es") n += "\n\nRuntime note: Seba wrote his last message in Spanish. Write every word of your reply to him in Spanish. A new website opens in Spanish first (lang_default \"es\"), and stays bilingual EN/ES.";
+    else n += "\n\nRuntime note: Seba wrote his last message in English. Write your reply to him in English. A new website opens in English first (lang_default \"en\"), and stays bilingual EN/ES.";
     if (photoToolOn()) n += "\n\nRuntime note: the photo tool is ON in this app. Follow your Connectors protocol: when you need real photos, reply first with [PHOTO: ...] marker lines only, and the app will search Pexels and send you the real photo URLs mapped to your queries.";
     else n += "\n\nRuntime note: the photo tool is OFF (no Pexels key is saved in this app). Do not emit [PHOTO: ...] markers. Use only photo URLs Seba gives you in the chat, or the Pollinations fallback pattern from your Connectors instructions when Seba approves generated images.";
     if (window.AnimatorTemplates && templateTurn()) n += "\n\nRuntime note: TEMPLATE MODE is ON. For a standard business website (one business, its services, contact), do NOT write html, CSS or JavaScript. The app owns a finished design with all the motion built in (name intro, drawing-to-photo hero, moving services band, scroll story, timed showcase, flow field, filmstrip, prices, EN/ES, call bar, privacy and terms). Your build reply is: your building and estimate line, then ONE ```site-json block, then the Done line. To change a template site, send the complete corrected site-json block again. Write html only if Seba asks for something the template cannot be (a game, a tool, a one-off layout he describes).\n" + window.AnimatorTemplates.schemaText();
@@ -3647,6 +3656,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         else lines.push("- no photo found for " + markers[i]);
       }
       if (credits.length) lines.push("These photos are free to use with credit: add one small line in the footer, in both languages, listing each credit exactly as written (EN \"Photos:\" / ES \"Fotos:\").");
+      lines.push("Check each photo's description first. Do not use a photo that shows a different subject than the business, names another city or country, or is a drawing, a logo or has words in the picture. Leave that slot out instead. Never write a photo's place or description on the page.");
       lines.push("Now build the final website using these photo URLs.");
       cb({ text: lines.join("\n"), found: found });
     }).catch(function () {
@@ -3867,13 +3877,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     function abort(){ if (ctrl) { try { ctrl.abort(); } catch (e) {} } }
     var idleMs = mode === "build" ? GW_IDLE_BUILD_MS : GW_IDLE_MS;
     function bump(){ clearTimeout(idleT); idleT = setTimeout(function () { why = "slow"; abort(); }, idleMs); }
-    var totalT = setTimeout(function () { why = "slow"; abort(); }, GW_TOTAL_MS);
+    /* Dec 18 run 2: a build stream never outlives the turn cap (prompt 5 sat 12 minutes) */
+    var capLeft = (mode === "build" && !turnIsChat && statusStart) ? Math.max(5000, BUILD_CAP_MS + 20000 - (Date.now() - statusStart)) : GW_TOTAL_MS;
+    var totalT = setTimeout(function () { why = "slow"; abort(); }, Math.min(GW_TOTAL_MS, capLeft));
     bump();
     function finish(res){ if (settled) return; settled = true; clearTimeout(idleT); clearTimeout(totalT); done(res); }
     function broke(){
       if (settled) return;
       if (acc) { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
       if (why === "slow" && (mode !== "build" || retried)) { finish({ error: tt("gwSlow") }); return; }
+      if (overCap()) { finish({ error: tt("capStop") }); return; } /* no second try past the cap */
       if (!retried) {
         /* The connection dropped with nothing received (a phone that
            locked or switched apps mid-build kills the request). Try once
