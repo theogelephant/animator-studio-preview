@@ -1597,7 +1597,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       stHop: "Still working…",
       stPhotos: "Finding real photos…",
       stChecking: "Checking the site for problems…",
-      qcFixNote: "Found %N% problem(s) in the check. Fixing them…",
+      qcFixNote: "Polishing a few details…",
       qcNotReady: "Not ready yet. These problems are still there:",
       qcLiveSkipped: "(The live test could not run on this device, so only the basic check ran.)",
       stLong: "Full sites can take a couple of minutes. He is still working.",
@@ -1676,7 +1676,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       upNeedToken: "Photo uploads need your GitHub token first. Add it in Settings (the same token as publishing).",
       upFailed: "That photo did not upload. Check your connection and try again.",
       upRemove: "Remove photo",
-      photoReqPre: "Finding photos: ",
+      photoReqPre: "Finding real photos…",
       photosFound: "Photos found, building…",
       photosNone: "No photos found, building anyway…",
       brainNoKey: "%B% is picked but has no key yet. Paste its key below, or pick another brain.",
@@ -1710,7 +1710,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       stHop: "Sigo trabajando…",
       stPhotos: "Buscando fotos reales…",
       stChecking: "Revisando el sitio por problemas…",
-      qcFixNote: "La revisión encontró %N% problema(s). Arreglándolos…",
+      qcFixNote: "Puliendo unos detalles…",
       qcNotReady: "Todavía no está listo. Siguen estos problemas:",
       qcLiveSkipped: "(La prueba en vivo no pudo correr en este equipo, así que solo corrió la revisión básica.)",
       stLong: "Los sitios completos pueden tardar un par de minutos. Sigue trabajando.",
@@ -1789,7 +1789,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       upNeedToken: "Para subir fotos necesitas primero tu token de GitHub. Agrégalo en Ajustes (el mismo token de publicación).",
       upFailed: "Esa foto no se subió. Revisa tu conexión e inténtalo de nuevo.",
       upRemove: "Quitar foto",
-      photoReqPre: "Buscando fotos: ",
+      photoReqPre: "Buscando fotos reales…",
       photosFound: "Fotos encontradas, construyendo…",
       photosNone: "No se encontraron fotos, construyendo igual…",
       brainNoKey: "%B% está elegido pero aún no tiene clave. Pega su clave abajo, o elige otro cerebro.",
@@ -1958,6 +1958,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     t = ("" + (t || "")).replace(/^\s+/, "");
     var line = t.split(/\n/)[0] || "";
     if (/^(\s*[-*\d]|#)/.test(line) || /complete build|full build|here is|aqu[ií] est[aá]/i.test(line)) return "";
+    if (/publish it yet|some changes\?|publicarl[ao]|^\s*(done|listo|fixed|arreglado)\b/i.test(line)) return ""; /* the card asks it (Dec 18 batch) */
     return line.slice(0, 220) + "\n";
   }
   function bubble(role, text){
@@ -1986,11 +1987,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   function renderEntry(entry){
     if (entry.hide) return document.createElement("div"); /* a no-build reply that was asked again: never shown */
-    if (entry.kind === "photo-req") return noteBubble(tt("photoReqPre") + parseMarkers(entry.text).join(", "));
+    if (entry.kind === "photo-req") return noteBubble(tt("photoReqPre")); /* never the search words (Dec 18 batch) */
     if (entry.kind === "photo-res") return noteBubble(entry.fallback ? tt("photosGen") : (entry.found > 0 ? tt("photosFound") : tt("photosNone")));
     if (entry.kind === "cont") return noteBubble(tt("contStatus").replace(/%N%/g, entry.part || 2));
     if (entry.kind === "qc") return noteBubble(tt("qcFixNote").replace(/%N%/g, entry.n || 1));
-    var b = bubble(entry.role, entry.text);
+    var b = bubble(entry.role, entry.fix ? "" : entry.text);
     if (entry.role === "user" && entry.photos && entry.photos.length) {
       var tw = document.createElement("div");
       tw.className = "tupthumbs";
@@ -2735,8 +2736,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      the html is assembled from it whenever it is needed. */
   var tplCache = {};
   function siteJsonOf(text){
-    var m = /```site-json\s*\n([\s\S]*?)```/i.exec(text || "");
-    return m ? m[1] : null;
+    text = text || "";
+    var m = /```site-json\s*\n([\s\S]*?)(```|$)/i.exec(text);
+    if (m) return m[1];
+    /* small brains write ```json (Dec 18 batch): same block if it carries the site fields */
+    m = /```(json|javascript|js)?\s*\n(\s*\{[\s\S]*?)(```|$)/i.exec(text);
+    if (m && /"(business|name)"\s*:/.test(m[2]) && /"(services|hero|phone|lang|prices)"\s*:/.test(m[2])) return m[2];
+    return null;
   }
   function parseLoose(src){
     try { return JSON.parse(src); } catch (e) {}
@@ -3175,6 +3181,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (flightEpoch !== chatEpoch) return; /* cleared mid-flight: never paint into the wiped chat */
     activeStream.text = full;
     if (contState) return; /* a continuation part is raw file text: it never paints (the status line shows the part) */
+    if (fixTurn()) return; /* a fix round only ever lands as the card (Dec 18 batch) */
     if (!activeStream.el) activeStream.el = bubble("model", "");
     if (activeStream.queued) return;
     activeStream.queued = true;
@@ -3336,8 +3343,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     return false;
   }
+  function sebaLang(){
+    var t = " " + (sebaSaid().said || "").toLowerCase().replace(/[^a-z0-9ñáéíóúü]+/g, " ") + " ";
+    var es = (t.match(/ (necesito|quiero|hazme|hasme|asme|haz|hace|hacer|pagina|página|una|unos|para|pa|los|las|del|el|la|con|que|qué|por|mi|y|sitio|uñas|pestañas|salón|salon|negocio|como|cómo|está|esta|también|pero|ahora|ponle|quita|cambia|más|mas|en|de|un|es|me|lo|le|se|hola|gracias|sí|si|no) /g) || []).length;
+    var en = (t.match(/ (the|a|an|for|my|me|make|build|website|with|and|in|need|want|please|it|is|of|to|this|that|i|you|can|hi|hey|thanks|yes|do|change|add) /g) || []).length;
+    return es > en ? "es" : "en";
+  }
   function runtimeNotes(){
     var n = "";
+    if (sebaLang() === "es") n += "\n\nRuntime note: Seba wrote his last message in Spanish. Write every word of your reply to him in Spanish (the website itself stays bilingual, EN/ES).";
     if (photoToolOn()) n += "\n\nRuntime note: the photo tool is ON in this app. Follow your Connectors protocol: when you need real photos, reply first with [PHOTO: ...] marker lines only, and the app will search Pexels and send you the real photo URLs mapped to your queries.";
     else n += "\n\nRuntime note: the photo tool is OFF (no Pexels key is saved in this app). Do not emit [PHOTO: ...] markers. Use only photo URLs Seba gives you in the chat, or the Pollinations fallback pattern from your Connectors instructions when Seba approves generated images.";
     if (window.AnimatorTemplates && templateTurn()) n += "\n\nRuntime note: TEMPLATE MODE is ON. For a standard business website (one business, its services, contact), do NOT write html, CSS or JavaScript. The app owns a finished design with all the motion built in (name intro, drawing-to-photo hero, moving services band, scroll story, timed showcase, flow field, filmstrip, prices, EN/ES, call bar, privacy and terms). Your build reply is: your building and estimate line, then ONE ```site-json block, then the Done line. To change a template site, send the complete corrected site-json block again. Write html only if Seba asks for something the template cannot be (a game, a tool, a one-off layout he describes).\n" + window.AnimatorTemplates.schemaText();
@@ -4299,11 +4313,35 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      Past it, nothing new starts: the turn stops and says so plainly. */
   var BUILD_CAP_MS = 7 * 60000;
   try { var capT = parseInt(localStorage.getItem("animator_test_cap_ms") || "0", 10); if (capT > 0) BUILD_CAP_MS = capT; } catch (e) {} /* tests only */
+  /* Dec 18 batch: a build turn never ends quiet. If a fix round fails,
+     the last checked build still lands as its card. */
+  var turnLast = null;
+  function fixTurn(){
+    for (var i = chatLog.length - 1; i >= 0; i--) { var e = chatLog[i]; if (e.role === "user") return e.kind === "qc"; }
+    return false;
+  }
+  function showLast(dropIdx, dropEl){
+    if (!turnLast || turnIsChat) return false;
+    var L = turnLast; turnLast = null;
+    if (dropEl && dropEl.parentNode && dropEl !== L.el) dropEl.parentNode.removeChild(dropEl);
+    if (dropIdx >= 0 && chatLog[dropIdx] && dropIdx !== L.idx) chatLog[dropIdx].hide = true;
+    var entry = chatLog[L.idx];
+    if (entry) { entry.qc = L.qc; delete entry.qcFailed; }
+    saveChat();
+    contState = null; contIdx = -1; contBubble = null; qcState = null; nudgeOn = false;
+    if (!L.el || !L.el.parentNode) L.el = bubble("model", "");
+    else msgsEl.appendChild(L.el); /* the card lands last, under the status lines */
+    addBuildCard(L.el, L.html, L.qc);
+    scrollDown();
+    finishTurn();
+    return true;
+  }
   function overCap(){ return !turnIsChat && statusStart && Date.now() - statusStart > BUILD_CAP_MS; }
   function capStop(){
     dropStream();
     if (contState && contIdx >= 0 && chatLog[contIdx]) { chatLog[contIdx].incomplete = true; saveChat(); }
     contState = null; contIdx = -1; contBubble = null; qcState = null; nudgeOn = false;
+    if (showLast(-1, null)) return;
     pushError(tt("capStop"));
     finishTurn();
   }
@@ -4348,6 +4386,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       qcState = qcState || { rounds: 0 };
       qcState.rounds++;
       if (entry) { entry.qcFailed = true; saveChat(); }
+      turnLast = { el: bubbleEl, html: html, idx: idx, qc: { pass: false, live: rep.live, items: rep.blocking.map(function (b) { return { en: b.en, es: b.es }; }) } };
       var fixText = rep.fixPrompt();
       if (entry && siteJsonOf(entry.text) !== null) fixText += "\n\nThis site was made from your site-json block. Fix these items by changing the site-json fields only, and send the complete corrected site-json block (not html).";
       chatLog.push({ role: "user", text: fixText, kind: "qc", n: rep.blocking.length, id: newMsgId() });
@@ -4539,6 +4578,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       dropStream();
       if (contState && contIdx >= 0 && chatLog[contIdx]) { chatLog[contIdx].incomplete = true; saveChat(); }
       contState = null; contIdx = -1; contBubble = null;
+      if (showLast(-1, null)) return;
       pushError((res && res.error) || tt("errGeneric"));
       finishTurn();
       return;
@@ -4606,7 +4646,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (contState.rounds > CONT_MAX_ROUNDS || res.viaJob) { /* the door already continued a job build itself: no second loop here */
         chatLog[contIdx].incomplete = true;
         saveChat();
+        var dropB = contBubble, dropI = contIdx;
         contState = null; contIdx = -1; contBubble = null;
+        if (showLast(dropI, dropB)) return;
         systemLine("note", tt("contFail"));
         finishTurn();
         return;
@@ -4636,12 +4678,14 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       finishTurn();
       return;
     }
+    var wasFix = fixTurn();
     chatLog.push({ role: "model", text: reply, id: newMsgId() });
+    if (wasFix) chatLog[chatLog.length - 1].fix = true;
     saveChat();
     activeStream = null;
     var rIdx = chatLog.length - 1, h = extractHtml(reply), isBuild = !!(h && replyBuildValid(reply));
     var target = streamEl;
-    if (streamEl) streamEl.innerHTML = renderRich(reply);
+    if (streamEl) streamEl.innerHTML = wasFix ? "" : renderRich(reply);
     else { if (isBuild) chatLog[rIdx].qcPending = true; target = renderEntry(chatLog[rIdx]); if (isBuild) delete chatLog[rIdx].qcPending; }
     scrollDown();
     if (isBuild) { afterBuild(target, h, rIdx); return; }
@@ -4666,11 +4710,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       attemptChat(rounds + 1);
       return;
     }
+    if (showLast(rIdx, target)) return; /* a fix round that brought no usable build: the checked build's card */
     if (nudgedThisTurn && buildNoBlock(reply)) {
       /* asked twice, still only words: say so plainly, never leave a plan list as the answer */
       if (target && target.parentNode) target.parentNode.removeChild(target);
       chatLog.splice(rIdx, 1);
       pushError(tt("buildNone"));
+    } else if (!turnIsChat && reply.indexOf("```") >= 0) {
+      /* a block came back that is not a usable site (Dec 18 batch: the turn went quiet after
+         "Building... Estimate: 3 minutes"): never end on that line alone */
+      pushError(overCap() ? tt("capStop") : tt("buildNone"));
     }
     qcState = null;
     finishTurn();
@@ -4690,7 +4739,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     inputEl.value = ""; autoGrow();
     scrollDown();
     turnIsChat = fastLane(text);
-    qcState = null; nudgeOn = false; nudgedThisTurn = false;
+    qcState = null; nudgeOn = false; nudgedThisTurn = false; turnLast = null;
     busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     attemptChat(0);
