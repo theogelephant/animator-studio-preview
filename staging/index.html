@@ -4656,6 +4656,44 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     for (var i = 0; i < words.length; i++) if (alt.indexOf(words[i]) >= 0) return true;
     return false;
   }
+  function sebaAllText(){
+    var t = "";
+    for (var i = 0; i < chatLog.length; i++) if (chatLog[i].role === "user" && !chatLog[i].kind) t += "\n" + chatLog[i].text + (chatLog[i].photos ? "\n" + chatLog[i].photos.join("\n") : "");
+    return t;
+  }
+  function altWords(p){ var a = p && p.alt; return a && typeof a === "object" ? (a.en || "") : (typeof a === "string" ? a : ""); }
+  /* run 4: the brain gave one remembered photo link and the page reused it 6 times (one had another city's shop name on it).
+     Now the app owns every photo Seba did not give: links it did not get from Seba become searches, and empty slots get one. */
+  function prepPhotos(fill){
+    var seba = sebaAllText(), B = fill.business || {}, trade = String(B.trade || "").toLowerCase();
+    function own(holder, key, fallbackWords){
+      var p = holder[key];
+      if (p && typeof p === "string") p = { url: p };
+      if (p && p.url && seba.indexOf(String(p.url).split("?")[0]) >= 0) { holder[key] = p; return; } /* Seba's own photo stays */
+      var words = (p && p.search) || altWords(p) || fallbackWords;
+      holder[key] = { search: String(words || trade).slice(0, 80), alt: p && p.alt };
+    }
+    fill.hero = fill.hero || {};
+    own(fill.hero, "photo", trade + " professional at work");
+    fill.story = fill.story || {};
+    own(fill.story, "after", trade + " finished work");
+    if (fill.story.before) {
+      var bp = fill.story.before, bu = bp && (bp.url || bp);
+      if (!(bu && typeof bu === "string" && seba.indexOf(bu.split("?")[0]) >= 0)) delete fill.story.before; /* a stranger's dirty photo is not this place's before */
+    }
+    (Array.isArray(fill.services) ? fill.services : []).forEach(function (sv) { if (sv) own(sv, "photo", ((sv.name && sv.name.en) || "") + " " + trade); });
+    if (Array.isArray(fill.gallery)) for (var g = 0; g < fill.gallery.length; g++) own(fill.gallery, g, trade + " work");
+  }
+  /* No phone from Seba means a sample: never a made-up real-looking number on a page (a 555 example is used instead). */
+  function prepFacts(fill){
+    var seba = sebaAllText(), B = fill.business = fill.business || {};
+    var sebaPhone = /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/.test(seba);
+    if (!sebaPhone) {
+      fill.sample = true;
+      var d = String(B.phone || "").replace(/\D/g, "");
+      if (d && !/^1?\d{3}555\d{4}$/.test(d)) B.phone = "";
+    }
+  }
   function photoSlots(fill){
     var slots = [];
     /* alt text falls back to the block's own EN/ES words, never Pexels' English-only description (the ES check fails on it) */
@@ -4670,13 +4708,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function sitePhotoSearches(reply){
     if (chatMode() !== "gateway") return false;
     var src = siteJsonOf(reply);
-    if (src === null || !/"search"\s*:/.test(src)) return false;
-    try { return photoSlots(parseLoose(src)).length > 0; } catch (e) { return false; }
+    if (src === null) return false;
+    try { var f = parseLoose(src); return !!f && typeof f === "object" && !f.prepared; } catch (e) { return false; }
   }
   function resolveSitePhotos(reply, cb){
     var src = siteJsonOf(reply), fill;
     try { fill = parseLoose(src); } catch (e) { cb(reply); return; }
-    var B = fill.business || {}, words = tradeWords(B.trade), slots = photoSlots(fill), used = {};
+    prepFacts(fill);
+    prepPhotos(fill);
+    fill.prepared = true;
+    var B = fill.business || {}, words = tradeWords(B.trade), slots = photoSlots(fill), used = {}, bname = B.name || "";
     JSON.stringify(fill).replace(/"url"\s*:\s*"([^"]+)"/g, function (m, u) { used[u] = 1; return m; });
     var lead = words ? words[0] : "";
     function q(sl, pass){
@@ -4704,7 +4745,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
               } else miss.push(sl);
             });
             batch();
-          });
+          }).catch(function () { next(miss.concat(list.slice(i))); }); /* never stall a build on the photo step */
       })();
     }
     ask(slots, 1, function (m1) {
