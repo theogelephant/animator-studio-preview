@@ -1,0 +1,654 @@
+/* The Animator's automatic checker (job 1, Dec 16, 2026, Claude).
+ *
+ * One call: AnimatorChecker.run(html, opts) -> Promise<report>
+ *   report = { pass, blocking[], warnings[], live, mode,
+ *              sebaText(lang), fixPrompt() }
+ *
+ * Two layers:
+ *  1. Static: reads the HTML text (works anywhere, incl. Node).
+ *  2. Live: renders the site in two hidden sandboxed iframes (phone 390 and
+ *     desktop 1280), with a probe injected that measures the real page
+ *     (fonts that actually loaded, photos that actually show, text touching
+ *     the screen edge, sideways scroll, the sticky call bar, untranslated
+ *     Spanish after pressing the ES switch) and posts results back.
+ *     The iframe keeps sandbox="allow-scripts" only (no allow-same-origin),
+ *     so a generated site can never read the app's storage or keys.
+ *
+ * opts:
+ *   mode:  "demo" | "client" | "auto" (default auto: demo if the sample label is present)
+ *   facts: string, everything Seba typed in the chat. A claim or price that
+ *          appears there counts as supplied by the business, not invented.
+ *   lang:  "en" | "es" for sebaText()
+ *   live:  false to skip the live layer
+ *   timeoutMs: live layer timeout per viewport (default 20000)
+ *
+ * Free stack: plain JavaScript, no libraries, no network calls of its own.
+ */
+(function (root) {
+  "use strict";
+
+  var BLOCK = "block", WARN = "warn";
+
+  /* ---------------- helpers ---------------- */
+  function stripTags(s) { return String(s || "").replace(/<[^>]+>/g, " "); }
+  function decodeEntities(s) {
+    return String(s || "")
+      .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+      .replace(/&#(\d+);/g, function (_, n) { return String.fromCharCode(+n); });
+  }
+  function norm(s) { return decodeEntities(String(s || "")).replace(/\s+/g, " ").trim(); }
+  function uniq(a) { var o = [], seen = {}; for (var i = 0; i < a.length; i++) { var k = a[i]; if (!seen[k]) { seen[k] = 1; o.push(k); } } return o; }
+  function clip(s, n) { s = norm(s); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+  /* visible text (no scripts or styles), attribute text, and script string literals */
+  function textParts(html) {
+    var noScript = html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+      .replace(/<!--[\s\S]*?-->/g, " ");
+    var visible = norm(stripTags(noScript));
+    var attrs = [];
+    var re = /\b(alt|title|aria-label|placeholder|content|data-[a-z0-9-]+)\s*=\s*("([^"]*)"|'([^']*)')/gi, m;
+    while ((m = re.exec(html))) {
+      var v = m[3] != null ? m[3] : m[4];
+      if (/^data-/i.test(m[1]) && !/\s/.test(v)) continue; /* data-x="123" style values are not copy */
+      if (/^content$/i.test(m[1]) && /^(width=|text\/|IE=|#|\d)/i.test(v)) continue;
+      attrs.push(norm(v));
+    }
+    var scripts = [];
+    var sre = /<script\b[^>]*>([\s\S]*?)<\/script>/gi, sm;
+    while ((sm = sre.exec(html))) {
+      var lre = /"((?:[^"\\\n]|\\.){3,400})"|'((?:[^'\\\n]|\\.){3,400})'|`([^`]{3,400})`/g, lm;
+      while ((lm = lre.exec(sm[1]))) {
+        var lit = lm[1] || lm[2] || lm[3] || "";
+        if (/\s/.test(lit) && !/[{};=]|=>|\bfunction\b/.test(lit)) scripts.push(norm(lit));
+      }
+    }
+    return { visible: visible, attrs: attrs, scripts: scripts, all: [visible].concat(attrs, scripts).join("\n") };
+  }
+
+  function findAll(re, text, max) {
+    var out = [], m; re.lastIndex = 0;
+    while ((m = re.exec(text)) && out.length < (max || 50)) {
+      var a = Math.max(0, m.index - 30), b = Math.min(text.length, m.index + m[0].length + 30);
+      out.push({ hit: m[0], ctx: text.slice(a, b).replace(/\s+/g, " ").trim() });
+      if (!re.global) break;
+    }
+    return out;
+  }
+
+  /* ---------------- rule tables ---------------- */
+  var AI_WORDS = [
+    /\bAI\b/g, /\bA\.I\./g, /\bIA\b/g,
+    /artificial intelligence/gi, /inteligencia artificial/gi,
+    /\b(ChatGPT|GPT-?\d|OpenAI|Gemini|Claude|Midjourney|Groq|Pollinations|Stable Diffusion)\b/g,
+    /\b(AI|machine)[- ]generated\b/gi, /generad[oa]s? por (IA|computadora)/gi
+  ];
+
+  /* invented-claim patterns: each needs the business to have said it (opts.facts) */
+  var CLAIMS = [
+    { re: /licen[sc]ed\s*(and|&|\+)\s*insured|fully insured|bonded\s*(and|&)\s*insured/gi, what: "licensed and insured" },
+    { re: /licencia(do|dos)?\s*y\s*(seguro|asegurados?)|asegurados?\s*y\s*licenciados?/gi, what: "licensed and insured (Spanish)" },
+    { re: /\b(certified|certificad[oa]s?|accredited|acreditad[oa]s?)\b/gi, what: "certified" },
+    { re: /\b(award[- ]winning|awards?|premiad[oa]s?|premios?)\b/gi, what: "awards" },
+    { re: /#\s?1\b|\bnumber one\b|\bn[uú]mero uno\b|\bbest in (town|miami|florida|the city|broward|houston)\b|\bthe best\b/gi, what: "number one / the best" },
+    { re: /\b\d{1,3}\+?\s*(years?|a[nñ]os)\b(?!\s*old)/gi, what: "years in business" },
+    { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
+    { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
+    { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
+    { re: /\b(guarantee[ds]?|guaranteed|warrant(y|ies)|garant[ií]a|garantizad[oa]s?)\b/gi, what: "a guarantee or warranty" },
+    { re: /\b(5|five)[- ]star\b|\bcinco estrellas\b|★{3,}|\b\d(\.\d)?\s*(stars|estrellas)\b|\brated\s+\d/gi, what: "star ratings" },
+    { re: /\btestimonials?\b|\bwhat (our )?(customers|clients|neighbors) say\b|\blo que dicen\b|\btestimonios?\b/gi, what: "reviews or testimonials" },
+    { re: /\b(eco[- ]friendly|ecol[oó]gic[oa]s?|non[- ]toxic|no t[oó]xic[oa]s?|pet[- ]safe|safe for pets)\b/gi, what: "safety or eco claims" }
+  ];
+
+  var SAMPLE_LABEL = /sample design|example design|demo design|fictional (demo|company|business)|dise[nñ]o de (muestra|ejemplo)|empresa ficticia|negocio ficticio/i;
+  var PLACEHOLDERS_CS = /\bTODO\b|\bTBD\b|\bFIXME\b/g;
+  var PLACEHOLDERS = /lorem ipsum|\[(your|business|company|phone|name|address)[^\]]*\]|\{\{[^}]+\}\}|your business name|example\.com|placeholder\.com|via\.placeholder|picsum\.photos|dummyimage|placehold\.co/gi;
+  var THIRD_PARTY_IMG = /(fbcdn\.net|cdninstagram\.com|scontent[.-]|googleusercontent\.com|ggpht\.com|yelpcdn\.com|s3-media\d?\.fl\.yelpcdn|pinimg\.com|gettyimages|istockphoto|shutterstock|alamy|dreamstime|123rf|depositphotos|nextdoor|houzz|angi\.com|thumbtack)/i;
+  var GENERATED_IMG = /(image\.pollinations\.ai|pollinations\.ai\/p|oaidalleapiprodscus|replicate\.delivery|stablediffusionweb|lexica\.art)/i;
+
+  var GENERIC_FONTS = ["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded", "-apple-system", "blinkmacsystemfont", "emoji", "math", "inherit", "initial", "unset", "revert", "var"];
+  var SYSTEM_FONTS = ["arial", "helvetica", "helvetica neue", "georgia", "times", "times new roman", "verdana", "tahoma", "trebuchet ms", "segoe ui", "courier", "courier new", "apple color emoji", "segoe ui emoji", "noto color emoji", "sf pro", "sf pro display", "sf pro text"];
+
+  /* ---------------- static layer ---------------- */
+  function staticCheck(html, opts) {
+    var issues = [];
+    var tp = textParts(html);
+    var facts = String(opts.facts || "").toLowerCase();
+    function add(level, id, en, es, fix, examples) {
+      issues.push({ level: level, id: id, en: en, es: es, fix: fix, examples: uniq((examples || []).map(function (e) { return clip(e, 90); })).slice(0, 20) });
+    }
+
+    /* mode */
+    var isDemo = SAMPLE_LABEL.test(tp.visible) || SAMPLE_LABEL.test(tp.scripts.join(" "));
+    var mode = opts.mode && opts.mode !== "auto" ? opts.mode : (isDemo ? "demo" : "client");
+
+    /* 1. the word AI */
+    var aiHits = [];
+    AI_WORDS.forEach(function (re) { aiHits = aiHits.concat(findAll(new RegExp(re.source, re.flags.indexOf("g") < 0 ? re.flags + "g" : re.flags), tp.all)); });
+    if (aiHits.length) add(BLOCK, "ai-word",
+      "The site mentions AI or an AI tool.",
+      "El sitio menciona IA o una herramienta de IA.",
+      "Remove every mention of AI, artificial intelligence, IA, or any AI tool or model name from all text, alt text, titles and meta tags, in both languages.",
+      aiHits.map(function (h) { return h.ctx; }));
+
+    /* 2. invented claims */
+    var claimHits = [];
+    CLAIMS.forEach(function (c) {
+      findAll(c.re, tp.all).forEach(function (h) {
+        var hit = h.hit.toLowerCase().replace(/\s+/g, " ");
+        if (/\b(no|not|never|sin|nunca|ning[uú]n)\b[^.]{0,30}$/i.test(h.ctx.slice(0, h.ctx.toLowerCase().indexOf(hit) < 0 ? h.ctx.length : h.ctx.toLowerCase().indexOf(hit)))) return; /* "no results are guaranteed" is a disclaimer, not a claim */
+        if (facts && facts.indexOf(hit) >= 0) return; /* Seba said it in the chat: supplied, not invented */
+        claimHits.push(c.what + ': "' + h.ctx + '"');
+      });
+    });
+    if (claimHits.length) add(BLOCK, "claims",
+      "It makes claims nobody gave us (like licensed and insured, years in business, time promises, ratings or reviews).",
+      "Tiene afirmaciones que nadie nos dio (licencia y seguro, años, promesas de tiempo, estrellas o reseñas).",
+      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1, years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties, star ratings, reviews or testimonials, eco/safety claims. Replace them with plain descriptions of the services. Do this in English and Spanish.",
+      claimHits);
+
+    /* 3. prices */
+    var priceHits = findAll(/\$\s?\d[\d,]*(\.\d\d)?/g, tp.all).filter(function (h) {
+      var digits = h.hit.replace(/[^\d.]/g, "");
+      return !(facts && facts.indexOf(digits) >= 0);
+    });
+    if (priceHits.length && mode === "client") add(BLOCK, "prices",
+      "It shows prices the business never gave us.",
+      "Muestra precios que el negocio nunca nos dio.",
+      "Remove every price the business did not give in this chat. Use 'Free estimate' / 'Estimado gratis' wording instead.",
+      priceHits.map(function (h) { return h.ctx; }));
+
+    /* 4. Spanish price word order, from static strings */
+    var desde = findAll(/\$\s?\d[\d,.]*\s*desde\b/gi, tp.all);
+    if (desde.length) add(BLOCK, "es-price-order",
+      "The Spanish says the price backwards (\"$149 desde\" instead of \"Desde $149\").",
+      "El español dice el precio al revés (\"$149 desde\" en vez de \"Desde $149\").",
+      "In Spanish, write 'Desde $149', never '$149 desde'. Fix every price label.",
+      desde.map(function (h) { return h.ctx; }));
+
+    /* 5. legal: forms need a real privacy link; Terms/Privacy must be links */
+    var hasForm = /<form\b|<input\b(?![^>]*type=["']?(hidden|range)\b)|<textarea\b|<select\b/i.test(html);
+    var anchors = [], are = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi, am;
+    while ((am = are.exec(html))) {
+      var hm = /href\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(am[1]);
+      anchors.push({ href: hm ? (hm[2] || hm[3] || hm[4] || "") : "", text: norm(stripTags(am[2])), attrs: am[1] });
+    }
+    function realHref(h) {
+      if (!h || h === "#" || /^javascript:/i.test(h)) return false;
+      if (h.charAt(0) === "#") return new RegExp("\\bid\\s*=\\s*[\"']?" + h.slice(1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[\"'\\s>]", "i").test(html);
+      return true;
+    }
+    var privacyLinks = anchors.filter(function (a) { return /privacy|privacidad/i.test(a.text + " " + a.attrs) && realHref(a.href); });
+    var legalWordsPlain = /\b(privacy|privacidad|terms|t[eé]rminos)\b/i.test(norm(stripTags(
+      html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/<a\b[\s\S]*?<\/a>/gi, " ")
+    )));
+    if (hasForm && !privacyLinks.length) add(BLOCK, "privacy",
+      "It has a form but no working Privacy page link" + (legalWordsPlain ? " (Terms and Privacy are written as plain text, not links)." : "."),
+      "Tiene un formulario pero ningún enlace real a Privacidad" + (legalWordsPlain ? " (Términos y Privacidad están como texto, no como enlaces)." : "."),
+      "Add a real Privacy section inside the page (an element with id=\"privacy\") that says, in plain English and Spanish, what the form collects (name, phone, service) and that it goes only to the business. Link to it from the footer with <a href=\"#privacy\">Privacy</a> / Privacidad, and do the same for Terms if Terms is mentioned. No plain-text legal words without a link.",
+      []);
+    else if (legalWordsPlain && !privacyLinks.length) add(WARN, "legal-plain",
+      "Terms or Privacy are written as plain text, not links.",
+      "Términos o Privacidad están como texto, no como enlaces.",
+      "Make Terms and Privacy real links to real sections, or remove the words.",
+      []);
+
+    /* 6. fonts declared but never loaded */
+    var css = (html.match(/<style\b[^>]*>[\s\S]*?<\/style>/gi) || []).join("\n") + "\n" + (html.match(/style\s*=\s*"[^"]*"/gi) || []).join("\n");
+    var declared = [], fre = /font-family\s*:\s*([^;}"]+|"[^"]*"[^;}]*)/gi, fm;
+    while ((fm = fre.exec(css))) {
+      var first = fm[1].split(",")[0].trim().replace(/^["']|["']$/g, "").trim();
+      if (first && !/^var\(/i.test(first)) declared.push(first);
+    }
+    var fontFaces = [], ffre = /@font-face\s*{[^}]*font-family\s*:\s*["']?([^;"'}]+)/gi, ffm;
+    while ((ffm = ffre.exec(css))) fontFaces.push(ffm[1].trim().toLowerCase());
+    var gfonts = [];
+    (html.match(/fonts\.googleapis\.com\/css2?\?[^"'\s>]+/gi) || []).forEach(function (u) {
+      var fr = /family=([^&:]+)/gi, x;
+      while ((x = fr.exec(decodeEntities(u)))) gfonts.push(decodeURIComponent(x[1].replace(/\+/g, " ")).toLowerCase());
+    });
+    (html.match(/fonts\.bunny\.net\/css\?[^"'\s>]+/gi) || []).forEach(function (u) {
+      var x = /family=([^&]+)/i.exec(u); if (x) x[1].split("|").forEach(function (f) { gfonts.push(f.split(":")[0].replace(/[-+]/g, " ").toLowerCase()); });
+    });
+    var missingFonts = uniq(declared.map(function (f) { return f.toLowerCase(); })).filter(function (f) {
+      return GENERIC_FONTS.indexOf(f) < 0 && SYSTEM_FONTS.indexOf(f) < 0 && fontFaces.indexOf(f) < 0 && gfonts.indexOf(f) < 0;
+    });
+    if (missingFonts.length) add(BLOCK, "font-missing",
+      "A font the design depends on never loads, so the page falls back to a plain default font.",
+      "Una fuente del diseño nunca carga, así que la página cae en una fuente básica.",
+      "These font families are used but never loaded: " + missingFonts.join(", ") + ". Add one Google Fonts <link> in the <head> that loads each of them (with the weights used), plus preconnect to fonts.googleapis.com and fonts.gstatic.com.",
+      missingFonts);
+
+    /* 7. images: alt text, third-party, generated */
+    var imgs = html.match(/<img\b[^>]*>/gi) || [];
+    var noAlt = imgs.filter(function (t) { return !/\balt\s*=\s*("[^"]*\S[^"]*"|'[^']*\S[^']*')/i.test(t) && !/aria-hidden\s*=\s*["']?true|role\s*=\s*["']?presentation/i.test(t); });
+    if (noAlt.length) add(BLOCK, "alt",
+      "Some pictures have no description for blind visitors.",
+      "Algunas imágenes no tienen descripción para visitantes ciegos.",
+      "Give every meaningful <img> a short, specific alt text in the page language (decorative images get alt=\"\" and aria-hidden=\"true\").",
+      noAlt.map(function (t) { return t.slice(0, 80); }));
+    var srcs = [], sre2 = /(?:src|srcset|poster|href)\s*=\s*["']([^"']+)["']|url\(\s*["']?([^"')]+)["']?\s*\)/gi, s2;
+    while ((s2 = sre2.exec(html))) srcs.push(s2[1] || s2[2]);
+    var third = srcs.filter(function (u) { return THIRD_PARTY_IMG.test(u); });
+    if (third.length) add(BLOCK, "third-party-photo",
+      "It uses photos taken from other websites (social media, Google, Yelp or stock sites with watermarks).",
+      "Usa fotos sacadas de otros sitios (redes, Google, Yelp o bancos con marca de agua).",
+      "Remove photos hotlinked from social media, Google, Yelp or paid stock sites. Use only the business's own photos or free licensed stock (Pexels).",
+      third);
+    var gen = srcs.filter(function (u) { return GENERATED_IMG.test(u); });
+    if (gen.length) add(BLOCK, "generated-photo",
+      "It uses computer-generated pictures as if they were real photos.",
+      "Usa imágenes generadas por computadora como si fueran fotos reales.",
+      "Replace every generated image with a real photo (the business's own, or Pexels). Generated media only with Seba's approval, never as proof of work.",
+      gen);
+
+    /* 8. placeholders and fake phone numbers */
+    var ph = findAll(PLACEHOLDERS, tp.all).concat(findAll(PLACEHOLDERS_CS, tp.all));
+    if (ph.length) add(BLOCK, "placeholder",
+      "It still has placeholder text or placeholder pictures.",
+      "Todavía tiene texto o imágenes de relleno.",
+      "Replace every placeholder (lorem ipsum, TODO, [brackets], example.com, picsum, placehold) with real content.",
+      ph.map(function (h) { return h.ctx; }));
+    var fake555 = findAll(/\(?\b\d{3}\)?[\s.-]*555[\s.-]*\d{4}\b|\+1\d{3}555\d{4}/g, html);
+    if (fake555.length && mode === "client") add(BLOCK, "fake-phone",
+      "It uses a fake 555 phone number. A real business needs its real number; a sample needs the \"Sample design by Seba Sites\" label.",
+      "Usa un número falso 555. Un negocio real necesita su número real; una muestra necesita la etiqueta \"Diseño de muestra de Seba Sites\".",
+      "Use the business's real phone number from this chat everywhere (visible text and tel: links). If this is a sample, add a top strip 'Sample design by Seba Sites' / 'Diseño de muestra de Seba Sites'.",
+      fake555.map(function (h) { return h.ctx; }));
+    if (mode === "demo" && !SAMPLE_LABEL.test(tp.all)) add(BLOCK, "sample-label",
+      "It is a sample but does not say so.", "Es una muestra pero no lo dice.",
+      "Add a slim top strip: 'Sample design by Seba Sites' / 'Diseño de muestra de Seba Sites'.", []);
+
+    /* 9. phone layout and motion safety */
+    var mqs = css.match(/@media[^{]*\((max|min)-width[^)]*\)/gi) || [];
+    var externalCss = /<link\b[^>]*rel\s*=\s*["']?stylesheet[^>]*href\s*=\s*["'](?!https?:\/\/fonts\.)/i.test(html) || /<link\b[^>]*href\s*=\s*["'](?!https?:\/\/fonts\.)[^"']+\.css/i.test(html);
+    var externalJs = /<script\b[^>]*\bsrc\s*=/i.test(html);
+    if (!mqs.length && !externalCss) add(BLOCK, "no-phone-layout",
+      "There is no separate phone layout; phones get the desktop page squeezed.",
+      "No hay diseño para teléfono; el teléfono recibe la página de computadora apretada.",
+      "Design a separate phone layout (390px) and desktop layout (1280px) with @media queries: different grid, type sizes and spacing, plus a sticky bottom bar on phones with Call and Book.",
+      []);
+    var animates = /@keyframes|animation\s*:|transition\s*:|requestAnimationFrame|gsap\.|\.animate\(/i.test(html);
+    if (animates && !/prefers-reduced-motion/i.test(html) && !externalCss && !externalJs) add(BLOCK, "reduced-motion",
+      "The animations ignore visitors who turned motion off on their phone.",
+      "Las animaciones ignoran a quienes apagaron el movimiento en su teléfono.",
+      "Respect prefers-reduced-motion: in CSS (@media (prefers-reduced-motion: reduce)) and in JS (matchMedia) show the finished state with no motion.",
+      []);
+
+    /* 10. language switch present at all */
+    var hasToggle = /<(button|a)\b[^>]*>\s*(ES|ESP|Espa[nñ]ol)\s*<\/(button|a)>/i.test(html) || /data-(lang|set-lang|l)\s*=\s*["']es["']/i.test(html);
+    if (!hasToggle) add(BLOCK, "no-es-toggle",
+      "There is no English / Spanish switch.", "No hay botón de inglés / español.",
+      "Add an EN / ES switch in the header that swaps every piece of text, including buttons, form labels, dropdown options, the ticker, alt text and aria labels, and sets <html lang>.",
+      []);
+
+    /* 11. tel links match the number shown */
+    var tels = uniq((html.match(/href\s*=\s*["']tel:([^"']+)["']/gi) || []).map(function (t) { return t.replace(/\D/g, "").slice(-10); }));
+    var shown = uniq((tp.visible.match(/\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/g) || []).map(function (t) { return t.replace(/\D/g, "").slice(-10); }));
+    var mismatch = tels.filter(function (t) { return shown.length && shown.indexOf(t) < 0; });
+    if (mismatch.length) add(WARN, "tel-mismatch",
+      "A call button dials a different number than the one shown.", "Un botón de llamar marca un número distinto al que se muestra.",
+      "Make every tel: link dial exactly the phone number shown on the page.", mismatch);
+    if (!tels.length) add(BLOCK, "no-call",
+      "There is no tap-to-call button.", "No hay botón para llamar.",
+      "Add tap-to-call links (tel:) in the hero, the sticky phone bar and the footer.", []);
+
+    return { issues: issues, mode: mode };
+  }
+
+  /* ---------------- live layer: the probe that runs inside the site ---------------- */
+  /* NOTE: probe() is stringified and injected; it must not use anything from outside. */
+  function probe(cfg) {
+    var EN_WORDS = ("the and your our with for you we get free call book now more from today service services home drag wipe price prices clean cleaning dirty " +
+      "driveway driveways roof roofs house wash washing floor floors deck decks pool garage sealing sidewalk size standard large estate before after menu contact " +
+      "about see view learn quote estimate schedule request send submit name phone email message open closed hours monday saturday sunday every each " +
+      "kitchen bath bathroom remodel remodeling paint painting tile tree trees lawn fence repair repairs work our team years new best how what why where when who").split(" ");
+    var ES_WORDS = ("el la los las de del y tu su sus con para por que en un una mi nuestro nuestra nuestros gratis llamar llama reserva reservar precio precios " +
+      "limpio limpieza sucio casa techo techos entrada piso piscina garaje lavado servicio servicios desde hoy ahora antes despues después más mas cómo como qué " +
+      "es son está esta este estos hacemos nosotros cotiza cotizar estimado nombre teléfono telefono correo mensaje enviar ver").split(" ");
+    var SPANGLISH = ["wipe", "booking", "book", "click", "free", "quote", "deal", "drag", "now", "today", "call", "estimate", "schedule"];
+    var out = { vw: innerWidth, errors: [], font: [], untranslated: [], spanglish: [], desde: [], edge: [], overflow: 0,
+      photos: 0, heroPhoto: false, brokenImgs: [], stickyCall: false, sideBySide: 0, toggle: false, langAttr: "" };
+
+    function vis(el) {
+      if (!el || !el.getClientRects || !el.getClientRects().length) return false;
+      var cs = getComputedStyle(el);
+      return cs.visibility !== "hidden" && cs.display !== "none" && parseFloat(cs.opacity || "1") > 0.05;
+    }
+    function inTicker(el) {
+      for (var p = el; p && p !== document.body; p = p.parentElement) {
+        var cs = getComputedStyle(p);
+        if (/hidden|clip|auto|scroll/.test(cs.overflowX + " " + cs.overflow) && p.scrollWidth > p.clientWidth + 40) return true;
+        if (cs.position === "fixed") return true;
+      }
+      return false;
+    }
+    function brandish(el) {
+      for (var p = el; p && p !== document.body; p = p.parentElement) {
+        if (p.getAttribute && (p.getAttribute("translate") === "no" || /brand|logo|wordmark/i.test(p.className && p.className.baseVal != null ? p.className.baseVal : (p.className || "")))) return true;
+      }
+      return false;
+    }
+    function collectTexts() {
+      var list = [];
+      var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+      while ((n = tw.nextNode())) {
+        var t = n.nodeValue.replace(/\s+/g, " ").trim();
+        if (!t || t.length < 2) continue;
+        var el = n.parentElement;
+        if (!el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|SVG)$/i.test(el.tagName) || el.closest("svg")) continue;
+        if (!vis(el) || brandish(el)) continue;
+        list.push(t);
+      }
+      document.querySelectorAll("[placeholder],[aria-label],img[alt],[title],input[type=submit],input[type=button]").forEach(function (el) {
+        if (brandish(el)) return;
+        ["placeholder", "aria-label", "alt", "title"].forEach(function (a) { var v = el.getAttribute(a); if (v && v.trim().length > 1) list.push(v.trim()); });
+        if (/^(submit|button)$/i.test(el.type || "") && el.value) list.push(el.value.trim());
+      });
+      document.querySelectorAll("select option").forEach(function (o) { var t = (o.textContent || "").trim(); if (t) list.push(t); });
+      return list;
+    }
+    function words(s) { return (s.toLowerCase().match(/[a-záéíóúñü']+/g) || []); }
+    function isEnglish(s, brandWords) {
+      var w = words(s).filter(function (x) { return brandWords.indexOf(x) < 0; });
+      if (!w.length) return false;
+      var en = 0, es = 0;
+      w.forEach(function (x) {
+        var y = x.replace(/s$/, "");
+        if (EN_WORDS.indexOf(x) >= 0 || EN_WORDS.indexOf(y) >= 0) en++;
+        if (ES_WORDS.indexOf(x) >= 0) es++;
+      });
+      return en >= 1 && es === 0 && (w.length > 1 || w[0].length > 3);
+    }
+    function findToggle(code) {
+      var re = code === "es" ? /^(es|esp|español|espanol|spanish)$/i : /^(en|eng|english|inglés|ingles)$/i;
+      var cands = document.querySelectorAll("button,a,[role=button],[role=tab],label,[data-lang],[data-set-lang],[data-l]");
+      for (var i = 0; i < cands.length; i++) {
+        var el = cands[i], t = (el.textContent || "").trim();
+        var dl = el.getAttribute("data-lang") || el.getAttribute("data-set-lang") || el.getAttribute("data-l") || "";
+        if (re.test(t) || dl.toLowerCase() === code) return el;
+      }
+      return null;
+    }
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+    function measureLayout() {
+      var vw = innerWidth, vh = innerHeight;
+      out.overflow = Math.max(0, document.documentElement.scrollWidth - vw);
+      /* text touching the screen edge */
+      var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, seen = [];
+      while ((n = tw.nextNode())) {
+        if (!n.nodeValue.trim()) continue;
+        var el = n.parentElement;
+        if (!el || seen.indexOf(el) >= 0 || !vis(el) || inTicker(el)) continue;
+        seen.push(el);
+        var r = document.createRange(); r.selectNodeContents(n);
+        var b = r.getBoundingClientRect();
+        if (b.width < 2 || b.bottom + scrollY < 0) continue;
+        if (b.left < 0 || b.right > vw) continue; /* off screen: a carousel; sideways scroll has its own check */
+        if (b.left < 8 || b.right > vw - 8) out.edge.push(n.nodeValue.trim().slice(0, 60));
+        if (out.edge.length > 6) break;
+      }
+      /* photos */
+      var area = vw * vh;
+      document.querySelectorAll("img").forEach(function (im) {
+        var src = im.currentSrc || im.src || "";
+        if (im.complete && im.naturalWidth === 0 && src) { out.brokenImgs.push(src.slice(0, 90)); return; }
+        if (/\.svg(\?|$)|^data:image\/svg/i.test(src)) return;
+        if (im.naturalWidth >= 500 && vis(im)) {
+          out.photos++;
+          var r = im.getBoundingClientRect();
+          if (r.top + scrollY < vh && r.width * r.height >= area * 0.12) out.heroPhoto = true;
+        }
+      });
+      document.querySelectorAll("video").forEach(function (v) {
+        if (!vis(v)) return; out.photos++;
+        var r = v.getBoundingClientRect(); if (r.top + scrollY < vh && r.width * r.height >= area * 0.12) out.heroPhoto = true;
+      });
+      document.querySelectorAll("body *").forEach(function (el) {
+        var bg = getComputedStyle(el).backgroundImage;
+        if (!bg || bg === "none" || !/url\(/.test(bg)) return;
+        if (!/\.(jpe?g|png|webp|avif)|images\.pexels\.com|data:image\/(jpeg|png|webp)/i.test(bg)) return;
+        if (!vis(el)) return;
+        out.photos++;
+        var r = el.getBoundingClientRect();
+        if (r.top + scrollY < vh && r.width * r.height >= area * 0.12) out.heroPhoto = true;
+      });
+      /* side-by-side content blocks (a real desktop layout has them) */
+      document.querySelectorAll("body *").forEach(function (el) {
+        var kids = [].filter.call(el.children, function (k) { return vis(k) && k.getBoundingClientRect().width >= 160 && getComputedStyle(k).position !== "absolute" && getComputedStyle(k).position !== "fixed"; });
+        if (kids.length < 2) return;
+        var r0 = kids[0].getBoundingClientRect(), r1 = kids[1].getBoundingClientRect();
+        if (Math.abs(r0.top - r1.top) < 6 && Math.abs(r0.left - r1.left) > 100) out.sideBySide++;
+      });
+    }
+    function stickyCallCheck() {
+      var els = document.querySelectorAll("body *");
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i], cs = getComputedStyle(el);
+        if (cs.position !== "fixed" && cs.position !== "sticky") continue;
+        if (!vis(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.bottom <= 0 || r.top >= innerHeight) continue;
+        if (el.matches("a[href^='tel:'],a[href*='wa.me']") || el.querySelector("a[href^='tel:'],a[href*='wa.me']")) return true;
+      }
+      return false;
+    }
+    function fontCheck() {
+      var targets = [document.querySelector("h1"), document.querySelector("h2"), document.body];
+      var GENERIC = ["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "-apple-system", "blinkmacsystemfont"];
+      var SYSTEM = ["arial", "helvetica", "helvetica neue", "georgia", "times", "times new roman", "verdana", "tahoma", "trebuchet ms", "segoe ui"];
+      var faces = []; try { document.fonts.forEach(function (f) { faces.push({ fam: f.family.replace(/["']/g, "").trim().toLowerCase(), st: f.status }); }); } catch (e) {}
+      targets.forEach(function (el) {
+        if (!el) return;
+        var fam = getComputedStyle(el).fontFamily.split(",")[0].replace(/["']/g, "").trim().toLowerCase();
+        if (!fam || GENERIC.indexOf(fam) >= 0 || SYSTEM.indexOf(fam) >= 0) return;
+        var ok = faces.some(function (f) { return f.fam === fam && f.st === "loaded"; });
+        if (!ok) out.font.push(fam + " (" + el.tagName.toLowerCase() + ")");
+      });
+    }
+
+    async function run() {
+      try { await Promise.race([document.fonts.ready, sleep(6000)]); } catch (e) {}
+      await sleep(cfg.settleMs || 1500);
+      /* load the faces the headings need, then judge */
+      try {
+        var h1 = document.querySelector("h1");
+        if (h1) { var cs = getComputedStyle(h1); await Promise.race([document.fonts.load(cs.fontWeight + " 40px " + cs.fontFamily), sleep(4000)]); }
+      } catch (e) {}
+      fontCheck();
+      /* walk the page once so lazy photos load and scroll reveals fire */
+      var H = document.documentElement.scrollHeight, steps = 0;
+      for (var y = 0; y < H && steps < 30; y += Math.round(innerHeight * 0.8), steps++) { scrollTo(0, y); await sleep(140); }
+      scrollTo(0, 0);
+      await sleep(900);
+      measureLayout();
+      if (cfg.phone) {
+        scrollTo(0, Math.min(1400, document.documentElement.scrollHeight));
+        await sleep(700);
+        out.stickyCall = stickyCallCheck();
+        scrollTo(0, 0);
+        await sleep(200);
+      }
+      if (cfg.lang) {
+        var brandWords = (cfg.brand || "").toLowerCase().match(/[a-záéíóúñü']+/g) || [];
+        var esBtn = findToggle("es"), enBtn = findToggle("en");
+        out.toggle = !!esBtn;
+        if (esBtn) {
+          if (enBtn && enBtn !== esBtn) { enBtn.click(); await sleep(500); }
+          var enTexts = collectTexts();
+          esBtn.click(); await sleep(900);
+          out.langAttr = document.documentElement.lang || "";
+          var esTexts = collectTexts();
+          var enSet = {}; enTexts.forEach(function (t) { enSet[t] = 1; });
+          esTexts.forEach(function (t) {
+            if (enSet[t] && isEnglish(t, brandWords)) out.untranslated.push(t.slice(0, 70));
+            var w = words(t);
+            SPANGLISH.forEach(function (s) { if (w.indexOf(s) >= 0 && !enSet[t]) out.spanglish.push(t.slice(0, 70)); });
+            if (/\$\s?\d[\d.,]*\s*desde\b/i.test(t)) out.desde.push(t.slice(0, 50));
+          });
+          document.querySelectorAll("body *").forEach(function (el) {
+            if (!vis(el) || el.children.length > 3) return;
+            var it = (el.innerText || "").replace(/\s+/g, " ").trim();
+            if (it.length < 40 && /\$\s?\d[\d.,]*\s*desde\b/i.test(it)) out.desde.push(it);
+          });
+          var dedupe = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }).slice(0, 30); };
+          out.untranslated = dedupe(out.untranslated); out.spanglish = dedupe(out.spanglish); out.desde = dedupe(out.desde);
+          if (enBtn && enBtn !== esBtn) enBtn.click(); else esBtn.click();
+        }
+      }
+      out.errors = (window.__qcErr || []).filter(function (e) { return !/localStorage|sessionStorage|SecurityError|cookie|ResizeObserver loop/i.test(e); }).slice(0, 6);
+      parent.postMessage({ __animatorQc: cfg.token, data: out }, "*");
+    }
+    if (document.readyState === "complete") run(); else addEventListener("load", function () { run(); });
+  }
+
+  var ERR_CATCHER = "<script>window.__qcErr=[];addEventListener('error',function(e){var t=e.target;window.__qcErr.push(t&&t!==window&&(t.src||t.href)?'failed to load '+(t.src||t.href):String(e.message||'error'))},true);addEventListener('unhandledrejection',function(e){window.__qcErr.push('promise: '+String(e.reason&&e.reason.message||e.reason))});<\/script>";
+
+  function withProbe(html, cfg) {
+    var probeJs = "<script>(" + probe.toString() + ")(" + JSON.stringify(cfg) + ");<\/script>";
+    var h = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + ERR_CATCHER; }) : ERR_CATCHER + html;
+    return /<\/body\s*>/i.test(h) ? h.replace(/<\/body\s*>(?![\s\S]*<\/body)/i, probeJs + "</body>") : h + probeJs;
+  }
+
+  function liveOne(html, w, h, cfg, timeoutMs) {
+    return new Promise(function (resolve) {
+      var doc = root.document;
+      if (!doc) { resolve(null); return; }
+      var token = "qc" + Math.random().toString(36).slice(2);
+      cfg.token = token;
+      var fr = doc.createElement("iframe");
+      fr.setAttribute("sandbox", "allow-scripts");
+      fr.setAttribute("aria-hidden", "true");
+      fr.tabIndex = -1;
+      fr.style.cssText = "position:fixed;left:0;top:0;width:" + w + "px;height:" + h + "px;opacity:0.01;pointer-events:none;z-index:-1;border:0";
+      var done = false;
+      function finish(data) {
+        if (done) return; done = true;
+        root.removeEventListener("message", onMsg);
+        clearTimeout(timer);
+        try { fr.parentNode && fr.parentNode.removeChild(fr); } catch (e) {}
+        resolve(data);
+      }
+      function onMsg(ev) {
+        if (ev.source !== fr.contentWindow) return;
+        if (!ev.data || ev.data.__animatorQc !== token) return;
+        finish(ev.data.data);
+      }
+      root.addEventListener("message", onMsg);
+      var timer = setTimeout(function () { finish(null); }, timeoutMs);
+      fr.srcdoc = withProbe(html, cfg);
+      doc.body.appendChild(fr);
+    });
+  }
+
+  function liveIssues(phone, desk) {
+    var issues = [];
+    function add(level, id, en, es, fix, ex) { issues.push({ level: level, id: id, en: en, es: es, fix: fix, examples: (ex || []).slice(0, 30) }); }
+    var any = phone || desk;
+    if (!any) return issues;
+    var fonts = [].concat(phone ? phone.font : [], desk ? desk.font : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (fonts.length) add(BLOCK, "font-live",
+      "The headline font does not actually load on the page.", "La fuente de los títulos no carga de verdad.",
+      "These fonts did not load in the browser: " + fonts.join(", ") + ". Load them with a Google Fonts <link> in <head> (correct family names and weights) or switch to a font that is loaded.", fonts);
+    var photos = Math.max(phone ? phone.photos : 0, desk ? desk.photos : 0);
+    if (photos < 3) add(BLOCK, "no-photos",
+      photos === 0 ? "There are no real photos on the site at all." : "There are only " + photos + " real photo(s) on the site.",
+      photos === 0 ? "No hay ninguna foto real en el sitio." : "Solo hay " + photos + " foto(s) real(es) en el sitio.",
+      "Use real photos: at least one large photo in the hero and at least 3 across the page (the business's own first, then Pexels). Drawn shapes, gradients or CSS patterns do not count as photos.", []);
+    if (desk && !desk.heroPhoto && photos > 0) add(WARN, "hero-photo",
+      "The first screen has no real photo.", "La primera pantalla no tiene foto real.",
+      "Put a large real photo (or real video) in the hero, covering a big part of the first screen.", []);
+    var broken = [].concat(phone ? phone.brokenImgs : [], desk ? desk.brokenImgs : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (broken.length) add(BLOCK, "broken-img",
+      "Some pictures are broken and do not show.", "Algunas imágenes están rotas y no se ven.",
+      "These image URLs fail to load. Replace them with working real photo URLs.", broken);
+    if (phone && phone.overflow > 2) add(BLOCK, "overflow",
+      "On a phone the page slides sideways.", "En el teléfono la página se mueve hacia los lados.",
+      "Something is wider than a 390px phone screen (" + phone.overflow + "px too wide). Fix widths so nothing scrolls sideways; keep tickers inside overflow:hidden.", []);
+    var edge = [].concat(phone ? phone.edge : [], desk ? desk.edge : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (edge.length) add(BLOCK, "edge",
+      "Some text touches the edge of the screen.", "Hay texto pegado al borde de la pantalla.",
+      "Give the header, logo and every section side padding of at least 20px on phones and 32px+ on desktop, so no text touches the screen edge.", edge);
+    if (phone && !phone.stickyCall) add(BLOCK, "sticky-call",
+      "On a phone there is no call button that stays on screen.", "En el teléfono no hay botón de llamar que se quede en pantalla.",
+      "Add a sticky bottom bar on phones (max-width 820px) with Call (tel:) and Book or WhatsApp, always visible while scrolling.", []);
+    if (desk && desk.sideBySide < 2) add(BLOCK, "stretched",
+      "The desktop version is just the phone layout stretched wide.", "La versión de computadora es el diseño del teléfono estirado.",
+      "Make a real desktop layout at 1280px: hero split into columns, side-by-side cards and media, wider grid. Different from the phone layout.", []);
+    var l = desk || phone;
+    if (l && l.toggle) {
+      if (l.untranslated.length) add(BLOCK, "es-untranslated",
+        "Parts of the Spanish version are still in English.", "Partes de la versión en español siguen en inglés.",
+        "After switching to ES these texts are still English. Translate every one into natural Latin American Spanish (as a Miami native would say it), including tickers, buttons, dropdown options, alt and aria labels:", l.untranslated);
+      if (l.spanglish.length) add(BLOCK, "es-spanglish",
+        "The Spanish mixes in English words.", "El español mezcla palabras en inglés.",
+        "Rewrite these Spanish lines with no English words, in natural wording a native speaker would use:", l.spanglish);
+      if (l.desde.length) add(BLOCK, "es-price-order-live",
+        "The Spanish says the price backwards.", "El español dice el precio al revés.",
+        "Write 'Desde $149', never '$149 desde':", l.desde);
+      if (l.langAttr && !/^es/i.test(l.langAttr)) add(WARN, "es-lang-attr",
+        "The Spanish switch does not tell the browser the page is now Spanish.", "El botón de español no le dice al navegador que la página ahora está en español.",
+        "When switching to ES, set document.documentElement.lang = 'es' (and back to 'en').", []);
+    }
+    var errs = [].concat(phone ? phone.errors : [], desk ? desk.errors : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (errs.length) add(BLOCK, "js-errors",
+      "The page has errors while it runs.", "La página tiene errores mientras corre.",
+      "Fix these errors in the page so it runs clean:", errs);
+    return issues;
+  }
+
+  /* ---------------- report ---------------- */
+  function makeReport(issues, mode, live) {
+    var ids = {}, merged = [];
+    /* the live font/price checks repeat static ones: keep one of each */
+    var dupOf = { "font-live": "font-missing", "es-price-order-live": "es-price-order" };
+    issues.forEach(function (i) { if (dupOf[i.id] && ids[dupOf[i.id]]) return; ids[i.id] = 1; merged.push(i); });
+    var blocking = merged.filter(function (i) { return i.level === BLOCK; });
+    var warnings = merged.filter(function (i) { return i.level === WARN; });
+    return {
+      pass: blocking.length === 0,
+      mode: mode,
+      live: live,
+      blocking: blocking,
+      warnings: warnings,
+      sebaText: function (lang) {
+        var es = lang === "es";
+        if (!blocking.length) return es ? "Pasó la revisión automática." : "Passed the automatic check.";
+        var head = es ? ("No está listo. " + blocking.length + (blocking.length === 1 ? " problema:" : " problemas:")) : ("Not ready. " + blocking.length + (blocking.length === 1 ? " problem:" : " problems:"));
+        return head + "\n" + blocking.map(function (b, i) { return (i + 1) + ". " + (es ? b.es : b.en); }).join("\n");
+      },
+      fixPrompt: function () {
+        var lines = ["QUALITY CHECK FAILED. The automatic checker found the problems below in the site you just sent. Fix every one of them, change nothing else, and send the complete corrected HTML file in one ```html block. Do not explain the code; one short plain sentence before the file is enough."];
+        blocking.concat(warnings).forEach(function (b, i) {
+          lines.push((i + 1) + ". " + b.fix + (b.examples && b.examples.length ? "\n   Found: " + b.examples.map(function (e) { return '"' + e + '"'; }).join("; ") : ""));
+        });
+        return lines.join("\n");
+      }
+    };
+  }
+
+  async function run(html, opts) {
+    opts = opts || {};
+    var st = staticCheck(String(html || ""), opts);
+    var issues = st.issues.slice(), live = "skipped";
+    var canLive = opts.live !== false && root.document && root.document.body && typeof root.addEventListener === "function";
+    if (canLive) {
+      var t = opts.timeoutMs || 20000;
+      var brand = (/<title>([^<]*)<\/title>/i.exec(html) || [])[1] || "";
+      brand = brand.split(/[—|·–-]/)[0];
+      var res = await Promise.all([
+        liveOne(html, 390, 844, { phone: true, lang: false, brand: brand }, t),
+        liveOne(html, 1280, 800, { phone: false, lang: true, brand: brand }, t)
+      ]);
+      if (res[0] || res[1]) { issues = issues.concat(liveIssues(res[0], res[1])); live = (res[0] && res[1]) ? "done" : "partial"; }
+      else live = "timeout";
+    }
+    return makeReport(issues, st.mode, live);
+  }
+
+  var api = { run: run, staticCheck: staticCheck, withProbe: withProbe, version: "1.0.0" };
+  root.AnimatorChecker = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
