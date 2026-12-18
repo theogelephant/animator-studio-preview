@@ -190,7 +190,16 @@
     var WIPE_OK = { "pressure washing": 1, "cleaning": 1, "pool": 1, "auto detailing": 1, "landscaping": 1, "tree service": 1, "painting": 1, "remodeling": 1, "roofing": 1, "tile": 1, "fencing": 1 };
     var mode = S.mode === "wipe" && WIPE_OK[trade] ? "wipe" : S.mode === "sketch" ? "sketch" : (T.story === "wipe" && WIPE_OK[trade] ? "wipe" : "sketch");
     if (S.mode === "wipe" && mode !== "wipe") warnings.push("before/after does not fit a " + trade + ": drawing-to-photo story used instead");
-    var after = photo(S.after) || heroPhoto;
+    /* Dec 18 run 5: a missing photo is never filled with one the page already shows (that was the x5 repeats).
+       A missing story photo borrows a spare gallery photo, else the story section is left out. */
+    var galleryIn = (Array.isArray(fill.gallery) ? fill.gallery : []).map(photo).filter(Boolean);
+    var taken = {}; taken[heroPhoto.url] = 1;
+    function spare() { for (var gi = 0; gi < galleryIn.length; gi++) if (!taken[galleryIn[gi].url]) { var gp = galleryIn.splice(gi, 1)[0]; taken[gp.url] = 1; return gp; } return null; }
+    var after = photo(S.after);
+    if (after && taken[after.url]) after = null;
+    if (after) taken[after.url] = 1; else after = spare();
+    var noStory = !after;
+    if (noStory) { after = heroPhoto; warnings.push("no second photo for the story: story section left out"); }
     var before = photo(S.before);
     /* no real before photo: the same finished photo starts dulled (no "before" claim on the page), and the seam washes it clean */
     var dullBase = mode === "wipe" && !before;
@@ -207,13 +216,14 @@
       return { name: bi(s && s.name, 50), text: bi(s && s.text, 220), photo: photo(s && s.photo), price: str(s && s.price, 24) };
     }).filter(function (s) { return s.name.en; });
     if (services.length < 2) throw new Error("need at least 2 services");
-    services.forEach(function (s) { if (!s.photo) { s.photo = after; warnings.push("service \"" + s.name.en + "\" has no photo"); } });
+    services.forEach(function (s) { if (s.photo && taken[s.photo.url]) s.photo = null; if (s.photo) taken[s.photo.url] = 1; });
+    services.forEach(function (s) { if (!s.photo) { s.photo = spare(); if (!s.photo) warnings.push("service \"" + s.name.en + "\" has no photo: a name panel shows instead"); } });
 
     var process = (Array.isArray(fill.process) ? fill.process : []).slice(0, 3).map(function (p) { return { title: bi(p && p.title, 50), text: bi(p && p.text, 180) }; }).filter(function (p) { return p.title.en; });
-    var gallery = (Array.isArray(fill.gallery) ? fill.gallery : []).map(photo).filter(Boolean).slice(0, 8);
-    services.forEach(function (s0) { if (s0.photo) shownUrls[s0.photo.url] = (shownUrls[s0.photo.url] || 0); });
-    gallery.concat(services.map(function (s0) { return s0.photo; })).some(function (p0) { if (p0 && !shownUrls[p0.url]) { contactPhoto = p0; return true; } return false; });
-    if (gallery.length && gallery.length < 3) gallery = [];
+    var gallery = galleryIn.filter(function (g0) { if (taken[g0.url]) return false; taken[g0.url] = 1; return true; }).slice(0, 8);
+    if (gallery.length && gallery.length < 3) { galleryIn = gallery.concat(galleryIn); gallery.forEach(function (g1) { delete taken[g1.url]; }); gallery = []; }
+    /* run 5: the contact block only gets a photo nothing else on the page shows */
+    contactPhoto = spare() || (gallery.length > 3 ? gallery.pop() : null);
     var prices = (Array.isArray(fill.prices) ? fill.prices : []).slice(0, 10).map(function (x) {
       return { name: bi(x && x.name, 60), note: bi(x && x.note, 140), price: str(x && x.price, 16), unit: bi(x && x.unit, 24), from: !!(x && x.from) };
     }).filter(function (x) { return x.name.en && /\d/.test(x.price); });
@@ -360,6 +370,7 @@
       ".svc-media{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:4/3;background:var(--ink2)}",
       ".svc-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .9s,transform 3.6s linear}",
       ".svc-media img.on{opacity:1;transform:scale(1)}",
+      ".svc-ph{position:absolute;inset:0;display:flex;align-items:flex-end;padding:28px;font:400 clamp(34px,6vw,64px)/1 var(--disp);color:var(--light);background:radial-gradient(circle at 80% 20%,color-mix(in srgb,var(--acc) 55%,transparent),transparent 60%),var(--ink2);opacity:0;transition:opacity .9s}.svc-ph.on{opacity:1}",
       ".svc-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}",
       ".svc-item button{width:100%;text-align:left;background:none;border:0;border-top:1px solid color-mix(in srgb,var(--paper) 12%,transparent);padding:18px 0 16px;cursor:pointer;display:grid;gap:6px}",
       ".svc-item .nm{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "700" : "400") + " clamp(24px,2.6vw,34px)/1.1 var(--disp);letter-spacing:-.02em;color:var(--stone);transition:color .3s}",
@@ -459,6 +470,7 @@
     var mq = services.map(function (s, i) { return t2(s.name, "span", i % 2 ? "ol" : "") + "<b aria-hidden=\"true\">/</b>"; }).join("");
     html.push('<div class="marq" role="presentation"><div class="marq-in">' + mq + mq.replace(/<span /g, '<span aria-hidden="true" ') + "</div></div>");
     /* story */
+    if (!noStory) {
     var storyCls = "story" + (mode === "wipe" ? " story-wipe" : " story-sketchmode");
     html.push('<section class="' + storyCls + '" id="story" data-mode="' + mode + '"><div class="story-stage"><div class="story-head">' +
       (storyTitle.en ? t2(storyTitle, "h2", "h2") : "") + '<span class="story-count" aria-hidden="true" data-c="01 / 0' + Math.max(1, beats.length) + '"></span></div>' +
@@ -466,10 +478,11 @@
       (mode === "wipe" ? (dullBase ? '<img class="story-base story-dull" src="' + esc(after.url) + '" alt="" aria-hidden="true" loading="eager" decoding="async">' : img(before, "story-base", false)) : '<img class="story-sketch story-base" src="' + esc(after.url) + '" alt="" aria-hidden="true" loading="eager" decoding="async" crossorigin="anonymous">') +
       img(after, "story-real", false) + '<span class="story-seam" aria-hidden="true"></span><span class="story-bar" aria-hidden="true"><i></i></span>' +
       '<div class="beats">' + beats.map(function (b, i) { return t2(b, "p", "beat" + (i === 0 ? " on" : "")); }).join("") + "</div></div></div></section>");
+    }
     /* services */
     var svcTitle = bi(fill.services_title, 70, "What we do.", "Lo que hacemos.");
     html.push('<section class="svc" id="services"><div class="wrap">' + t2(W.services, "p", "kick") + t2(svcTitle, "h2", "h2 rv") +
-      '<div class="svc-grid"><div class="svc-media rvc">' + services.map(function (s, i) { return img(s.photo, i === 0 ? "on" : "", i === 0); }).join("") + "</div>" +
+      '<div class="svc-grid"><div class="svc-media rvc">' + services.map(function (s, i) { return s.photo ? img(s.photo, i === 0 ? "on" : "", i === 0) : t2(s.name, "div", "svc-ph" + (i === 0 ? " on" : ""), ' aria-hidden="true"'); }).join("") + "</div>" +
       '<ul class="svc-list">' + services.map(function (s, i) {
         return '<li class="svc-item' + (i === 0 ? " on" : "") + '"><button type="button" aria-pressed="' + (i === 0) + '">' + t2(s.name, "span", "nm") + t2(s.text, "span", "tx") +
           (s.price ? '<span class="pr" data-en="' + esc(W.from.en + " " + s.price) + '" data-es="' + esc(W.from.es + " " + s.price) + '">' + esc(W.from.en + " " + s.price) + "</span>" : "") +
@@ -740,7 +753,7 @@
     }
 
     /* services: timed showcase (auto every 4s, tap to pick, hold to pause) */
-    var items = [].slice.call(d.querySelectorAll(".svc-item")), pics = [].slice.call(d.querySelectorAll(".svc-media img"));
+    var items = [].slice.call(d.querySelectorAll(".svc-item")), pics = [].slice.call(d.querySelectorAll(".svc-media > img, .svc-media > .svc-ph"));
     if (items.length) {
       var cur = 0, t0 = performance.now(), paused = false, DUR = 4000, seen = false;
       var show = function (i) {

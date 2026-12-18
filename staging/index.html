@@ -1812,7 +1812,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
   };
   function lang(){ return document.documentElement.getAttribute('data-lang') === 'es' ? 'es' : 'en'; }
-  function tt(k){ return (TSTR[lang()] && TSTR[lang()][k]) || TSTR.en[k] || k; }
+  /* run 5: a Spanish message gets Spanish status lines and a Spanish card, even with the app itself in English */
+  var turnEs = false, inCard = false;
+  function tt(k){ var L = lang() === "es" || (turnEs && (busy || inCard)) ? "es" : "en"; return (TSTR[L] && TSTR[L][k]) || TSTR.en[k] || k; }
 
   /* ---------- brain loading ---------- */
   var ACTIVE_BRAIN = EMBEDDED_BRAIN;
@@ -2061,7 +2063,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (bar) bar.parentNode.removeChild(bar);
     setPending(p.text);
     turnIsChat = fastLane(p.text);
-    busy = true; setBusyUI(true); startStatus();
+    turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     attemptChat(0);
   }
@@ -2810,7 +2812,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   var previewCloseBtn = document.getElementById('tc-preview-close');
   if (previewCloseBtn) previewCloseBtn.addEventListener('click', closePreview);
-  function addBuildCard(bubbleEl, html, qc){
+  function addBuildCard(bubbleEl, html, qc){ inCard = true; try { addBuildCard0(bubbleEl, html, qc); } finally { inCard = false; } }
+  function addBuildCard0(bubbleEl, html, qc){
     if (!bubbleEl || bubbleEl.querySelector(".buildcard")) return;
     var failed = !!(qc && !qc.pass);
     var card = document.createElement("div");
@@ -3891,7 +3894,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var p = getPending();
     if (!p || p.text !== j.pending || j.cont || Date.now() - j.at > 60 * 60000) { saveJob(null); return false; }  /* matches the door's 1-hour hold */
     turnIsChat = false;
-    busy = true; setBusyUI(true); startStatus();
+    turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     nudgeOn = !!j.nudge;
     startStream();
@@ -4625,35 +4628,63 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     tryModel(modelIdx, getKey(), payload, done, false, { deadline: turnDeadline() });
   }
-  var TRADE_WORDS = {
-    "landscaping": "lawn grass garden yard hedge mow mower landscap plant shrub tree mulch sod turf flower",
-    "tree service": "tree trunk branch chainsaw arborist stump forest wood",
-    "pressure washing": "wash pressure spray clean driveway patio deck concrete sidewalk water hose",
-    "cleaning": "clean house kitchen room mop vacuum sponge bathroom living cleaner tidy home",
-    "auto detailing": "car vehicle auto wash detail polish wax foam wheel tire interior suv truck",
-    "mechanic": "car engine mechanic garage tire auto vehicle repair",
-    "barber": "barber hair haircut beard fade razor shave clipper salon chair",
-    "salon": "nail manicure pedicure lash eyelash salon beauty polish hand makeup brow",
-    "restaurant": "food pizza dish restaurant meal plate kitchen chef cheese oven dinner",
-    "bakery": "cake bread pastry bakery dessert croissant cookie bake baker oven cupcake",
-    "remodeling": "kitchen bathroom home interior renovation remodel cabinet tile room house",
-    "painting": "paint painter wall house brush roller interior exterior",
-    "roofing": "roof shingle roofer house tile",
-    "tile": "tile floor bathroom kitchen ceramic marble",
-    "fencing": "fence gate yard wood",
-    "hvac": "air conditioner hvac unit vent duct technician",
-    "pool": "pool water swimming"
-  };
-  function tradeWords(trade){
-    var t = String(trade || "").toLowerCase();
-    for (var k in TRADE_WORDS) if (t.indexOf(k) >= 0 || k.indexOf(t) >= 0 && t.length > 3) return TRADE_WORDS[k].split(" ");
-    return null;
+  /* Dec 18 run 5: trade words are whole-word starts (no bare "nail", "detail", "polish": they let a rusty nail, an abstract wall in),
+     Spanish and other names map to the same trade, and each trade has a bank of tested searches for slots the brain's search missed. */
+  var TRADES_P = [
+    ["pressure washing", /pressure|power ?wash|soft ?wash|presi[oó]n/, "pressure wash|power wash|pressure washer|driveway|patio|deck|concrete|sidewalk|paver|hose|spray|washing|cleaning|brick", "truck|van|car|vehicle",
+      "pressure washing driveway|power washing concrete patio|pressure washer cleaning deck|cleaning brick pavers with water|washing house siding|clean concrete sidewalk|pressure washer spray closeup|wet stone patio"],
+    ["auto detailing", /detail|car ?wash|auto ?spa|lavado de (autos|carros)|detallado/, "car|cars|vehicle|auto|suv|sedan|truck|wheel|tire|tyre|headlight|hood|dashboard|steering|windshield|bumper|porsche|bmw|mercedes|audi|tesla|lamborghini|ferrari", "abstract|toy|model car|miniature",
+      "car detailing polishing|car wash foam|clean car interior seats|polished car paint reflection|washing car wheel|glossy black car|microfiber towel on car|clean luxury suv"],
+    ["landscaping", /landscap|lawn|jard[ií]n|paisaj|c[eé]sped|yard/, "lawn|grass|garden|yard|hedge|mow|landscap|plant|shrub|tree|mulch|sod|turf|flower|backyard|palm|gardener|lush", "",
+      "green lawn mowing|landscaper trimming hedge|garden flower bed with mulch|backyard landscape design|lawn mower on grass|garden stone pathway|tropical garden palms|fresh green sod lawn"],
+    ["tree service", /tree|[aá]rbol|arborist|poda/, "tree|trunk|branch|chainsaw|arborist|stump|forest|log|lumber|oak|palm", "",
+      "arborist climbing tree|tree trimming chainsaw|tree stump removal|pruning tree branches|tall oak tree|cut tree logs|palm tree trimming|arborist in rope harness"],
+    ["pool", /pool|piscina|alberca/, "pool|swimming|water", "",
+      "clear blue swimming pool|pool cleaning net|backyard swimming pool|pool water ripples|pool deck lounge chairs|modern villa pool|pool tiles water|resort style pool"],
+    ["cleaning", /clean|limpi|maid|janitor/, "clean|house|kitchen|room|mop|vacuum|sponge|bathroom|living room|cleaner|tidy|home|bedroom|sink|counter|apartment|cleaning", "",
+      "clean modern kitchen|house cleaner wiping counter|clean bright living room|cleaning bathroom sink|mopping floor|vacuum cleaner on carpet|tidy bedroom|cleaning supplies bucket"],
+    ["mechanic", /mechanic|auto repair|mec[aá]nic|taller/, "car|engine|mechanic|garage|tire|auto|vehicle|repair|wrench", "",
+      "car mechanic engine|auto repair garage|mechanic changing tire|car on lift in garage|engine bay closeup|mechanic with wrench|oil change car|brake repair"],
+    ["barber", /barb/, "barber|hair|haircut|beard|fade|razor|shave|clipper|barbershop", "",
+      "barber cutting hair|barbershop chair|beard trim at barber|fade haircut|barber clippers closeup|hot towel shave|barbershop interior|man haircut mirror"],
+    ["salon", /nail|u[nñ]as|salon|sal[oó]n|manicur|lash|pesta|beauty|belleza|spa\b/, "manicur|pedicur|nail polish|nail salon|nail art|nail technician|gel nails|acrylic nails|painted nails|fingernail|nails|lash|eyelash|salon|beauty|makeup|brow|hands", "rust|rusty|metal|hardware|hammer|screw|wood|tool|construction|iron|steel",
+      "manicure nail polish|pedicure spa|nail salon|gel nails closeup|nail technician at work|eyelash extensions|makeup artist|beauty salon interior"],
+    ["bakery", /bak|panader|pasteler|reposter|cake|pastr|dulcer|cupcake/, "cake|bread|pastr|bakery|dessert|croissant|cookie|bake|baker|cupcake|dough|loaf|loaves|muffin|donut|doughnut|tart|pie|baguette|flan", "crab|seafood|fish|shrimp|sushi|meat|burger|taco|wrap|sandwich|sausage|chicken",
+      "fresh bread loaves|pastries display case|baker kneading dough|cupcakes with frosting|croissants on tray|decorating a birthday cake|cookies on baking tray|bakery shop interior"],
+    ["restaurant", /restaur|pizz|food|caf[eé]|taco|comida|cocina|grill|cafeter|burger|sushi|kitchen|cater/, "food|pizza|dish|restaurant|meal|plate|kitchen|chef|cheese|oven|dinner|lunch|pasta|taco|burger|salad|table|cook|cafe|coffee", "",
+      "pizza from wood oven|chef cooking in kitchen|restaurant dinner table|plated restaurant dish|pasta dish|restaurant interior|tacos on plate|fresh salad bowl"],
+    ["remodeling", /remodel|renov|contractor|construct|remodelac|handyman/, "kitchen|bathroom|home|interior|renovation|remodel|cabinet|tile|room|house|contractor|construction|floor|living room", "",
+      "modern kitchen remodel|bathroom renovation|home renovation worker|new kitchen cabinets|renovated living room|contractor measuring wall|bathroom tile installation|hardwood floor install"],
+    ["painting", /paint|pintur|pintor/, "paint|painter|wall|house|brush|roller|interior|exterior|room|ladder", "art|canvas|artist|graffiti|abstract",
+      "house painter with roller|painting interior wall|exterior house painting|paint brush on wall|freshly painted room|painter on ladder|paint color swatches|painted house exterior"],
+    ["roofing", /roof|techo|techad/, "roof|shingle|roofer|house|tile|rooftop", "",
+      "roofer installing shingles|new roof on house|clay roof tiles|roofing work|house roof against sky|metal roof|roof inspection|roof shingles closeup"],
+    ["tile", /tile|loseta|azulejo|baldosa|porcelan/, "tile|floor|bathroom|kitchen|ceramic|marble|backsplash|porcelain|grout", "",
+      "tile installation floor|bathroom wall tile|kitchen backsplash tile|marble floor|tiler at work|porcelain floor tiles|shower tile|tile grout closeup"],
+    ["fencing", /fenc|cerca|reja/, "fence|gate|yard|wood|backyard|picket", "",
+      "wooden fence backyard|fence installation|white picket fence|metal fence gate|privacy fence|vinyl fence|fence posts|garden fence"],
+    ["hvac", /hvac|air ?cond|aire acond|a\/c|\bac\b|heating|cooling/, "air conditioner|air conditioning|hvac|unit|vent|duct|technician|thermostat|condenser|compressor", "",
+      "air conditioner unit outside house|hvac technician|ac repair|air vent|smart thermostat|ductwork|condenser unit|technician servicing ac"]
+  ];
+  function deacc(t){ return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function tradeInfo(trade){
+    var t = deacc(trade);
+    if (!t) return null;
+    for (var i = 0; i < TRADES_P.length; i++) if (TRADES_P[i][1].test(t)) return { key: TRADES_P[i][0], words: TRADES_P[i][2].split("|"), bad: TRADES_P[i][3] ? TRADES_P[i][3].split("|") : [], bank: TRADES_P[i][4].split("|") };
+    var own = t.split(/[^a-z]+/).filter(function (w) { return w.length > 3; });
+    return own.length ? { key: t, words: own, bad: [], bank: [t + " professional at work", t + " business", t + " service", t + " work closeup", t + " team", t + " shop", t + " finished work", t + " tools"] } : null;
   }
-  function photoFits(alt, words){
-    alt = String(alt || "").toLowerCase();
-    if (/\b(illustration|drawing|vector|logo|cartoon|poster|sign|text|lettering|map|figurine|toy)\b/.test(alt)) return false;
-    if (!words || !alt) return true;
-    for (var i = 0; i < words.length; i++) if (alt.indexOf(words[i]) >= 0) return true;
+  function tradeWords(trade){ var ti = tradeInfo(trade); return ti ? ti.words : null; }
+  function hasWord(alt, w){ return new RegExp("(^|[^a-z])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(alt); }
+  var PHOTO_BAD = ["illustration", "drawing", "vector", "logo", "cartoon", "poster", "sign", "signage", "text", "lettering", "map", "figurine", "toy",
+    "abstract", "rust", "rusty", "corroded", "billboard", "advert", "banner", "brand", "branded", "price", "menu board", "watermark", "graphic", "render", "3d", "screenshot", "collage", "meme", "quote"];
+  function photoFits(alt, words, bad){
+    alt = deacc(alt);
+    if (!alt) return false; /* run 5: an empty description let anything in */
+    var no = PHOTO_BAD.concat(bad || []);
+    for (var b = 0; b < no.length; b++) if (hasWord(alt, no[b])) return false;
+    if (!words) return true;
+    for (var i = 0; i < words.length; i++) if (hasWord(alt, words[i])) return true;
     return false;
   }
   function sebaAllText(){
@@ -4717,13 +4748,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     prepFacts(fill);
     prepPhotos(fill);
     fill.prepared = true;
-    var B = fill.business || {}, words = tradeWords(B.trade), slots = photoSlots(fill), used = {}, bname = B.name || "";
+    var B = fill.business || {}, ti = tradeInfo(B.trade), words = ti ? ti.words : null, bad = ti ? ti.bad : [], slots = photoSlots(fill), used = {}, bname = B.name || "";
     JSON.stringify(fill).replace(/"url"\s*:\s*"([^"]+)"/g, function (m, u) { used[u] = 1; return m; });
-    var lead = words ? words[0] : "";
+    var LEADS = { "pressure washing": "pressure washing", "auto detailing": "car", "landscaping": "landscaping", "tree service": "tree", "pool": "pool", "cleaning": "house cleaning", "mechanic": "mechanic", "barber": "barber", "salon": "salon", "bakery": "bakery", "restaurant": "food", "remodeling": "home", "painting": "painting", "roofing": "roof", "tile": "tile", "fencing": "fence", "hvac": "air conditioner" };
+    var lead = ti ? (LEADS[ti.key] || ti.words[0]) : "", bank = (ti ? ti.bank : []).slice(), asked = {};
     function q(sl, pass){
       var t = String(sl.p.search).slice(0, 80);
-      if (pass === 1 && lead && t.toLowerCase().indexOf(lead) < 0) t = lead + " " + t;
-      if (pass === 2) t = (lead || String(B.trade || "")) + " " + t.split(/\s+/).slice(0, 2).join(" ") + " professional";
+      if (pass === 1) { if (lead && deacc(t).indexOf(lead.split(" ")[0]) < 0) t = lead + " " + t; }
+      else { /* passes 2 and 3: the trade's tested searches, a different one for every slot */
+        while (bank.length && asked[bank[0]]) bank.shift();
+        if (bank.length) t = bank.shift();
+        else t = (ti ? ti.key : String(B.trade || "")) + " " + (pass === 2 ? "professional" : "work");
+      }
+      asked[t] = 1;
       return t;
     }
     function ask(list, pass, next){
@@ -4737,11 +4774,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           .then(function (d) {
             var rs = (d && d.results) || [];
             part.forEach(function (sl, j) {
-              var r = rs[j] || {};
-              if (r.url && !used[r.url] && photoFits(r.alt, words)) {
-                used[r.url] = 1;
+              var r = rs[j] || {}, cands = [r].concat(Array.isArray(r.more) ? r.more : []), pick = null;
+              for (var c = 0; c < cands.length && !pick; c++) {
+                var x = cands[c] || {};
+                /* a photo that needs a credit line is skipped: the page has no place to credit it */
+                if (x.url && !used[x.url] && !x.credit && photoFits(x.alt, words, bad)) pick = x;
+              }
+              if (pick) {
+                used[pick.url] = 1;
                 var alt = sl.p.alt && typeof sl.p.alt === "object" && sl.p.alt.en && sl.p.alt.es ? sl.p.alt : (sl.alt && typeof sl.alt === "object" && sl.alt.en ? { en: sl.alt.en, es: sl.alt.es || sl.alt.en } : { en: bname, es: bname });
-                sl.h[sl.k] = { url: r.url, alt: alt };
+                sl.h[sl.k] = { url: pick.url, alt: alt };
               } else miss.push(sl);
             });
             batch();
@@ -4750,16 +4792,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     ask(slots, 1, function (m1) {
       ask(m1, 2, function (m2) {
-        m2.forEach(function (sl) { sl.h[sl.k] = null; });
+       ask(m2, 3, function (m3) {
+        m3.forEach(function (sl) { sl.h[sl.k] = null; });
         if (Array.isArray(fill.gallery)) fill.gallery = fill.gallery.filter(Boolean);
-        if (fill.hero && !fill.hero.photo) {
-          var alt0 = null;
-          (fill.services || []).some(function (sv) { if (sv && sv.photo && sv.photo.url) { alt0 = sv.photo; return true; } return false; });
-          if (!alt0 && fill.story && fill.story.after && fill.story.after.url) alt0 = fill.story.after;
-          if (!alt0 && fill.gallery && fill.gallery[0]) alt0 = fill.gallery[0];
-          fill.hero.photo = alt0;
+        /* a missing hero MOVES a photo from elsewhere (never copies it): the template shows each photo once */
+        if (fill.hero && !(fill.hero.photo && fill.hero.photo.url)) {
+          var moved = null;
+          if (fill.gallery && fill.gallery.length) moved = fill.gallery.shift();
+          if (!moved && fill.story && fill.story.after && fill.story.after.url) { moved = fill.story.after; fill.story.after = null; }
+          if (!moved) (fill.services || []).some(function (sv) { if (sv && sv.photo && sv.photo.url) { moved = sv.photo; sv.photo = null; return true; } return false; });
+          fill.hero.photo = moved;
         }
         cb(reply.replace(src, JSON.stringify(fill, null, 1) + "\n"));
+       });
       });
     });
   }
@@ -4964,7 +5009,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     scrollDown();
     turnIsChat = fastLane(text);
     qcState = null; nudgeOn = false; nudgedThisTurn = false; turnLast = null; htmlAskedThisTurn = false;
-    busy = true; setBusyUI(true); startStatus();
+    turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     attemptChat(0);
   }
