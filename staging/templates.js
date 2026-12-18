@@ -136,7 +136,7 @@
       '  "services":[ {"name":{"en":"","es":""}, "text":{"en":"","es":""}, "photo":{...}, "price":"only if Seba gave it"} ]  (3 to 5),',
       '  "process":[ {"title":{"en":"","es":""}, "text":{"en":"","es":""}} ]  (exactly 3),',
       '  "gallery":[ {photo}, ... ]  (0 or 3 to 8),',
-      '  "prices":[ {"name":{"en":"","es":""}, "note":{"en":"","es":""}, "price":"$189", "unit":{"en":"per month","es":"al mes"}, "from":false} ]  (optional, ONLY prices Seba gave; shown near the bottom),',
+      '  "prices":[ {"name":{"en":"","es":""}, "note":{"en":"","es":""}, "price":"$189", "unit":{"en":"per month","es":"al mes"}, "from":false} ]  (near the bottom. A real client: ONLY prices Seba gave. A sample or test build ("sample":true) with no prices from Seba: 3 to 5 realistic example starting prices for this trade in this city, "from":true. Seba rule, Dec 18),',
       '  "contact":{ "title":{"en":"","es":""}, "web3forms":true|false } }',
       'Rules: every text in both languages, natural Latin American Spanish. Photos real: the business\'s own first, then Pexels; https only. No invented facts. Words only from what Seba gave you or plain service descriptions.'
     ].join("\n");
@@ -233,7 +233,8 @@
       area: { en: "Service area", es: "Zona de servicio" },
       lang: { en: "Language", es: "Idioma" },
       from: { en: "From", es: "Desde" },
-      prices: { en: "Prices", es: "Precios" }
+      prices: { en: "Prices", es: "Precios" },
+      pricesEx: { en: "Example prices", es: "Precios de ejemplo" }
     };
 
     var css = [
@@ -454,7 +455,7 @@
       '<div class="strip-x" tabindex="0" role="region" data-en-aria="Photo gallery" data-es-aria="Galería de fotos" aria-label="Photo gallery">' + gallery.map(function (g) { return '<figure class="rvc">' + img(g) + "</figure>"; }).join("") + "</div>" +
       '<div class="strip-prog" aria-hidden="true"><i></i></div>' + t2(W.drag, "p", "strip-hint") + "</section>");
     /* prices, near the bottom */
-    if (prices.length) html.push('<section class="prices" id="prices"><div class="wrap">' + t2(W.prices, "p", "kick") + t2(pricesTitle, "h2", "h2 rv") + '<ul class="pl">' +
+    if (prices.length) html.push('<section class="prices" id="prices"><div class="wrap">' + t2(sample ? W.pricesEx : W.prices, "p", "kick") + t2(pricesTitle, "h2", "h2 rv") + '<ul class="pl">' +
       prices.map(function (x, i) {
         return '<li class="rv" style="transition-delay:' + (i % 4) * 70 + 'ms"><div>' + t2(x.name, "h3") + (x.note.en ? t2(x.note, "p") : "") + '</div><div class="pv">' +
           (x.from ? t2(W.from, "span", "pf") : "") + '<span class="pn" translate="no">' + esc(x.price) + "</span>" + (x.unit.en ? t2(x.unit, "span", "pu") : "") + "</div></li>";
