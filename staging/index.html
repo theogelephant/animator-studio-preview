@@ -1665,6 +1665,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       changesBtn: "Make changes",
       changesHint: "Type the changes you want and send.",
       previewBtn: "See the website",
+      pvBtn: "Private link",
+      pvMaking: "Making your private link…",
+      pvOpen: "Open private link",
+      pvNote: "Only you can open it (it asks for your code once). Not public, not on Google. Lasts 14 days.",
+      pvFail: "The private link did not work this time. Tap Private link again.",
       previewTitle: "Your website",
       syncFail: "Sync failed",
       syncRetry: "Try again",
@@ -1779,6 +1784,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       changesBtn: "Hacer cambios",
       changesHint: "Escribe los cambios que quieres y envía.",
       previewBtn: "Ver el sitio",
+      pvBtn: "Enlace privado",
+      pvMaking: "Haciendo tu enlace privado…",
+      pvOpen: "Abrir enlace privado",
+      pvNote: "Solo tú lo puedes abrir (pide tu código una vez). No es público, no sale en Google. Dura 14 días.",
+      pvFail: "El enlace privado no funcionó esta vez. Toca Enlace privado otra vez.",
       previewTitle: "Tu sitio web",
       syncFail: "La sincronización falló",
       syncRetry: "Intentar de nuevo",
@@ -2847,8 +2857,32 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     chg.textContent = tt("changesBtn");
     chg.addEventListener('click', function(){ inputEl.placeholder = tt("changesHint"); inputEl.focus(); });
     row.appendChild(chg);
-    card.appendChild(row);
+    /* Seba, Dec 18: every build gets a PRIVATE link before any publish choice */
+    if (chatMode() === "gateway") {
+      var pvb = document.createElement("button");
+      pvb.type = "button"; pvb.className = "pubbtn"; pvb.textContent = tt("pvBtn");
+      var pvOut = document.createElement("p"); pvOut.className = "bc-note"; pvOut.hidden = true;
+      pvb.addEventListener('click', function(){ privateLink(html, pvb, pvOut); });
+      row.insertBefore(pvb, row.children[1] || null);
+      card.appendChild(row);
+      card.appendChild(pvOut);
+    } else card.appendChild(row);
     bubbleEl.appendChild(card);
+  }
+  function privateLink(html, btn, out){
+    btn.disabled = true;
+    out.hidden = false; out.textContent = tt("pvMaking");
+    fetch(getGwUrl() + "/preview", { method: "POST", headers: { "Content-Type": "application/json", "X-Access-Code": getGwCode() }, body: JSON.stringify({ html: html }) })
+      .then(function (r) { if (!r.ok) throw new Error("pv " + r.status); return r.json(); })
+      .then(function (d) {
+        if (!d || !/^https:\/\/[^\s"<>]+\/p\/[0-9a-f]{32}$/.test(d.url || "")) throw new Error("pv url");
+        out.textContent = "";
+        var a = document.createElement("a"); a.href = d.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "pubbtn pvlink"; a.textContent = tt("pvOpen");
+        var note = document.createElement("span"); note.textContent = " " + tt("pvNote");
+        out.appendChild(a); out.appendChild(note);
+        btn.hidden = true;
+      })
+      .catch(function () { out.textContent = tt("pvFail"); btn.disabled = false; });
   }
   function pubFail(text){ pubErr.textContent = text; pubErr.className = "form-err on"; }
   function openPubSheet(html){
