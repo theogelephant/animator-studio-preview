@@ -2015,7 +2015,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       entry.photos.forEach(function (u) { var im = document.createElement("img"); im.src = u; im.alt = ""; tw.appendChild(im); });
       b.appendChild(tw);
     }
-    if (entry.role === "model") { var h = extractHtml(entry.text); if (h && !entry.incomplete && !entry.qcFailed && !entry.qcPending && replyBuildValid(entry.text)) addBuildCard(b, h, entry.qc); }
+    if (entry.role === "model") { var h = extractHtml(entry.text); if (h && !entry.incomplete && !entry.qcFailed && !entry.qcPending && replyBuildValid(entry.text)) { addBuildCard(b, h, entry.qc); collapseTurnPills(entry); } }
     return b;
   }
   function renderChat(){
@@ -4450,7 +4450,99 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (/\?\s*$/.test(reply.trim())) return false; /* a real question to Seba stays a question */
     return /\b(building|i'?ll build|i will build|estimate|construyendo|voy a construir|estimado|aproximadamente)\b/i.test(reply);
   }
+  /* claim-neutralizer:start (Run 8, Dec 19, 2026) */
+  /* The generator (the door's brain) keeps inventing claims nobody gave
+     us — licensed and insured, years in business, star ratings, review
+     and customer counts — and the checker then blocks the whole build
+     over them (run 8 prompts 2, 3, 8). This backstop runs in afterBuild,
+     before the checker: any phrase Seba actually supplied (the same
+     facts test the checker itself uses) stays word for word; every
+     other match is neutralized in place — only the claim phrase, never
+     a whole section — so one invented phrase costs a word, not the
+     build. Scripts and styles are never touched. */
+  function neutralizeClaims(html, factsText){
+    if (!html) return html;
+    var facts = String(factsText || "").toLowerCase();
+    function keep(m){ return !!facts && facts.indexOf(m.toLowerCase()) >= 0; }
+    var RULES = [
+      [/con\s+licencia\s+y\s+(?:seguro|asegurados?)/gi, "local"],
+      [/licencia(?:do|dos)?\s*y\s*(?:seguro|asegurados?)/gi, "local"],
+      [/asegurados?\s*y\s*licenciados?/gi, "local"],
+      [/licen[sc]ed\s*(?:and|&|\+)\s*insured/gi, "local"],
+      [/bonded\s*(?:and|&)\s*insured/gi, "local"],
+      [/fully\s+insured/gi, "local"],
+      [/\b\d{1,3}\+?\s*años(?:\s+de\s+experiencia)?/gi, "mucho tiempo"],
+      [/\b\d{1,3}\+?\s*years?(?:\s+(?:in business|of experience|in the industry))?/gi, "a long time"],
+      [/\b(?:5|five)[- ]star\b/gi, ""],
+      [/\bde\s+cinco\s+estrellas\b/gi, ""],
+      [/\bcinco\s+estrellas\b/gi, ""],
+      [/\bde\s+\d(?:\.\d)?\s*estrellas\b/gi, ""],
+      [/\bof\s+\d(?:\.\d)?\s*stars?\b/gi, ""],
+      [/\b\d(?:\.\d)?\s*(?:stars|estrellas)\b/gi, ""],
+      [/★{3,}/g, ""],
+      [/\btestimonials?\b/gi, "examples"],
+      [/\btestimonios?\b/gi, "ejemplos"],
+      [/\bwhat\s+(?:our\s+)?(?:customers|clients|neighbors)\s+say\b/gi, "our recent work"],
+      [/\blo\s+que\s+dicen\b/gi, "nuestro trabajo reciente"]
+    ];
+    function treat(seg){
+      var out = seg;
+      RULES.forEach(function (r) {
+        out = out.replace(r[0], function (m) { return keep(m) ? m : r[1]; });
+      });
+      out = out.replace(/\b\d[\d,.]*\+?\s*(?:happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|hogares|familias|reseñas)\b/gi,
+        function (m, noun) {
+          if (keep(m)) return m;
+          if (/^(familias|reseñas)$/i.test(noun)) return "muchas " + noun;
+          if (/^(clientes|trabajos|proyectos|hogares)$/i.test(noun)) return "muchos " + noun;
+          return "many " + noun;
+        });
+      return out.replace(/\s{2,}/g, " ").replace(/\s+([.,!?;:])/g, "$1");
+    }
+    var parts = html.split(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>)/gi);
+    for (var i = 0; i < parts.length; i++) {
+      if (/^<(script|style)\b/i.test(parts[i])) continue;
+      parts[i] = treat(parts[i]);
+    }
+    return parts.join("");
+  }
+  /* claim-neutralizer:end */
+
+  /* Run 8 (Dec 19, 2026): when a build turn settles with a card, its
+     "Polishing a few details…" pills (the kind:"qc" entries) stay in
+     the transcript and read as still working (4 of 8 run-8 turns, all
+     3 not-ready ones). On settle, hide exactly this turn's qc entries —
+     the ones between the turn's own user request and its final build
+     entry — and remove their pill bubbles. The entries stay in the log
+     (later turns still carry the fix prompts to the door); only the
+     pills go. A turn still running never reaches this: its build entry
+     carries qcFailed/qcPending and renders no card. */
+  function collapseTurnPills(entry){
+    if (!entry) return;
+    var idx = chatLog.indexOf(entry);
+    if (idx < 0) return;
+    var mine = [], i, e;
+    for (i = idx - 1; i >= 0; i--) {
+      e = chatLog[i];
+      if (e.role === "user" && !e.kind) break; /* the request that opened this turn */
+      if (e.kind === "qc" && !e.hide) mine.push(i);
+    }
+    if (!mine.length) return;
+    var ord = {}, n = 0, j;
+    for (j = 0; j < chatLog.length; j++) if (chatLog[j].kind === "qc" && !chatLog[j].hide) { ord[j] = n; n++; }
+    mine.forEach(function (ix) { chatLog[ix].hide = true; });
+    saveChat();
+    var pill = tt("qcFixNote");
+    var divs = msgsEl.querySelectorAll(".tmsg.note"), targets = [], d;
+    for (d = 0; d < divs.length; d++) if (divs[d].textContent === pill) targets.push(divs[d]);
+    mine.map(function (ix) { return ord[ix]; }).sort(function (a, b) { return b - a; }).forEach(function (o) {
+      if (targets[o] && targets[o].parentNode) targets[o].parentNode.removeChild(targets[o]);
+    });
+  }
+
   function afterBuild(bubbleEl, html, idx){
+    var facts = [];
+    for (var fi = 0; fi < chatLog.length; fi++) if (chatLog[fi].role === "user" && !chatLog[fi].kind) facts.push(chatLog[fi].text);
     /* Run 7 (Dec 18, 2026): the generator writes the Spanish price
        backwards in its own text ("$149 desde" instead of "Desde $149")
        and the checker then blocks the build for its own wording (prompts
@@ -4458,10 +4550,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        the build stops tripping on its own phrasing, and the card, the
        preview and a publish all use this same corrected file. */
     if (html) html = html.replace(/(\$\s?\d[\d,.]*)\s+desde\b/gi, "Desde $1");
-    if (!window.AnimatorChecker) { addBuildCard(bubbleEl, html); scrollDown(); finishTurn(); return; }
+    /* Run 8 (Dec 19, 2026): neutralize invented claims before the
+       checker runs (see neutralizeClaims above). */
+    if (html) html = neutralizeClaims(html, facts.join("\n"));
+    if (!window.AnimatorChecker) { addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); return; }
     setStage("stChecking");
-    var facts = [];
-    for (var fi = 0; fi < chatLog.length; fi++) if (chatLog[fi].role === "user" && !chatLog[fi].kind) facts.push(chatLog[fi].text);
     var epoch = chatEpoch, mySerial = turnSerial;
     window.AnimatorChecker.run(html, { facts: facts.join("\n") }).then(function (rep) {
       if (mySerial !== turnSerial) return; /* the turn timer already ended this turn */
@@ -4472,6 +4565,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         if (entry) { entry.qc = qc; saveChat(); }
         qcState = null;
         addBuildCard(bubbleEl, html, qc);
+        collapseTurnPills(entry);
         scrollDown();
         finishTurn();
         return;
@@ -4488,7 +4582,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       scrollDown();
       setStage("stWorking");
       attemptChat(2); /* rounds >= 2: no photo-marker loop, no new turn budget */
-    }, function () { qcState = null; addBuildCard(bubbleEl, html); scrollDown(); finishTurn(); });
+    }, function () { qcState = null; addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); });
   }
   function splitHtmlBuild(text){
     if (!text) return null;

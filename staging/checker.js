@@ -159,8 +159,21 @@
       "Remove every price the business did not give in this chat. Use 'Free estimate' / 'Estimado gratis' wording instead.",
       priceHits.map(function (h) { return h.ctx; }));
 
-    /* 4. Spanish price word order, from static strings */
-    var desde = findAll(/\$\s?\d[\d,.]*\s*desde\b/gi, tp.all);
+    /* 4. Spanish price word order, from static strings.
+       Run 8 (Dec 19, 2026): scan each text part on its own, never the
+       joined stream. The join manufactured a phantom: the template
+       renders a service price as data-en="From $149" followed by
+       data-es="Desde $149", and in tp.all those two attribute values
+       sat back to back, reading as "$149 Desde..." — a backwards price
+       the generator never wrote (the complaint's "$149" is this rule's
+       own fixed example text, which is why every blocked build cited
+       the same amount). A real reversed price lives inside ONE string,
+       so the parts are checked one by one and never against each
+       other. */
+    var desde = [];
+    [tp.visible].concat(tp.attrs, tp.scripts).forEach(function (part) {
+      desde = desde.concat(findAll(/\$\s?\d[\d,.]*\s*desde\b/gi, part));
+    });
     if (desde.length) add(BLOCK, "es-price-order",
       "The Spanish says the price backwards (\"$149 desde\" instead of \"Desde $149\").",
       "El español dice el precio al revés (\"$149 desde\" en vez de \"Desde $149\").",
