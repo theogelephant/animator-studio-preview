@@ -4447,6 +4447,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (contState && contIdx >= 0 && chatLog[contIdx]) { chatLog[contIdx].incomplete = true; saveChat(); }
     contState = null; contIdx = -1; contBubble = null; qcState = null; nudgeOn = false;
     if (showLast(-1, null)) return;
+    /* Run 12 (Dec 19, 2026): failure settles collapse the turn's pills
+       too — see the note at the buildNone settle in onReply. */
+    collapseTurnPills(chatLog[chatLog.length - 1]);
     pushError(tt("capStop"));
     finishTurn();
   }
@@ -5144,6 +5147,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (contState && contIdx >= 0 && chatLog[contIdx]) { chatLog[contIdx].incomplete = true; saveChat(); }
       contState = null; contIdx = -1; contBubble = null;
       if (showLast(-1, null)) return;
+      collapseTurnPills(chatLog[chatLog.length - 1]); /* Run 12: failure settle */
       pushError((res && res.error) || tt("errGeneric"));
       finishTurn();
       return;
@@ -5169,6 +5173,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
             attemptChat(2);
             return;
           }
+          collapseTurnPills(chatLog[chatLog.length - 1]); /* Run 12: failure settle */
           pushError(overCap() ? tt("capStop") : tt("buildNone"));
           finishTurn();
           return;
@@ -5242,6 +5247,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         var dropB = contBubble, dropI = contIdx;
         contState = null; contIdx = -1; contBubble = null;
         if (showLast(dropI, dropB)) return;
+        collapseTurnPills(chatLog[chatLog.length - 1]); /* Run 12: failure settle */
         systemLine("note", tt("contFail"));
         finishTurn();
         return;
@@ -5309,6 +5315,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (target && target.parentNode) target.parentNode.removeChild(target);
       chatLog[rIdx].hide = true; saveChat();
       lastPhotoStats = null;
+      collapseTurnPills(chatLog[chatLog.length - 1]); /* Run 12: failure settle */
       pushError(tt("photosDown"));
       qcState = null;
       finishTurn();
@@ -5339,10 +5346,23 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       /* asked twice, still only words: say so plainly, never leave a plan list as the answer */
       if (target && target.parentNode) target.parentNode.removeChild(target);
       chatLog.splice(rIdx, 1);
+      /* Run 12 (Dec 19, 2026): the outright-failure settle. Prompt 7
+         (Spanish nail salon) ended here — QC rounds had left two
+         "Puliendo unos detalles…" pills, the reply brought no usable
+         build, turnLast was never set (that only happens on the
+         checker path), so showLast above had nothing to land and
+         this branch pushed the failure line with the pills still on
+         screen. The ready settle (afterBuild) and the not-ready
+         settle (showLast) both collapse the turn's pills; every
+         failure settle now does the same, anchored at the turn's
+         last log entry — collapseTurnPills walks back to the turn's
+         own request and touches nothing outside it. */
+      collapseTurnPills(chatLog[chatLog.length - 1]);
       pushError(tt("buildNone"));
     } else if (!turnIsChat && reply.indexOf("```") >= 0) {
       /* a block came back that is not a usable site (Dec 18 batch: the turn went quiet after
          "Building... Estimate: 3 minutes"): never end on that line alone */
+      collapseTurnPills(chatLog[chatLog.length - 1]); /* Run 12: failure settle */
       pushError(overCap() ? tt("capStop") : tt("buildNone"));
     }
     qcState = null;
