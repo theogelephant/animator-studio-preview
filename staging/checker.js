@@ -92,6 +92,13 @@
     { re: /\b(award[- ]winning|awards?|premiad[oa]s?|premios?)\b/gi, what: "awards" },
     { re: /#\s?1\b|\bnumber one\b|\bn[uú]mero uno\b|\bbest in (town|miami|florida|the city|broward|houston)\b|\bthe best\b/gi, what: "number one / the best" },
     { re: /\b\d{1,3}\+?\s*(years?|a[nñ]os)\b(?!\s*old)/gi, what: "years in business" },
+    /* Run 11 (Dec 19, 2026): a founding year states years in business
+       without the word "years" — "since 2015", "desde 2015", "est. 2009",
+       "founded in 2010". This table had no such shape and neither did
+       the neutralizer, so a real claim shipped on a ready card (run 11
+       prompt 6, landscaping). The year is pinned to 19xx/20xx so a bare
+       number or a future date never trips it. */
+    { re: /\b(?:since|desde)\s+(?:19|20)\d{2}\b|\b(?:est\.?|founded\s+in|fundad[oa]s?\s+en)\s+(?:19|20)\d{2}\b/gi, what: "years in business (since year)" },
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },

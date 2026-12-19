@@ -102,6 +102,19 @@
     return u;
   }
   function hex(h, fb) { return /^#[0-9a-f]{6}$/i.test(String(h || "")) ? String(h) : fb; }
+  /* Run 11 (Dec 19, 2026): a fill price can arrive already carrying the
+     starting-price marker ("From $199", "Desde $89"). The frame adds its
+     own From/Desde when it renders a service price, so an unstripped
+     marker doubled on the page: "From from $199" in the visible text,
+     "Desde From $199" in the Spanish string. Strip the marker here, at
+     the one place every price enters the frame, in either language,
+     however many times it was repeated. */
+  function cleanPrice(v, max) {
+    var s = str(v, max + 14);
+    var prev;
+    do { prev = s; s = s.replace(/^\s*(?:from|desde)\s*:\s*/i, "").replace(/^\s*(?:from|desde)\s+/i, ""); } while (s !== prev);
+    return str(s, max);
+  }
   function photo(p) {
     if (!p) return null;
     if (typeof p === "string") p = { url: p };
@@ -148,7 +161,7 @@
       '  "services":[ {"name":{"en":"","es":""}, "text":{"en":"","es":""}, "photo":{...}, "price":"only if Seba gave it"} ]  (3 to 5),',
       '  "process":[ {"title":{"en":"","es":""}, "text":{"en":"","es":""}} ]  (exactly 3),',
       '  "gallery":[ {photo}, ... ]  (0 or 3 to 8),',
-      '  "prices":[ {"name":{"en":"","es":""}, "note":{"en":"","es":""}, "price":"$189", "unit":{"en":"per month","es":"al mes"}, "from":false} ]  (near the bottom. A real client: ONLY prices Seba gave. A sample or test build ("sample":true) with no prices from Seba: 3 to 5 realistic example starting prices for this trade in this city, "from":true. Seba rule, Dec 18),',
+      '  "prices":[ {"name":{"en":"","es":""}, "note":{"en":"","es":""}, "price":"$189", "unit":{"en":"per month","es":"al mes"}, "from":true} ]  (near the bottom. A real client: ONLY prices Seba gave. A sample or test build ("sample":true) with no prices from Seba: 3 to 5 realistic example starting prices for this trade in this city, "from":true. Seba rule, Dec 18),',
       '  "contact":{ "title":{"en":"","es":""}, "web3forms":true|false } }',
       'Rules: every text in both languages, natural Latin American Spanish. Photos real: the business\'s own first, then Pexels; https only. No invented facts. Words only from what Seba gave you or plain service descriptions.'
     ].join("\n");
@@ -223,7 +236,7 @@
     if (!WIPE_OK[trade]) beats = beats.filter(function (b) { return !/\b(before|antes)\b/i.test(b.en + " " + b.es); });
 
     var services = (Array.isArray(fill.services) ? fill.services : []).slice(0, 5).map(function (s) {
-      return { name: bi(s && s.name, 50), text: bi(s && s.text, 220), photo: photo(s && s.photo), price: str(s && s.price, 24) };
+      return { name: bi(s && s.name, 50), text: bi(s && s.text, 220), photo: photo(s && s.photo), price: cleanPrice(s && s.price, 24) };
     }).filter(function (s) { return s.name.en; });
     if (services.length < 2) throw new Error("need at least 2 services");
     services.forEach(function (s) { if (s.photo && taken[s.photo.url]) s.photo = null; if (s.photo) taken[s.photo.url] = 1; });
@@ -235,7 +248,17 @@
     /* run 5: the contact block only gets a photo nothing else on the page shows */
     contactPhoto = spare() || (gallery.length > 3 ? gallery.pop() : null);
     var prices = (Array.isArray(fill.prices) ? fill.prices : []).slice(0, 10).map(function (x) {
-      return { name: bi(x && x.name, 60), note: bi(x && x.note, 140), price: str(x && x.price, 16), unit: bi(x && x.unit, 48), from: !!(x && x.from) };
+      var unit = bi(x && x.unit, 48);
+      /* Run 11 (Dec 19, 2026): a recurring price (per month / al mes, per
+         year / al año) is a plan's starting tier, but the fill's own
+         schema example pairs the monthly unit with "from":false, so
+         monthly prices shipped with no From/Desde at all ("$120 al
+         mes"). In a sample build every listed price is an example
+         starting price (Dec 18 rule), so a recurring unit always
+         carries the marker. Client builds keep the fill's flag: a real
+         business's exact monthly price is theirs to state. */
+      var from = !!(x && x.from) || (sample && /month|year|mensual|mes|año|ano/i.test(unit.en + " " + unit.es));
+      return { name: bi(x && x.name, 60), note: bi(x && x.note, 140), price: cleanPrice(x && x.price, 16), unit: unit, from: from };
     }).filter(function (x) { return x.name.en && /\d/.test(x.price); });
     var pricesTitle = bi(fill.prices_title, 70, "Straight prices.", "Precios claros.");
     var C = fill.contact || {};
