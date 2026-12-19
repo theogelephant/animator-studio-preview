@@ -373,6 +373,70 @@
         []);
     }
 
+    /* 13. a service name in the wrong language variant.
+       Run 17 (Dec 19, 2026): prompt 6 (English landscaping build)
+       shipped "Mantenimiento de Césped" and "Paisajismo Rígido" as
+       English service names, also in the hero chips. The mechanism
+       is the fill, not the app: templates' bi() takes the en variant
+       only from the fill's en field (es falls back to en, never the
+       reverse, and a service with no en name is dropped before
+       render), and t2() renders the en variant as the text — so
+       Spanish sitting in the en slot is what the model wrote there.
+       This rule reads the name pairs (data-en / data-es) inside the
+       services section and fires only on strong evidence: the
+       variant the site's default language renders carries at least
+       two markers of the OTHER language (a Spanish-accented word, a
+       closed-class function word, or an unambiguous trade word of
+       that language) while the other variant carries fewer. A name
+       identical in both languages — a proper noun, a brand, a
+       loanword like "Pastelitos" — scores the same on both sides
+       and can never fire; a single stray marker cannot fire either. */
+    (function () {
+      var lm = /<html lang="(en|es)"/.exec(html);
+      var siteLang = lm ? lm[1] : "";
+      if (!siteLang) return;
+      var secAt = html.indexOf('id="services"');
+      if (secAt < 0) return;
+      var secEnd = html.indexOf("<section", secAt + 10);
+      var sec = html.slice(secAt, secEnd < 0 ? undefined : secEnd);
+      var ES_FN = ["de", "del", "la", "el", "los", "las", "y", "con", "para", "por"];
+      var ES_TW = ["mantenimiento", "paisajismo", "césped", "cesped", "jardinería", "jardineria", "limpieza", "pintura", "plomería", "plomeria", "techado", "poda", "riego", "cercas", "uñas", "pestañas", "cabello", "pasteles", "repostería", "reposteria"];
+      var EN_FN = ["the", "and", "of", "for", "with"];
+      var EN_TW = ["lawn", "care", "cleaning", "repair", "removal", "service", "services", "design", "installation", "maintenance", "grooming", "detailing", "washing", "pressure", "hair", "nails", "roofing", "plumbing", "painting", "mowing", "trimming", "landscaping"];
+      function score(s, fn, tw, accent) {
+        var t = " " + String(s || "").toLowerCase().replace(/\s+/g, " ") + " ";
+        var n = 0, i, c = 0;
+        if (accent && /[áéíóúñü]/.test(t)) n++;
+        for (i = 0; i < fn.length; i++) if (t.indexOf(" " + fn[i] + " ") >= 0) c++;
+        n += Math.min(c, 2);
+        c = 0;
+        for (i = 0; i < tw.length; i++) if (t.indexOf(" " + tw[i] + " ") >= 0) c++;
+        n += Math.min(c, 2);
+        return n;
+      }
+      function dec(s) {
+        return String(s || "").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+      }
+      var re = /data-en="([^"]*)"\s+data-es="([^"]*)"/g, mm, seen = {};
+      while ((mm = re.exec(sec))) {
+        var en = dec(mm[1]), es = dec(mm[2]), key = en + "||" + es, bad = null;
+        if (!en || !es || seen[key]) continue;
+        seen[key] = 1;
+        if (siteLang === "en") {
+          var enEs = score(en, ES_FN, ES_TW, true);
+          if (enEs >= 2 && enEs > score(es, ES_FN, ES_TW, true)) bad = en;
+        } else {
+          var esEn = score(es, EN_FN, EN_TW, false);
+          if (esEn >= 2 && esEn > score(en, EN_FN, EN_TW, false)) bad = es;
+        }
+        if (bad) add(BLOCK, "service-name-language",
+          "A service name is written in the wrong language for this site: \"" + bad + "\".",
+          "Un nombre de servicio está en el idioma equivocado para este sitio: \"" + bad + "\".",
+          "Rewrite the service name \"" + bad + "\" in the site's own language in that language's version (the other language's version keeps its own translation). Real proper nouns and brand names stay exactly as they are.",
+          [bad]);
+      }
+    })();
+
     return { issues: issues, mode: mode };
   }
 

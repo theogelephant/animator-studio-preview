@@ -2822,18 +2822,29 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   if (previewCloseBtn) previewCloseBtn.addEventListener('click', closePreview);
   function addBuildCard(bubbleEl, html, qc){
     inCard = true;
-    try { addBuildCard0(bubbleEl, html, qc); } finally { inCard = false; }
+    try { addBuildCard0(bubbleEl, html, qc); } catch (e) { /* a card build that fails midway must not strand the turn: the settle below still runs */ } finally { inCard = false; }
     /* Run 7 (Dec 18, 2026): 4 of 8 builds sat in "Polishing a few details…"
        past the 12-minute cap with a card already on screen (a re-render can
        attach a card to an in-flight build entry while its turn is still in
        QC rounds). A card on screen IS the end of a build turn: drop whatever
        is still in flight (turnSerial makes its late answer a no-op), stop
-       the status line and settle. Chat turns are untouched. */
-    if (busy && !turnIsChat) {
+       the status line and settle. Chat turns are untouched.
+       Run 17 (Dec 19, 2026): prompt 7's ready card printed while the
+       turn's checking status was still running ("Revisando el sitio
+       por problemas... 124s") and it only cleared minutes later, at
+       the turn cap. Every other settle path couples its card to
+       finishTurn, but this funnel's settle was gated on busy still
+       being set, so a card printed while the status was up without
+       that exact state sailed past it. The settle now runs whenever
+       a build card prints with the turn's status still up, busy or
+       not, and it also collapses the turn's pills, the same close
+       the other settle paths run. */
+    if (!turnIsChat && (busy || statusStart)) {
       turnSerial++;
       dropStream();
       contState = null; contIdx = -1; contBubble = null;
       qcState = null; nudgeOn = false; turnLast = null;
+      collapseTurnPills(chatLog[chatLog.length - 1]);
       finishTurn();
     }
   }

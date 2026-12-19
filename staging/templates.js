@@ -124,7 +124,16 @@
        checked for in templates.js, checker.js and brain.txt: "A
        partir de" is the only ES long form anywhere in the codebase,
        already stripped since run 13. */
-    do { prev = s; s = s.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s*:\s*/i, "").replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+/i, ""); } while (s !== prev);
+    do { prev = s; s = s.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s*:\s*/i, "").replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+/i, ""); } while (s !== prev);
+    /* Run 17 (Dec 19, 2026): the starting-price wording also arrives
+       trailing the amount inside the price string itself (prompt 6
+       rendered "From $2,500 starting price" under the frame's own
+       marker), and a price can be only that wording ("Starting
+       price" with no amount), which is not a price at all. The
+       trailing phrase comes off here; a marker-only remainder
+       becomes "" so no layer prints it as a price. */
+    s = s.replace(/\s+(?:starting\s+price|precio\s+inicial)[\s.:]*$/i, "");
+    if (markerOnly(s)) return "";
     return str(s, max);
   }
   /* Run 13 (Dec 19, 2026): a price string with no amount in it ("Call
@@ -145,16 +154,21 @@
      string; scrubPriceHead removes a price-head repetition from a
      name/note/text, and only ever runs on a card that renders its own
      marked price, so the marker survives exactly once, attached to
-     the price itself. Mid-prose price mentions are untouched. */
+     the price itself. Mid-prose price mentions are untouched.
+     Run 17 (Dec 19, 2026): "Starting price" / "Precio inicial" join
+     the marker set — prompt 1's prices notes were exactly that
+     wording, stacked as an eyebrow over each "From $X" line. Same
+     rule as "Starting at": on a card that renders a marked price,
+     the wording survives only on the price line, as the marker. */
   function markerOnly(s) {
-    return /^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)[\s.:|–—-]*$/i.test(String(s || ""));
+    return /^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)[\s.:|–—-]*$/i.test(String(s || ""));
   }
   function scrubPriceHead(s) {
     var out = String(s || "");
     if (markerOnly(out)) return "";
-    out = out.replace(/\s*\|\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+\$\s*\d[\d.,]*/gi, "");
-    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)(?:\s+\$\s*\d[\d.,]*)?\s*(?:\||[-–—:])\s*/i, "");
-    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+\$\s*\d[\d.,]*\s+/i, "");
+    out = out.replace(/\s*\|\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+\$\s*\d[\d.,]*/gi, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)(?:\s+\$\s*\d[\d.,]*)?\s*(?:\||[-–—:])\s*/i, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+\$\s*\d[\d.,]*\s+/i, "");
     /* Run 16 prompt 5 (Dec 19, 2026): the marker can be followed by a
        unit instead of an amount ("Starting at per slice" on a card
        whose price line reads "From $3"): every pattern above needs an
@@ -163,7 +177,7 @@
        price, so a leading marker phrase at the head comes off
        whatever follows it. Head only: a marker phrase mentioned
        mid-sentence is content, not a price marker, and stays. */
-    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+/i, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+/i, "");
     return out.replace(/\s{2,}/g, " ").trim();
   }
   /* Run 15 (Dec 19, 2026): prompt 7's salon shipped a second "Desde"
@@ -184,7 +198,7 @@
     return m ? parseFloat(m[1].replace(/,/g, "")) : null;
   }
   function headAmtOf(s) {
-    var m = /^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+(.+)$/i.exec(String(s || ""));
+    var m = /^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+(.+)$/i.exec(String(s || ""));
     return m ? amtOf(m[1]) : null;
   }
   /* a scrubbed remainder that is only a unit fragment ("al servicio",
