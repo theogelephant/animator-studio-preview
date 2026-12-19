@@ -129,6 +129,29 @@
   function priceHasAmount(s) {
     return /\$\s*\d/.test(s) || /\b\d[\d,]*\.\d{2}\b/.test(s) || /\b\d+\s*(?:dollars|dólares|dolares|usd)\b/i.test(s);
   }
+  /* Run 14 (Dec 19, 2026): one price marker per card, on the price line
+     only. Fills also park the marker in a card's other fields — a prices
+     note that is just "Starting at" stacked over a "From $149" price, a
+     service text that opens "Desde $45 | …" over its own "Desde $45"
+     price line — and a service price can be only the marker words,
+     with no amount at all ("Starting at" rendered bare over a text
+     that ends "Call for details."). markerOnly spots the marker-only
+     string; scrubPriceHead removes a price-head repetition from a
+     name/note/text, and only ever runs on a card that renders its own
+     marked price, so the marker survives exactly once, attached to
+     the price itself. Mid-prose price mentions are untouched. */
+  function markerOnly(s) {
+    return /^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)[\s.:|–—-]*$/i.test(String(s || ""));
+  }
+  function scrubPriceHead(s) {
+    var out = String(s || "");
+    if (markerOnly(out)) return "";
+    out = out.replace(/\s*\|\s*(?:from|desde|starting\s+at|a\s+partir\s+de)\s+\$\s*\d[\d.,]*/gi, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)(?:\s+\$\s*\d[\d.,]*)?\s*(?:\||[-–—:])\s*/i, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)\s+\$\s*\d[\d.,]*\s+/i, "");
+    return out.replace(/\s{2,}/g, " ").trim();
+  }
+  function scrubBi(b) { return { en: scrubPriceHead(b.en), es: scrubPriceHead(b.es) }; }
   function photo(p) {
     if (!p) return null;
     if (typeof p === "string") p = { url: p };
@@ -252,6 +275,30 @@
     var services = (Array.isArray(fill.services) ? fill.services : []).slice(0, 5).map(function (s) {
       return { name: bi(s && s.name, 50), text: bi(s && s.text, 220), photo: photo(s && s.photo), price: cleanPrice(s && s.price, 24) };
     }).filter(function (s) { return s.name.en; });
+    /* Run 14: the same service listed twice under the identical name
+       (either language, case-insensitive, trimmed) renders once; the
+       first occurrence wins. */
+    var seenSvc = {};
+    services = services.filter(function (s) {
+      var k1 = s.name.en.trim().toLowerCase(), k2 = s.name.es.trim().toLowerCase();
+      if ((k1 && seenSvc["e:" + k1]) || (k2 && seenSvc["s:" + k2])) { warnings.push("duplicate service dropped: " + s.name.en); return false; }
+      if (k1) seenSvc["e:" + k1] = 1;
+      if (k2) seenSvc["s:" + k2] = 1;
+      return true;
+    });
+    /* Run 14: a marker-only service price ("Starting at", no amount)
+       is dropped entirely — no Starting-at/From/Desde label hangs on a
+       card with no amount. A words-only real price ("Call for quote")
+       is not marker-only and still renders bare (run 13). On a card
+       whose price does carry an amount, the marker comes off the name
+       and text so it appears only on the price line. */
+    services.forEach(function (s) {
+      if (s.price && !priceHasAmount(s.price) && markerOnly(s.price)) s.price = "";
+      if (s.price && priceHasAmount(s.price)) {
+        var snm = scrubBi(s.name); if (snm.en) s.name = snm;
+        s.text = scrubBi(s.text);
+      }
+    });
     if (services.length < 2) throw new Error("need at least 2 services");
     services.forEach(function (s) { if (s.photo && taken[s.photo.url]) s.photo = null; if (s.photo) taken[s.photo.url] = 1; });
     services.forEach(function (s) { if (!s.photo) { s.photo = spare(); if (!s.photo) warnings.push("service \"" + s.name.en + "\" has no photo: a name panel shows instead"); } });
@@ -272,7 +319,17 @@
          carries the marker. Client builds keep the fill's flag: a real
          business's exact monthly price is theirs to state. */
       var from = !!(x && x.from) || (sample && /month|year|mensual|mes|año|ano/i.test(unit.en + " " + unit.es));
-      return { name: bi(x && x.name, 60), note: bi(x && x.note, 140), price: cleanPrice(x && x.price, 16), unit: unit, from: from };
+      var price = cleanPrice(x && x.price, 16);
+      var pname = bi(x && x.name, 60), pnote = bi(x && x.note, 140);
+      /* Run 14: a card that renders a marked price carries the marker
+         only on the price line — scrub a price-head repetition out of
+         the name and the note (the "Starting at" eyebrow over a
+         "From $149" price was the fill's note field). */
+      if (priceHasAmount(price) && (sample || from)) {
+        var pnm = scrubBi(pname); if (pnm.en) pname = pnm;
+        pnote = scrubBi(pnote);
+      }
+      return { name: pname, note: pnote, price: price, unit: unit, from: from };
     }).filter(function (x) { return x.name.en && /\d/.test(x.price); });
     var pricesTitle = bi(fill.prices_title, 70, "Straight prices.", "Precios claros.");
     var C = fill.contact || {};
@@ -551,7 +608,12 @@
     if (prices.length) html.push('<section class="prices" id="prices"><div class="wrap">' + t2(sample ? W.pricesEx : W.prices, "p", "kick") + t2(pricesTitle, "h2", "h2 rv") + '<ul class="pl">' +
       prices.map(function (x, i) {
         return '<li class="rv" style="transition-delay:' + (i % 4) * 70 + 'ms"><div>' + t2(x.name, "h3") + (x.note.en ? t2(x.note, "p") : "") + '</div><div class="pv">' +
-          (x.from && priceHasAmount(x.price) ? t2(W.from, "span", "pf") : "") + '<span class="pn" translate="no">' + esc(x.price) + "</span>" + (x.unit.en ? t2(x.unit, "span", "pu") : "") + "</div></li>";
+          /* Run 14: in a sample build every listed price is an example
+             starting price (Dec 18 rule), so an amount always carries
+             the one marker, whatever the fill's from flag said (run 14
+             prompt 5 shipped "$14 each" bare). Client builds keep the
+             fill's own from flag, as before. */
+          ((x.from || sample) && priceHasAmount(x.price) ? t2(W.from, "span", "pf") : "") + '<span class="pn" translate="no">' + esc(x.price) + "</span>" + (x.unit.en ? t2(x.unit, "span", "pu") : "") + "</div></li>";
       }).join("") + "</ul></div></section>");
     /* contact */
     var form = "";
