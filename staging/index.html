@@ -2007,7 +2007,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (entry.kind === "photo-req") return noteBubble(tt("photoReqPre")); /* never the search words (Dec 18 batch) */
     if (entry.kind === "photo-res") return noteBubble(entry.fallback ? tt("photosGen") : (entry.found > 0 ? tt("photosFound") : tt("photosNone")));
     if (entry.kind === "cont") return noteBubble(tt("contStatus").replace(/%N%/g, entry.part || 2));
-    if (entry.kind === "qc") return noteBubble(tt("qcFixNote").replace(/%N%/g, entry.n || 1));
+    if (entry.kind === "qc") { var qd = noteBubble(tt("qcFixNote").replace(/%N%/g, entry.n || 1)); if (entry.id) qd.setAttribute("data-qid", entry.id); return qd; } /* Run 13: stamp the pill with its entry id so collapseTurnPills can remove the exact node (see there) */
     var b = bubble(entry.role, entry.fix ? "" : entry.text);
     if (entry.role === "user" && entry.photos && entry.photos.length) {
       var tw = document.createElement("div");
@@ -4657,6 +4657,26 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        either language's exact qcFixNote wording. */
     var pillTexts = [tt("qcFixNote")];
     ["en", "es"].forEach(function (lg) { var s = TSTR[lg] && TSTR[lg].qcFixNote; if (s && pillTexts.indexOf(s) < 0) pillTexts.push(s); });
+    /* Run 13 (Dec 19, 2026): remove this turn's pill bubbles by the
+       entry id stamped on them at render (renderEntry's qc branch).
+       The text/ordinal matching below re-derives which node belongs to
+       which entry from two independently ordered lists — the log's
+       visible qc entries and the DOM's pill-text nodes — and when the
+       two sequences diverge (an entry whose node a re-render dropped,
+       a node whose entry a sync replaced) the removal lands on the
+       wrong node or on none, while the log side still hides the entry:
+       the bubble is stranded on screen (run 13 prompts 4 and 6 kept
+       pill shells after their text was gone from the transcript).
+       The id cannot diverge: the node carries its entry's id. The
+       text/ordinal pass stays below as the fallback for bubbles
+       rendered before the stamp existed. */
+    var idOf = {}, mi;
+    for (mi = 0; mi < mine.length; mi++) if (chatLog[mine[mi]].id) idOf[chatLog[mine[mi]].id] = 1;
+    var tagged = msgsEl.querySelectorAll(".tmsg.note"), tn;
+    for (tn = tagged.length - 1; tn >= 0; tn--) {
+      var qid = tagged[tn].getAttribute ? tagged[tn].getAttribute("data-qid") : null;
+      if (qid && idOf[qid] && tagged[tn].parentNode) tagged[tn].parentNode.removeChild(tagged[tn]);
+    }
     var divs = msgsEl.querySelectorAll(".tmsg.note"), targets = [], d;
     for (d = 0; d < divs.length; d++) if (pillTexts.indexOf(divs[d].textContent) >= 0) targets.push(divs[d]);
     mine.map(function (ix) { return ord[ix]; }).sort(function (a, b) { return b - a; }).forEach(function (o) {
@@ -4680,7 +4700,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (!window.AnimatorChecker) { addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); return; }
     setStage("stChecking");
     var epoch = chatEpoch, mySerial = turnSerial;
-    window.AnimatorChecker.run(html, { facts: facts.join("\n") }).then(function (rep) {
+    window.AnimatorChecker.run(html, { facts: facts.join("\n"), city: parsedCity() }).then(function (rep) {
       if (mySerial !== turnSerial) return; /* the turn timer already ended this turn */
       if (epoch !== chatEpoch) { qcState = null; finishTurn(); return; }
       var entry = chatLog[idx];
@@ -4970,9 +4990,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   var PLACES = ["Calle Ocho", "Little Havana", "Coral Gables", "Miami Beach", "North Miami", "South Miami", "Miami Gardens", "Miami Lakes", "Fort Lauderdale", "Pembroke Pines", "Palmetto Bay", "Cutler Bay", "Key Biscayne", "West Palm Beach",
     "Hialeah", "Doral", "Kendall", "Pinecrest", "Miramar", "Homestead", "Aventura", "Weston", "Brickell", "Westchester", "Sweetwater", "Hollywood", "Davie", "Plantation", "Sunrise", "Wynwood", "Coconut Grove", "Little Haiti", "Allapattah", "Medley", "Opa-locka", "Florida City", "Miami"];
   var FAR = /\b(new york|nueva york|nyc|manhattan|brooklyn|los angeles|chicago|houston|dallas|texas|california|new jersey|nueva jersey|boston|las vegas|atlanta)\b/gi;
+  /* Run 13 (Dec 19, 2026): the one city parse, shared by prepPlace and
+     by afterBuild, which passes the result to the checker as opts.city
+     (a site that never names the requested city now flags not-ready).
+     The first PLACES entry Seba's own words name wins; "" when he named
+     no known place. */
+  function parsedCity(){
+    var said = deacc(sebaSaid().said || "");
+    for (var i = 0; i < PLACES.length; i++) if (said.indexOf(deacc(PLACES[i])) >= 0) return PLACES[i];
+    return "";
+  }
   function prepPlace(fill){
-    var said = deacc(sebaSaid().said || ""), B = fill.business = fill.business || {}, place = "";
-    for (var i = 0; i < PLACES.length; i++) if (said.indexOf(deacc(PLACES[i])) >= 0) { place = PLACES[i]; break; }
+    var said = deacc(sebaSaid().said || ""), B = fill.business = fill.business || {}, place = parsedCity();
     if (place) B.city = place;
     var city = B.city || "Miami";
     FAR.lastIndex = 0; if (FAR.test(said)) { FAR.lastIndex = 0; return; } /* Seba named it himself */

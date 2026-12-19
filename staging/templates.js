@@ -110,10 +110,24 @@
      the one place every price enters the frame, in either language,
      however many times it was repeated. */
   function cleanPrice(v, max) {
-    var s = str(v, max + 14);
+    var s = str(v, max + 26);
     var prev;
-    do { prev = s; s = s.replace(/^\s*(?:from|desde)\s*:\s*/i, "").replace(/^\s*(?:from|desde)\s+/i, ""); } while (s !== prev);
+    /* Run 13 (Dec 19, 2026): fills also arrive as "Starting at $49.99"
+       (ES: "A partir de $49.99") — the same starting-price marker in
+       longer words. It was never stripped, so the frame's own marker
+       landed on top: "From Starting at $49.99" / "Desde Starting at
+       $49.99". Strip it here too, in the same repeat loop, so any
+       stack of markers ("From Starting at …") comes off whole. */
+    do { prev = s; s = s.replace(/^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)\s*:\s*/i, "").replace(/^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)\s+/i, ""); } while (s !== prev);
     return str(s, max);
+  }
+  /* Run 13 (Dec 19, 2026): a price string with no amount in it ("Call
+     for quote", "Priced per job") is not a starting price, so the frame
+     must never hang its From/Desde marker on it — run 13's Spanish view
+     read "Desde Call for quote". An amount is a $ figure, a decimal
+     figure, or a number with a currency word. */
+  function priceHasAmount(s) {
+    return /\$\s*\d/.test(s) || /\b\d[\d,]*\.\d{2}\b/.test(s) || /\b\d+\s*(?:dollars|dólares|dolares|usd)\b/i.test(s);
   }
   function photo(p) {
     if (!p) return null;
@@ -518,8 +532,11 @@
     html.push('<section class="svc" id="services"><div class="wrap">' + t2(W.services, "p", "kick") + t2(svcTitle, "h2", "h2 rv") +
       '<div class="svc-grid"><div class="svc-media rvc">' + services.map(function (s, i) { return s.photo ? img(s.photo, i === 0 ? "on" : "", i === 0) : t2(s.name, "div", "svc-ph" + (i === 0 ? " on" : ""), ' aria-hidden="true"'); }).join("") + "</div>" +
       '<ul class="svc-list">' + services.map(function (s, i) {
+        /* Run 13: the From/Desde marker only goes on a real amount;
+           a words-only price ("Call for quote") renders bare. */
+        var pr = s.price ? (priceHasAmount(s.price) ? { en: W.from.en + " " + s.price, es: W.from.es + " " + s.price } : { en: s.price, es: s.price }) : null;
         return '<li class="svc-item' + (i === 0 ? " on" : "") + '"><button type="button" aria-pressed="' + (i === 0) + '">' + t2(s.name, "span", "nm") + t2(s.text, "span", "tx") +
-          (s.price ? '<span class="pr" data-en="' + esc(W.from.en + " " + s.price) + '" data-es="' + esc(W.from.es + " " + s.price) + '">' + esc(W.from.en + " " + s.price) + "</span>" : "") +
+          (pr ? '<span class="pr" data-en="' + esc(pr.en) + '" data-es="' + esc(pr.es) + '">' + esc(pr.en) + "</span>" : "") +
           '<span class="pg" aria-hidden="true"><i></i></span></button></li>';
       }).join("") + "</ul></div></div></section>");
     /* process */
@@ -534,7 +551,7 @@
     if (prices.length) html.push('<section class="prices" id="prices"><div class="wrap">' + t2(sample ? W.pricesEx : W.prices, "p", "kick") + t2(pricesTitle, "h2", "h2 rv") + '<ul class="pl">' +
       prices.map(function (x, i) {
         return '<li class="rv" style="transition-delay:' + (i % 4) * 70 + 'ms"><div>' + t2(x.name, "h3") + (x.note.en ? t2(x.note, "p") : "") + '</div><div class="pv">' +
-          (x.from ? t2(W.from, "span", "pf") : "") + '<span class="pn" translate="no">' + esc(x.price) + "</span>" + (x.unit.en ? t2(x.unit, "span", "pu") : "") + "</div></li>";
+          (x.from && priceHasAmount(x.price) ? t2(W.from, "span", "pf") : "") + '<span class="pn" translate="no">' + esc(x.price) + "</span>" + (x.unit.en ? t2(x.unit, "span", "pu") : "") + "</div></li>";
       }).join("") + "</ul></div></section>");
     /* contact */
     var form = "";

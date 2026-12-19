@@ -18,6 +18,8 @@
  *   mode:  "demo" | "client" | "auto" (default auto: demo if the sample label is present)
  *   facts: string, everything Seba typed in the chat. A claim or price that
  *          appears there counts as supplied by the business, not invented.
+ *   city:  string, the city the app parsed from Seba's build request
+ *          (optional). When given, the site must name that city.
  *   lang:  "en" | "es" for sebaText()
  *   live:  false to skip the live layer
  *   timeoutMs: live layer timeout per viewport (default 20000)
@@ -345,6 +347,31 @@
     if (!tels.length) add(BLOCK, "no-call",
       "There is no tap-to-call button.", "No hay botón para llamar.",
       "Add tap-to-call links (tel:) in the hero, the sticky phone bar and the footer.", []);
+
+    /* 12. the city Seba asked for is named on the page.
+       Run 13 (Dec 19, 2026): a Coral Gables build shipped READY with the
+       city nowhere on the site (brand "Coral Clean", area text "Miami-Dade
+       County"). The app passes the city it parsed from Seba's own request
+       as opts.city (the prepPlace parse in the app); when no city was
+       parsed this rule does not run at all. The full city must appear as
+       a phrase in the visible text or in either language version
+       (data-en / data-es) — a match glued inside a longer word ("Doral"
+       inside "Doralia") does not count. Scripts and styles are not page
+       copy and never count. */
+    var wantCity = norm(opts.city || "");
+    if (wantCity) {
+      var cityParts = [tp.visible];
+      var noScriptHtml = html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ");
+      var cityAttrRe = /\bdata-e(?:n|s)\s*=\s*("([^"]*)"|'([^']*)')/gi, cam;
+      while ((cam = cityAttrRe.exec(noScriptHtml))) cityParts.push(norm(cam[2] != null ? cam[2] : cam[3]));
+      var cityRe = new RegExp("(^|[^\\p{L}\\p{N}])" + wantCity.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^\\p{L}\\p{N}]|$)", "iu");
+      var cityFound = cityParts.some(function (p) { return cityRe.test(p); });
+      if (!cityFound) add(BLOCK, "city-missing",
+        "It never names " + wantCity + ", the city Seba asked for.",
+        "Nunca nombra " + wantCity + ", la ciudad que Seba pidió.",
+        "Name " + wantCity + " on the page — in the hero, a service-area line or the contact section — spelled exactly that way, in the visible text and in both language versions (data-en and data-es).",
+        []);
+    }
 
     return { issues: issues, mode: mode };
   }
