@@ -4503,9 +4503,44 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\btestimonials?\b/gi, "examples"],
       [/\btestimonios?\b/gi, "ejemplos"],
       [/\bwhat\s+(?:our\s+)?(?:customers|clients|neighbors)\s+say\b/gi, "our recent work"],
-      [/\blo\s+que\s+dicen\b/gi, "nuestro trabajo reciente"]
+      [/\blo\s+que\s+dicen\b/gi, "nuestro trabajo reciente"],
+      /* Run 10 (Dec 19, 2026): the families the checker blocks on that
+         this backstop never covered — certified, awards, #1/best, time
+         promises, same-day/24-7, certification-grade eco, rated N.
+         Runs 9 and 10 (prompts 1, 6, 8) died on exactly these: the
+         phrase sat in an ES-only string, an alt attribute, a script
+         literal or a small-print field, the fix rounds could not
+         remove what this pass would not touch, and the rounds ran
+         out. Covered now in the checker's own shapes, EN and ES.
+         The eco-cert shapes run BEFORE plain certified so
+         "certified organic" lands as one phrase. */
+      [/\b100\s*%\s*organic\b/gi, "gentle"],
+      [/\bcertified\s+organic\b/gi, "gentle"],
+      [/\borg[aá]nico\s+certificado\b/gi, "suave"],
+      [/\busda\s+organic\b/gi, "gentle"],
+      [/\bcertified\b/gi, "trusted"],
+      [/\baccredited\b/gi, "trusted"],
+      [/\bcertificad[oa]s?\b/gi, "de confianza"],
+      [/\bacreditad[oa]s?\b/gi, "de confianza"],
+      [/\baward[- ]winning\b/gi, ""],
+      [/\bawards?\b/gi, "projects"],
+      [/\bpremiad[oa]s?\b/gi, ""],
+      [/\bpremios?\b/gi, "trabajos"],
+      [/#\s?1\b/g, ""],
+      [/\bnumber one\b/gi, ""],
+      [/\bn[uú]mero uno\b/gi, ""],
+      [/\bthe best in (town|miami|florida|the city|broward|houston)\b/gi, "a favorite in $1"],
+      [/\bbest in (town|miami|florida|the city|broward|houston)\b/gi, "in $1"],
+      [/\bthe best\b/gi, "a favorite"],
+      [/\b(?:within|inside|in under|under)\s+\d+\s*(?:hours?|days?|minutes?)\b/gi, "quickly"],
+      [/\b\d+\s*-?\s*(?:hour|day)\s+(?:turnaround|response)\b/gi, "quick response"],
+      [/\ben\s+(?:menos\s+de\s+)?\d+\s*(?:horas|d[ií]as|minutos)\b/gi, "rápido"],
+      [/\bsame[- ]day\b/gi, "fast"],
+      [/\bmismo d[ií]a\b/gi, "en el día"],
+      [/\b24\/7\b/g, "7 days a week"],
+      [/\brated\s+\d(?:\.\d)?\b/gi, ""]
     ];
-    function treat(seg){
+    function treat(seg, lite){
       var out = seg;
       RULES.forEach(function (r) {
         out = out.replace(r[0], function (m) { return keep(m) ? m : r[1]; });
@@ -4517,11 +4552,49 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           if (/^(clientes|trabajos|proyectos|hogares)$/i.test(noun)) return "muchos " + noun;
           return "many " + noun;
         });
+      /* Run 10 (Dec 19, 2026): the checker's guarantee/warranty shapes
+         (money-back guarantee, 100% guaranteed, guaranteed results,
+         lifetime / N-year warranty, and the ES forms). A disclaimer is
+         not a claim: a no / not / never / sin / nunca just before the
+         phrase keeps it, mirroring the checker's own negation guard. */
+      out = out.replace(/\bmoney[- ]back guarantee\b|\b100\s*%\s*guarantee\w*\b|\bguaranteed results?\b|\blifetime warrant\w*\b|\b\d+\s*[- ]year warrant\w*\b|\bgarant[ií]a de por vida\b|\bgarant[ií]a de devoluci[oó]n\b|\bresultados garantizados\b/gi,
+        function (m, off, whole) {
+          if (keep(m)) return m;
+          if (/\b(no|not|never|sin|nunca|ning[uú]n)\b[^.]{0,14}$/i.test(String(whole).slice(0, off))) return m;
+          if (/garant/i.test(m)) return /resultados/i.test(m) ? "buenos resultados" : (/devoluci/i.test(m) ? "precios honestos" : "trabajo duradero");
+          if (/money/i.test(m)) return "honest pricing";
+          if (/results/i.test(m)) return "careful work";
+          if (/100/.test(m)) return "done right";
+          return "lasting work";
+        });
+      /* lite (script literals): phrase swaps only, never the whitespace
+         tidy below — a selector like ".nav .wm" passes the prose filter
+         and the tidy would eat the space that makes it a descendant
+         selector. In a literal, a leftover double space is invisible;
+         in code, a moved space is a bug. */
+      if (lite) return out;
       return out.replace(/\s{2,}/g, " ").replace(/\s+([.,!?;:])/g, "$1");
+    }
+    /* Run 10 (Dec 19, 2026): scripts are still never rewritten as code,
+       but the checker reads prose string literals inside them — a claim
+       parked in a script string (run 10, prompt 8) blocked the build
+       forever because this pass skipped scripts whole. Treat ONLY the
+       literals the checker itself reads — same shape, same filter
+       (quotes, 3-400 chars, has a space, no code characters) — and only
+       the claim phrases inside them, so checker and neutralizer now
+       judge exactly the same copy. Style blocks stay untouched. */
+    function treatScript(seg){
+      return seg.replace(/"((?:[^"\\\n]|\\.){3,400})"|'((?:[^'\\\n]|\\.){3,400})'|`([^`]{3,400})`/g, function (m, dq, sq, bq) {
+        var lit = dq != null ? dq : (sq != null ? sq : bq);
+        if (!lit || !/\s/.test(lit) || /[{};=]|=>|\bfunction\b/.test(lit)) return m;
+        var t = treat(lit, true);
+        return t === lit ? m : m.charAt(0) + t + m.charAt(0);
+      });
     }
     var parts = html.split(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>)/gi);
     for (var i = 0; i < parts.length; i++) {
-      if (/^<(script|style)\b/i.test(parts[i])) continue;
+      if (/^<style\b/i.test(parts[i])) continue;
+      if (/^<script\b/i.test(parts[i])) { parts[i] = treatScript(parts[i]); continue; }
       parts[i] = treat(parts[i]);
     }
     return parts.join("");
@@ -4542,6 +4615,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var idx = chatLog.indexOf(entry);
     if (idx < 0) return;
     var mine = [], i, e;
+    /* Run 10 (Dec 19, 2026): when the anchor IS this turn's last fix
+       prompt — showLast's tail anchor after a fix reply that errored,
+       timed out, or was dropped by the turn timer — the walk below
+       never sees it (it only looks BEFORE the anchor) and its pill
+       stayed on screen after the card. A qc anchor belongs to the
+       settling turn: hide it too. Model anchors are unaffected. */
+    if (entry.kind === "qc" && !entry.hide) mine.push(idx);
     for (i = idx - 1; i >= 0; i--) {
       e = chatLog[i];
       if (e.role === "user" && !e.kind) break; /* the request that opened this turn */
@@ -5167,12 +5247,20 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
          one bubble, with its Publish bar */
       chatLog[contIdx].text = assembled;
       saveChat();
+      /* Run 10 (Dec 19, 2026): capture the entry index BEFORE the
+         reset. This read contIdx after it was set to -1, so every
+         build that arrived through continuation reached afterBuild
+         with idx -1: no entry to save the verdict on, turnLast.idx
+         became -1, and collapseTurnPills got undefined and did
+         nothing — run 10's not-ready turns kept both polishing
+         pills on exactly this path. */
+      var cIdx = contIdx;
       contState = null; contIdx = -1;
       dropStream();
       if (!contBubble || !contBubble.parentNode) contBubble = bubble("model", "");
       contBubble.innerHTML = renderRich(assembled);
       var ch = extractHtml(assembled);
-      var cb = contBubble, cIdx = contIdx;
+      var cb = contBubble;
       contBubble = null;
       scrollDown();
       if (ch && replyBuildValid(assembled)) { afterBuild(cb, ch, cIdx); return; }
