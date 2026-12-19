@@ -5461,6 +5461,20 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       qcState = qcState || { rounds: 0 };
       qcState.rounds++;
       chatLog[rIdx].qcFailed = true;
+      /* Run 16 prompt 8 (Dec 19, 2026): the consumed reply's bubble
+         stayed in the transcript as an empty outline at the settle.
+         Its text is a site-json block — renderRich shows nothing for
+         it, and a fix round empties the stream bubble outright — so
+         the bubble reads as a blank pill shape, and the round-9 pill
+         sweep never saw it (that sweep removes .tmsg.note pills;
+         these are .tmsg.model stream bubbles). A reply that could
+         not be used is never shown: hide the entry so a re-render
+         agrees, and take its bubble out now — the same treatment the
+         no-block nudge below already gives a consumed reply. The
+         entry itself stays in the log, so the door keeps the
+         context of what it sent. */
+      chatLog[rIdx].hide = true;
+      if (target && target.parentNode) target.parentNode.removeChild(target);
       chatLog.push({ role: "user", text: "QUALITY CHECK FAILED. Your site-json block could not be used: " + tpBad.error + ". Send the complete corrected site-json block, valid JSON, every field from the format.", kind: "qc", n: 1, id: newMsgId() });
       saveChat();
       renderEntry(chatLog[chatLog.length - 1]);
@@ -5498,6 +5512,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     } else if (!turnIsChat && reply.indexOf("```") >= 0) {
       /* a block came back that is not a usable site (Dec 18 batch: the turn went quiet after
          "Building... Estimate: 3 minutes"): never end on that line alone */
+      /* Run 16 prompt 8 (Dec 19, 2026): this is the exit that shape
+         lands in — two site-json replies consumed by the QC loop,
+         the third falls through to here. The final reply's own
+         bubble (emptied by the fix-round paint, invisible for a
+         site-json block) stayed next to the failure line as one
+         more empty outline. It could not be used either: hide the
+         entry and take the bubble out, like the branch above. */
+      chatLog[rIdx].hide = true;
+      if (target && target.parentNode) target.parentNode.removeChild(target);
       collapseTurnPills(chatLog[chatLog.length - 1]); /* Run 12: failure settle */
       pushError(overCap() ? tt("capStop") : tt("buildNone"));
     }

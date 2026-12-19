@@ -155,6 +155,15 @@
     out = out.replace(/\s*\|\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+\$\s*\d[\d.,]*/gi, "");
     out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)(?:\s+\$\s*\d[\d.,]*)?\s*(?:\||[-–—:])\s*/i, "");
     out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+\$\s*\d[\d.,]*\s+/i, "");
+    /* Run 16 prompt 5 (Dec 19, 2026): the marker can be followed by a
+       unit instead of an amount ("Starting at per slice" on a card
+       whose price line reads "From $3"): every pattern above needs an
+       amount or a separator after the marker, so that shape survived.
+       This scrubber only ever runs on a card that renders a marked
+       price, so a leading marker phrase at the head comes off
+       whatever follows it. Head only: a marker phrase mentioned
+       mid-sentence is content, not a price marker, and stays. */
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+/i, "");
     return out.replace(/\s{2,}/g, " ").trim();
   }
   /* Run 15 (Dec 19, 2026): prompt 7's salon shipped a second "Desde"
@@ -660,7 +669,17 @@
     }
     /* services */
     var svcTitle = bi(fill.services_title, 70, "What we do.", "Lo que hacemos.");
-    html.push('<section class="svc" id="services"><div class="wrap">' + t2(W.services, "p", "kick") + t2(svcTitle, "h2", "h2 rv") +
+    /* Run 16 prompt 3 (Dec 19, 2026): the example-prices label lived
+       only inside the prices section, so a sample build whose prices
+       ride on the services alone (no prices list in the fill, or every
+       prices entry dropped by the normalize filter above) rendered
+       prices with no label anywhere on the page. When a sample build
+       renders any price but has no prices section, the services
+       section carries the label instead. A sample build with no
+       prices anywhere gets no label, and client builds are
+       unchanged: their label stays in the prices section. */
+    var svcExLabel = (sample && !prices.length && services.some(function (s) { return !!s.price; })) ? t2(W.pricesEx, "p", "kick") : "";
+    html.push('<section class="svc" id="services"><div class="wrap">' + t2(W.services, "p", "kick") + t2(svcTitle, "h2", "h2 rv") + svcExLabel +
       '<div class="svc-grid"><div class="svc-media rvc">' + services.map(function (s, i) { return s.photo ? img(s.photo, i === 0 ? "on" : "", i === 0) : t2(s.name, "div", "svc-ph" + (i === 0 ? " on" : ""), ' aria-hidden="true"'); }).join("") + "</div>" +
       '<ul class="svc-list">' + services.map(function (s, i) {
         /* Run 13: the From/Desde marker only goes on a real amount;
