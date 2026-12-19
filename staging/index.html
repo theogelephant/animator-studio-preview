@@ -2004,11 +2004,17 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   function renderEntry(entry){
     if (entry.hide) return document.createElement("div"); /* a no-build reply that was asked again: never shown */
-    if (entry.kind === "photo-req") return noteBubble(tt("photoReqPre")); /* never the search words (Dec 18 batch) */
-    if (entry.kind === "photo-res") return noteBubble(entry.fallback ? tt("photosGen") : (entry.found > 0 ? tt("photosFound") : tt("photosNone")));
-    if (entry.kind === "cont") return noteBubble(tt("contStatus").replace(/%N%/g, entry.part || 2));
-    if (entry.kind === "qc") { var qd = noteBubble(tt("qcFixNote").replace(/%N%/g, entry.n || 1)); if (entry.id) qd.setAttribute("data-qid", entry.id); return qd; } /* Run 13: stamp the pill with its entry id so collapseTurnPills can remove the exact node (see there) */
+    /* Run 15 (Dec 19, 2026): every node this renders carries its
+       entry's id (data-eid), not just the qc pills' data-qid.
+       collapseTurnPills' settle sweep scopes itself by the turn's
+       opening request node, and it can only find that node by a
+       stamp that survives re-renders. */
+    if (entry.kind === "photo-req") { var pr1 = noteBubble(tt("photoReqPre")); if (entry.id) pr1.setAttribute("data-eid", entry.id); return pr1; } /* never the search words (Dec 18 batch) */
+    if (entry.kind === "photo-res") { var pr2 = noteBubble(entry.fallback ? tt("photosGen") : (entry.found > 0 ? tt("photosFound") : tt("photosNone"))); if (entry.id) pr2.setAttribute("data-eid", entry.id); return pr2; }
+    if (entry.kind === "cont") { var pr3 = noteBubble(tt("contStatus").replace(/%N%/g, entry.part || 2)); if (entry.id) pr3.setAttribute("data-eid", entry.id); return pr3; }
+    if (entry.kind === "qc") { var qd = noteBubble(tt("qcFixNote").replace(/%N%/g, entry.n || 1)); if (entry.id) { qd.setAttribute("data-qid", entry.id); qd.setAttribute("data-eid", entry.id); } return qd; } /* Run 13: stamp the pill with its entry id so collapseTurnPills can remove the exact node (see there) */
     var b = bubble(entry.role, entry.fix ? "" : entry.text);
+    if (entry.id) b.setAttribute("data-eid", entry.id);
     if (entry.role === "user" && entry.photos && entry.photos.length) {
       var tw = document.createElement("div");
       tw.className = "tupthumbs";
@@ -4637,14 +4643,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        stayed on screen after the card. A qc anchor belongs to the
        settling turn: hide it too. Model anchors are unaffected. */
     if (entry.kind === "qc" && !entry.hide) mine.push(idx);
+    /* Run 15 (Dec 19, 2026): remember where this turn opened. The
+       sweep at the end of this function scopes itself by that entry:
+       everything the turn rendered sits after its request bubble in
+       the transcript, and no earlier turn's node does. */
+    var openIdx = (entry.role === "user" && !entry.kind) ? idx : -1;
     for (i = idx - 1; i >= 0; i--) {
       e = chatLog[i];
-      if (e.role === "user" && !e.kind) break; /* the request that opened this turn */
+      if (e.role === "user" && !e.kind) { openIdx = i; break; } /* the request that opened this turn */
       if (e.kind === "qc" && !e.hide) mine.push(i);
     }
-    if (!mine.length) return;
-    var ord = {}, n = 0, j;
-    for (j = 0; j < chatLog.length; j++) if (chatLog[j].kind === "qc" && !chatLog[j].hide) { ord[j] = n; n++; }
     mine.forEach(function (ix) { chatLog[ix].hide = true; });
     saveChat();
     /* Run 9 (Dec 19, 2026): match the pill wording in BOTH languages.
@@ -4657,6 +4665,40 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        either language's exact qcFixNote wording. */
     var pillTexts = [tt("qcFixNote")];
     ["en", "es"].forEach(function (lg) { var s = TSTR[lg] && TSTR[lg].qcFixNote; if (s && pillTexts.indexOf(s) < 0) pillTexts.push(s); });
+    /* Run 15 (Dec 19, 2026): the DOM sweep. The id and ordinal passes
+       below kept missing 1–2 pill nodes on long or re-rendered turns
+       (run 13's shells; run 15 prompts 4, 6 and 8): nodes whose
+       entries had left the log, or nodes a re-render recreated
+       without their stamp, match neither pass. So after those passes,
+       sweep the settled turn's own stretch of the transcript — every
+       node after the turn's opening request bubble — and remove any
+       pill bubble still standing there, whatever its log state. The
+       scope is strictly positional: nodes at or before the request
+       bubble belong to earlier turns and are never touched. The
+       boundary node is found by the data-eid stamp renderEntry now
+       puts on every node; for entries written before the stamp
+       existed, the request bubble is matched by its exact text. If
+       the turn's opening request cannot be located in the DOM, the
+       sweep does not run — an unscoped sweep could eat an earlier
+       turn's still-running pills. When the walk found no opening
+       request, the whole log is this turn and the sweep starts at
+       the top of the transcript. */
+    function sweepTurn(){
+      var boundary = null, ai;
+      if (openIdx >= 0) {
+        var oe = chatLog[openIdx];
+        if (oe && oe.id) { var all = msgsEl.querySelectorAll(".tmsg"); for (ai = 0; ai < all.length; ai++) if (all[ai].getAttribute && all[ai].getAttribute("data-eid") === oe.id) { boundary = all[ai]; break; } }
+        if (!boundary && oe) { var ub = msgsEl.querySelectorAll(".tmsg.user"); for (ai = 0; ai < ub.length; ai++) if (ub[ai].textContent === oe.text) { boundary = ub[ai]; break; } }
+        if (!boundary) return;
+      }
+      var node = boundary ? boundary.nextSibling : msgsEl.firstChild, nx;
+      while (node) {
+        nx = node.nextSibling;
+        var cn = " " + (node.className || "") + " ";
+        if (cn.indexOf(" tmsg ") >= 0 && cn.indexOf(" note ") >= 0 && pillTexts.indexOf(node.textContent) >= 0 && node.parentNode) node.parentNode.removeChild(node);
+        node = nx;
+      }
+    }
     /* Run 13 (Dec 19, 2026): remove this turn's pill bubbles by the
        entry id stamped on them at render (renderEntry's qc branch).
        The text/ordinal matching below re-derives which node belongs to
@@ -4667,9 +4709,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        wrong node or on none, while the log side still hides the entry:
        the bubble is stranded on screen (run 13 prompts 4 and 6 kept
        pill shells after their text was gone from the transcript).
-       The id cannot diverge: the node carries its entry's id. The
-       text/ordinal pass stays below as the fallback for bubbles
-       rendered before the stamp existed. */
+       The id cannot diverge: the node carries its entry's id. */
     var idOf = {}, mi;
     for (mi = 0; mi < mine.length; mi++) if (chatLog[mine[mi]].id) idOf[chatLog[mine[mi]].id] = 1;
     var tagged = msgsEl.querySelectorAll(".tmsg.note"), tn;
@@ -4677,11 +4717,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       var qid = tagged[tn].getAttribute ? tagged[tn].getAttribute("data-qid") : null;
       if (qid && idOf[qid] && tagged[tn].parentNode) tagged[tn].parentNode.removeChild(tagged[tn]);
     }
-    var divs = msgsEl.querySelectorAll(".tmsg.note"), targets = [], d;
-    for (d = 0; d < divs.length; d++) if (pillTexts.indexOf(divs[d].textContent) >= 0) targets.push(divs[d]);
-    mine.map(function (ix) { return ord[ix]; }).sort(function (a, b) { return b - a; }).forEach(function (o) {
-      if (targets[o] && targets[o].parentNode) targets[o].parentNode.removeChild(targets[o]);
-    });
+    /* Run 15 (Dec 19, 2026): the old text/ordinal fallback pass is
+       RETIRED here. It re-derived this turn's nodes from two
+       independently ordered lists — the log's visible qc entries
+       and the transcript's pill-text nodes — and whenever the two
+       sequences diverged by one, its removal landed on a node
+       OUTSIDE the settling turn: the round-9 harness reproduces it
+       eating a previous turn's pill bubble on an ordinary settle.
+       Its one legitimate case — a bubble rendered before the id
+       stamp existed, sitting inside the settling turn — is exactly
+       what the sweep below removes by scope. Outside the turn,
+       removing a pill was never this settle's business. */
+    sweepTurn(); /* Run 15: whatever the bookkeeping missed, the scope catches */
   }
 
   function afterBuild(bubbleEl, html, idx){
@@ -4954,6 +5001,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     return kept.length ? new RegExp("(?:^|[^a-z])(?:" + kept.join("|") + ")(?:[^a-z]|$)") : null;
   })();
   function libIsAction(e) { return !!LIB_ACTION_RE && (LIB_ACTION_RE.test(deacc(e[2])) || LIB_ACTION_RE.test(deacc(e[3]))); }
+  /* Run 15 (Dec 19, 2026): the same action test for a single caption
+     string. Door-supplied photos DO arrive with a readable caption:
+     every candidate the door answers carries an `alt` string, and
+     the pick loop in resolveSitePhotos already reads it at
+     assignment time (photoFits, the old-photo screen). It was the
+     hero ranking that never looked at it — it only ranked library
+     entries. altIsAction lets the hero choice rank door candidates
+     by their own captions too. */
+  function altIsAction(alt) { return !!LIB_ACTION_RE && LIB_ACTION_RE.test(deacc(alt)); }
+  function photoAltAction(p) { return !!p && !!p.alt && (altIsAction(p.alt.en || "") || altIsAction(p.alt.es || "")); }
   function tradeInfo(trade){
     var t = deacc(trade);
     if (!t) return null;
@@ -5079,6 +5136,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     JSON.stringify(fill).replace(/"url"\s*:\s*"([^"]+)"/g, function (m, u) { used[u] = 1; return m; });
     var LEADS = { "pressure washing": "pressure washing", "auto detailing": "car", "landscaping": "landscaping", "tree service": "tree", "pool": "pool", "cleaning": "house cleaning", "mechanic": "mechanic", "barber": "barber", "salon": "salon", "bakery": "bakery", "restaurant": "food", "remodeling": "home", "painting": "painting", "roofing": "roof", "tile": "tile", "fencing": "fence", "hvac": "air conditioner" };
     var pst = { asked: 0, got: 0, dup: 0, credit: 0, off: 0, offAlts: [], doorFail: 0, src: {}, placed: 0, lib: 0 };
+    /* Run 15: tag the hero slot (photoSlots always puts it first:
+       fill.hero's photo) so the door pass can rank its candidates
+       by caption, the way the library pass ranks its entries. */
+    slots.forEach(function (sl) { if (sl.h === fill.hero && sl.k === "photo") sl.isHero = 1; });
     var nSlots = slots.length;
     var lead = ti ? (LEADS[ti.key] || ti.words[0]) : "", bank = (ti ? ti.bank : []).slice(), asked = {};
     function q(sl, pass){
@@ -5107,7 +5168,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
               var r = rs[j] || {}, cands = [r].concat(Array.isArray(r.more) ? r.more : []), pick = null;
               pst.asked++;
               if (r.source) pst.src[r.source] = (pst.src[r.source] || 0) + 1;
-              for (var c = 0; c < cands.length && !pick; c++) {
+              for (var c = 0; c < cands.length; c++) {
                 var x = cands[c] || {};
                 /* a Pexels photo with no description is trusted only on the tested trade searches (passes 2 and 3) */
                 var notPx = !/^https:\/\/images\.pexels\.com\//.test(x.url || "");
@@ -5115,7 +5176,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
                 var okAlt = !oldish && photoFits(x.alt, words, bad) || (pass > 1 && !String(x.alt || "").trim() && /^https:\/\/images\.pexels\.com\//.test(x.url));
                 if (x.url) { pst.got++; if (used[x.url]) pst.dup++; else if (x.credit) pst.credit++; else if (!okAlt) { pst.off++; if (pst.offAlts.length < 4) pst.offAlts.push(String(x.alt || "(no description)").slice(0, 50)); } }
                 /* a photo that needs a credit line is skipped: the page has no place to credit it */
-                if (x.url && !used[x.url] && !x.credit && okAlt) pick = x;
+                if (x.url && !used[x.url] && !x.credit && okAlt) {
+                  if (!sl.isHero) { pick = x; break; }
+                  /* Run 15: the hero ranks the door's candidates by
+                     their own captions, the same rule the library
+                     pass applies to its entries — the first
+                     acceptable candidate stays as the fallback, but
+                     an alternate that shows the trade in action
+                     (altIsAction on the candidate's own alt) wins
+                     the hero. */
+                  if (altIsAction(x.alt)) { pick = x; break; }
+                  if (!pick) pick = x;
+                }
               }
               if (pick) {
                 used[pick.url] = 1;
@@ -5172,8 +5244,21 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         /* a missing hero MOVES a photo from elsewhere (never copies it): the template shows each photo once */
         if (fill.hero && !(fill.hero.photo && fill.hero.photo.url)) {
           var moved = null;
-          if (fill.gallery && fill.gallery.length) moved = fill.gallery.shift();
+          /* Run 15: the promoted photo becomes the hero, so the same
+             action preference applies — a donor whose caption shows
+             the trade being done moves up before a result shot. The
+             caption read here is the one the placed photo carries:
+             for a library donor that is the library's own caption;
+             for a door donor it is the slot's alt from the build
+             block (the door's own alt is read at pick time, in ask
+             above, and is not retained on the placed photo). */
+          if (fill.gallery && fill.gallery.length) {
+            var gi2 = -1;
+            for (var gg = 0; gg < fill.gallery.length; gg++) if (photoAltAction(fill.gallery[gg])) { gi2 = gg; break; }
+            moved = gi2 >= 0 ? fill.gallery.splice(gi2, 1)[0] : fill.gallery.shift();
+          }
           if (!moved && fill.story && fill.story.after && fill.story.after.url) { moved = fill.story.after; fill.story.after = null; }
+          if (!moved) (fill.services || []).some(function (sv) { if (sv && sv.photo && sv.photo.url && photoAltAction(sv.photo)) { moved = sv.photo; sv.photo = null; return true; } return false; });
           if (!moved) (fill.services || []).some(function (sv) { if (sv && sv.photo && sv.photo.url) { moved = sv.photo; sv.photo = null; return true; } return false; });
           fill.hero.photo = moved;
         }

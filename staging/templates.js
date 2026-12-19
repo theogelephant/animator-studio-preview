@@ -117,8 +117,14 @@
        longer words. It was never stripped, so the frame's own marker
        landed on top: "From Starting at $49.99" / "Desde Starting at
        $49.99". Strip it here too, in the same repeat loop, so any
-       stack of markers ("From Starting at …") comes off whole. */
-    do { prev = s; s = s.replace(/^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)\s*:\s*/i, "").replace(/^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)\s+/i, ""); } while (s !== prev);
+       stack of markers ("From Starting at …") comes off whole.
+       Run 15 (Dec 19, 2026): the same marker in one more wording,
+       "Starting from $200" (run 15 prompt 6's cards stacked it over
+       the frame's "From"), joins the strip set. Its ES twin was
+       checked for in templates.js, checker.js and brain.txt: "A
+       partir de" is the only ES long form anywhere in the codebase,
+       already stripped since run 13. */
+    do { prev = s; s = s.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s*:\s*/i, "").replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+/i, ""); } while (s !== prev);
     return str(s, max);
   }
   /* Run 13 (Dec 19, 2026): a price string with no amount in it ("Call
@@ -141,15 +147,41 @@
      marked price, so the marker survives exactly once, attached to
      the price itself. Mid-prose price mentions are untouched. */
   function markerOnly(s) {
-    return /^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)[\s.:|–—-]*$/i.test(String(s || ""));
+    return /^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)[\s.:|–—-]*$/i.test(String(s || ""));
   }
   function scrubPriceHead(s) {
     var out = String(s || "");
     if (markerOnly(out)) return "";
-    out = out.replace(/\s*\|\s*(?:from|desde|starting\s+at|a\s+partir\s+de)\s+\$\s*\d[\d.,]*/gi, "");
-    out = out.replace(/^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)(?:\s+\$\s*\d[\d.,]*)?\s*(?:\||[-–—:])\s*/i, "");
-    out = out.replace(/^\s*(?:from|desde|starting\s+at|a\s+partir\s+de)\s+\$\s*\d[\d.,]*\s+/i, "");
+    out = out.replace(/\s*\|\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+\$\s*\d[\d.,]*/gi, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)(?:\s+\$\s*\d[\d.,]*)?\s*(?:\||[-–—:])\s*/i, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+\$\s*\d[\d.,]*\s+/i, "");
     return out.replace(/\s{2,}/g, " ").trim();
+  }
+  /* Run 15 (Dec 19, 2026): prompt 7's salon shipped a second "Desde"
+     per service — one line read "Desde $45 al servicio" and the price
+     row read "Desde / $45 / por servicio". Round 14 scrubbed a
+     service's name and text only when the service carried its own
+     priced amount, and never touched the service price's own unit
+     tail. Two carriers survived: (1) a service with NO price of its
+     own whose text opens with the marked price the prices list also
+     renders; (2) a service price that carries its unit inside the
+     string ("$45 al servicio") while the prices list renders the
+     same service's same amount with its own unit ("por servicio").
+     amtOf pulls the numeric amount out of a price string so the two
+     presentations can be recognized as the same price. */
+  function amtOf(s) {
+    var m = /\$\s*(\d[\d,]*(?:\.\d{1,2})?)/.exec(String(s || ""));
+    if (!m) m = /(\d[\d,]*(?:\.\d{1,2})?)\s*(?:dollars|dólares|dolares|usd)\b/i.exec(String(s || ""));
+    return m ? parseFloat(m[1].replace(/,/g, "")) : null;
+  }
+  function headAmtOf(s) {
+    var m = /^\s*(?:from|desde|starting\s+at|starting\s+from|a\s+partir\s+de)\s+(.+)$/i.exec(String(s || ""));
+    return m ? amtOf(m[1]) : null;
+  }
+  /* a scrubbed remainder that is only a unit fragment ("al servicio",
+     "per visit") is not a description: the line goes away entirely */
+  function unitFragment(s) {
+    return /^\s*(al|por|per|for|a)\s+[\wáéíóúñü ]{1,26}$/i.test(String(s || "")) && !/\d/.test(String(s || ""));
   }
   function scrubBi(b) { return { en: scrubPriceHead(b.en), es: scrubPriceHead(b.es) }; }
   function photo(p) {
@@ -292,11 +324,53 @@
        is not marker-only and still renders bare (run 13). On a card
        whose price does carry an amount, the marker comes off the name
        and text so it appears only on the price line. */
+    /* Run 15: the prices list's amounts by service name (either
+       language), read from the raw fill before the prices normalize
+       below runs. A service and its prices-list row are the same
+       price presented twice; the map lets the scrub below recognize
+       the repetition. */
+    var priceAmtByName = {};
+    (Array.isArray(fill.prices) ? fill.prices : []).forEach(function (x) {
+      var a = amtOf(cleanPrice(x && x.price, 24));
+      if (a === null) return;
+      var xn = bi(x && x.name, 60);
+      [xn.en, xn.es].forEach(function (nm) { var k = nm.trim().toLowerCase(); if (k && priceAmtByName[k] === undefined) priceAmtByName[k] = a; });
+    });
+    function listedAmt(s) {
+      var a = priceAmtByName[s.name.en.trim().toLowerCase()];
+      return a !== undefined ? a : (priceAmtByName[s.name.es.trim().toLowerCase()] !== undefined ? priceAmtByName[s.name.es.trim().toLowerCase()] : null);
+    }
     services.forEach(function (s) {
       if (s.price && !priceHasAmount(s.price) && markerOnly(s.price)) s.price = "";
       if (s.price && priceHasAmount(s.price)) {
+        var la = listedAmt(s), pa = amtOf(s.price);
         var snm = scrubBi(s.name); if (snm.en) s.name = snm;
         s.text = scrubBi(s.text);
+        /* Run 15, carrier (2): the service price carries its unit
+           inside the string ("$45 al servicio") and the prices list
+           renders the same service's same amount with its own unit:
+           the service line keeps the bare amount, the unit is stated
+           once, on the prices row. With no matching prices row the
+           string is the only presentation and stays whole (run 13's
+           "From $49.99 per visit" anchor). */
+        if (la !== null && pa !== null && la === pa) {
+          var bare = /\$\s*\d[\d,]*(?:\.\d{1,2})?/.exec(s.price);
+          if (bare && bare[0] !== s.price) s.price = bare[0];
+        }
+      } else if (!s.price) {
+        /* Run 15, carrier (1): no price of its own, but the name or
+           text opens with the marked price the prices list renders
+           for this same service — the head repeats the row's marker,
+           so it comes off (only when the head's amount is the listed
+           amount; a different amount is a different price and stays).
+           A remainder that is only a unit fragment is dropped whole. */
+        var la2 = listedAmt(s);
+        if (la2 !== null) {
+          ["en", "es"].forEach(function (lg) {
+            if (headAmtOf(s.name[lg]) === la2) { var nn = scrubPriceHead(s.name[lg]); if (nn) s.name[lg] = nn; }
+            if (headAmtOf(s.text[lg]) === la2) { var nt = scrubPriceHead(s.text[lg]); s.text[lg] = (nt && !unitFragment(nt)) ? nt : ""; }
+          });
+        }
       }
     });
     if (services.length < 2) throw new Error("need at least 2 services");
