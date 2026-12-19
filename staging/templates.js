@@ -77,7 +77,17 @@
 
   /* ---------------- validation helpers ---------------- */
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
-  function str(v, max) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max || 400); }
+  function str(v, max) {
+    var s = String(v == null ? "" : v).replace(/\s+/g, " ").trim(), m = max || 400;
+    if (s.length <= m) return s;
+    /* Run 7 (Dec 18, 2026): the old hard slice cut captions mid-word
+       ("starting price per 6-inc", "starting price for multi"). Cut at
+       the last space that keeps most of the budget instead; only one
+       unbroken word longer than the budget is still cut hard. */
+    var cut = s.slice(0, m), sp = cut.lastIndexOf(" ");
+    if (sp > m * 0.6) cut = cut.slice(0, sp).replace(/[\s,;:.]+$/, "");
+    return cut;
+  }
   function bi(v, max, fallbackEn, fallbackEs) {
     var en = "", es = "";
     if (v && typeof v === "object") { en = str(v.en, max); es = str(v.es, max); }
@@ -225,7 +235,7 @@
     /* run 5: the contact block only gets a photo nothing else on the page shows */
     contactPhoto = spare() || (gallery.length > 3 ? gallery.pop() : null);
     var prices = (Array.isArray(fill.prices) ? fill.prices : []).slice(0, 10).map(function (x) {
-      return { name: bi(x && x.name, 60), note: bi(x && x.note, 140), price: str(x && x.price, 16), unit: bi(x && x.unit, 24), from: !!(x && x.from) };
+      return { name: bi(x && x.name, 60), note: bi(x && x.note, 140), price: str(x && x.price, 16), unit: bi(x && x.unit, 48), from: !!(x && x.from) };
     }).filter(function (x) { return x.name.en && /\d/.test(x.price); });
     var pricesTitle = bi(fill.prices_title, 70, "Straight prices.", "Precios claros.");
     var C = fill.contact || {};
