@@ -220,7 +220,7 @@
     services.forEach(function (s) { if (!s.photo) { s.photo = spare(); if (!s.photo) warnings.push("service \"" + s.name.en + "\" has no photo: a name panel shows instead"); } });
 
     var process = (Array.isArray(fill.process) ? fill.process : []).slice(0, 3).map(function (p) { return { title: bi(p && p.title, 50), text: bi(p && p.text, 180) }; }).filter(function (p) { return p.title.en; });
-    var gallery = galleryIn.filter(function (g0) { if (taken[g0.url]) return false; taken[g0.url] = 1; return true; }).slice(0, 8);
+    var gallery = galleryIn.filter(function (g0) { if (taken[g0.url]) return false; taken[g0.url] = 1; return true; }).slice(0, 6);
     if (gallery.length && gallery.length < 3) { galleryIn = gallery.concat(galleryIn); gallery.forEach(function (g1) { delete taken[g1.url]; }); gallery = []; }
     /* run 5: the contact block only gets a photo nothing else on the page shows */
     contactPhoto = spare() || (gallery.length > 3 ? gallery.pop() : null);
@@ -274,6 +274,7 @@
     var css = [
       ":root{--light:#efede8;--light2:#e4e1da;--dark:#141517;--ink:" + theme.ink + ";--ink2:" + theme.ink2 + ";--paper:" + theme.paper + ";--paper2:" + theme.paper2 + ";--stone:" + theme.stone + ";--acc:" + accent + ";",
       "--disp:'" + fonts.display + "',Georgia,serif;--ital:'" + fonts.ital + "',Georgia,serif;--body:Inter,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;--pad:clamp(22px,5.2vw,76px);--nav:64px}",
+      "h1,h2,h3,p,li,.nm,.tx,.kick,.wm{overflow-wrap:anywhere}",
       "*,*::before,*::after{box-sizing:border-box}html{background:var(--ink);-webkit-text-size-adjust:100%;scroll-padding-top:80px}",
       "body{margin:0;background:var(--ink);color:var(--paper);font:400 17px/1.6 var(--body);overflow-x:clip}",
       "img{display:block;max-width:100%;height:auto}a{color:inherit}button{font:inherit;color:inherit}",
