@@ -4411,6 +4411,26 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (!L.el || !L.el.parentNode) L.el = bubble("model", "");
     else msgsEl.appendChild(L.el); /* the card lands last, under the status lines */
     addBuildCard(L.el, L.html, L.qc);
+    /* Run 9 (Dec 19, 2026): this is the not-ready settle path — a fix
+       round that errored, timed out, hit the cap or brought no usable
+       build lands the last checked build's card here. It never ran
+       the pill collapse the afterBuild settle paths run, so run 9's
+       two not-ready turns (prompts 1 and 8) kept their "Polishing a
+       few details…" pills after settling while all 5 ready turns
+       ended clean. Same collapse, same point: right after the card.
+       Two anchors: collapseTurnPills walks BACKWARD from its entry,
+       and this turn's entries straddle the checked build — the fix
+       prompts before it, plus the last fix prompt and the failed fix
+       reply after it — so collapse from the checked build AND from
+       the turn's last entry. Each walk stops at the turn's own
+       request, and already-hidden entries are skipped, so the pair
+       covers the whole turn and nothing outside it. The tail anchor
+       is this turn's own last entry: the first entry after the
+       checked build that is not a genuine new request. */
+    collapseTurnPills(entry);
+    var tailIdx = L.idx;
+    while (tailIdx + 1 < chatLog.length && !(chatLog[tailIdx + 1].role === "user" && !chatLog[tailIdx + 1].kind)) tailIdx++;
+    if (tailIdx !== L.idx) collapseTurnPills(chatLog[tailIdx]);
     scrollDown();
     finishTurn();
     return true;
@@ -4532,9 +4552,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     for (j = 0; j < chatLog.length; j++) if (chatLog[j].kind === "qc" && !chatLog[j].hide) { ord[j] = n; n++; }
     mine.forEach(function (ix) { chatLog[ix].hide = true; });
     saveChat();
-    var pill = tt("qcFixNote");
+    /* Run 9 (Dec 19, 2026): match the pill wording in BOTH languages.
+       The pills were rendered by tt() while the turn was running, when
+       turnEs picks the turn's language; at settle time tt() can
+       resolve to the other language (addBuildCard may already have
+       finished the turn, so busy is false and the UI language rules),
+       and a Spanish turn's pills then never matched and stayed on
+       screen. Settling must not depend on display language: accept
+       either language's exact qcFixNote wording. */
+    var pillTexts = [tt("qcFixNote")];
+    ["en", "es"].forEach(function (lg) { var s = TSTR[lg] && TSTR[lg].qcFixNote; if (s && pillTexts.indexOf(s) < 0) pillTexts.push(s); });
     var divs = msgsEl.querySelectorAll(".tmsg.note"), targets = [], d;
-    for (d = 0; d < divs.length; d++) if (divs[d].textContent === pill) targets.push(divs[d]);
+    for (d = 0; d < divs.length; d++) if (pillTexts.indexOf(divs[d].textContent) >= 0) targets.push(divs[d]);
     mine.map(function (ix) { return ord[ix]; }).sort(function (a, b) { return b - a; }).forEach(function (o) {
       if (targets[o] && targets[o].parentNode) targets[o].parentNode.removeChild(targets[o]);
     });

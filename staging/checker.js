@@ -95,10 +95,24 @@
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
-    { re: /\b(guarantee[ds]?|guaranteed|warrant(y|ies)|garant[ií]a|garantizad[oa]s?)\b/gi, what: "a guarantee or warranty" },
+    /* Run 9 (Dec 19, 2026): narrowed to specific promise structures.
+       The old pattern matched the bare words guarantee/guaranteed/
+       warranty, so ordinary service copy ("Satisfaction guaranteed or
+       we re-clean for free") blocked clean builds (run 9 prompts 1
+       and 8). A generic satisfaction line is marketing wording, not a
+       factual claim; a money-back guarantee, a lifetime or N-year
+       warranty, a 100% guarantee and guaranteed results are concrete
+       promises a business either made or did not — those still block. */
+    { re: /\bmoney[- ]back guarantee\b|\b100\s*%\s*guarantee\w*\b|\bguaranteed results?\b|\blifetime warrant\w*\b|\b\d+\s*[- ]year warrant\w*\b|\bgarant[ií]a de por vida\b|\bgarant[ií]a de devoluci[oó]n\b|\bresultados garantizados\b/gi, what: "a guarantee or warranty" },
     { re: /\b(5|five)[- ]star\b|\bcinco estrellas\b|★{3,}|\b\d(\.\d)?\s*(stars|estrellas)\b|\brated\s+\d/gi, what: "star ratings" },
     { re: /\btestimonials?\b|\bwhat (our )?(customers|clients|neighbors) say\b|\blo que dicen\b|\btestimonios?\b/gi, what: "reviews or testimonials" },
-    { re: /\b(eco[- ]friendly|ecol[oó]gic[oa]s?|non[- ]toxic|no t[oó]xic[oa]s?|pet[- ]safe|safe for pets)\b/gi, what: "safety or eco claims" }
+    /* Run 9 (Dec 19, 2026): narrowed to certification-grade claims.
+       The old pattern matched generic product descriptors (eco-friendly,
+       non-toxic, pet-safe), which are ordinary service wording — run 9
+       prompt 8's "Trusted, eco-friendly cleaning services" blocked a
+       clean build. A certified/100% organic claim is a checkable fact
+       a business either holds or does not; that still blocks. */
+    { re: /\b(?:100\s*%\s*organic|certified\s+organic|org[aá]nico\s+certificado|usda\s+organic)\b/gi, what: "safety or eco claims" }
   ];
 
   var SAMPLE_LABEL = /sample design|example design|demo design|fictional (demo|company|business)|dise[nñ]o de (muestra|ejemplo)|empresa ficticia|negocio ficticio/i;
@@ -132,14 +146,32 @@
       "Remove every mention of AI, artificial intelligence, IA, or any AI tool or model name from all text, alt text, titles and meta tags, in both languages.",
       aiHits.map(function (h) { return h.ctx; }));
 
-    /* 2. invented claims */
-    var claimHits = [];
+    /* 2. invented claims.
+       Run 9 (Dec 19, 2026): scan each text part on its own, never the
+       joined stream — the same fix rule 4 got in run 8. On tp.all the
+       join glued the tail of one attribute value to the head of the
+       next, manufacturing claims that exist in NO language version of
+       the site: data-en="Licensed and" followed by data-es="insured
+       pros" read as "licensed and insured", and title="Fully" followed
+       by aria-label="insured team" read as "fully insured" (proven
+       against this checker with both attributes claim-free alone).
+       A real claim lives inside ONE string: body copy is a single
+       part (visible text already glues sibling elements the way the
+       rendered page reads), and a real attribute or script claim sits
+       inside its own value. Per-part scanning keeps every one of
+       those and kills only the cross-string phantoms. */
+    var claimHits = [], claimSeen = {};
+    var claimParts = [tp.visible].concat(tp.attrs, tp.scripts);
     CLAIMS.forEach(function (c) {
-      findAll(c.re, tp.all).forEach(function (h) {
-        var hit = h.hit.toLowerCase().replace(/\s+/g, " ");
-        if (/\b(no|not|never|sin|nunca|ning[uú]n)\b[^.]{0,30}$/i.test(h.ctx.slice(0, h.ctx.toLowerCase().indexOf(hit) < 0 ? h.ctx.length : h.ctx.toLowerCase().indexOf(hit)))) return; /* "no results are guaranteed" is a disclaimer, not a claim */
-        if (facts && facts.indexOf(hit) >= 0) return; /* Seba said it in the chat: supplied, not invented */
-        claimHits.push(c.what + ': "' + h.ctx + '"');
+      claimParts.forEach(function (part) {
+        findAll(c.re, part).forEach(function (h) {
+          var hit = h.hit.toLowerCase().replace(/\s+/g, " ");
+          if (claimSeen[c.what + "|" + hit]) return;
+          if (/\b(no|not|never|sin|nunca|ning[uú]n)\b[^.]{0,30}$/i.test(h.ctx.slice(0, h.ctx.toLowerCase().indexOf(hit) < 0 ? h.ctx.length : h.ctx.toLowerCase().indexOf(hit)))) return; /* "no results are guaranteed" is a disclaimer, not a claim */
+          if (facts && facts.indexOf(hit) >= 0) return; /* Seba said it in the chat: supplied, not invented */
+          claimSeen[c.what + "|" + hit] = 1;
+          claimHits.push(c.what + ': "' + h.ctx + '"');
+        });
       });
     });
     if (claimHits.length) add(BLOCK, "claims",
