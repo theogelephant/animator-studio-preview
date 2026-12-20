@@ -2850,8 +2850,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        that fixes it needs the dealt opening measurable from the
        chat text the same way — so in batch mode only, print the
        opening this build's splash layer was dealt, once per
-       build, under the same ANIMATOR_BATCH gate. */
-    if (r.ok && window.ANIMATOR_BATCH && as && as.opening) testNote("[test only] intro: " + as.opening);
+       build, under the same ANIMATOR_BATCH gate.
+       Run 27 (Dec 20, 2026): the line now carries the opening's
+       dealt variation too ("intro: photo/br-swift") — run 27
+       graded the treatments rotating but repeating inside each
+       treatment, and the variation is the unit the next run
+       has to measure openings by. */
+    if (r.ok && window.ANIMATOR_BATCH && as && as.opening) testNote("[test only] intro: " + as.opening + (as.openingVar ? "/" + as.openingVar : ""));
     return r;
   }
   function extractHtml(text){

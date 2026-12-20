@@ -637,6 +637,217 @@
     return OPENING_IDS[idx];
   }
 
+  /* ---------------- dealt palette (run 27, Dec 20, 2026) ----------------
+     Seba, reviewing a run 26 site himself: "the color combination
+     doesnt match." The frame's answer is to stop letting color
+     arrive piecemeal — the trade's old constant, or whatever hex
+     a fill happened to carry in look.accent — and DEAL one
+     coordinated palette per build, the way skeletons are dealt.
+     A palette is a pair of tones from one family (acc, the
+     primary every accent on the page already reads through
+     var(--acc), and acc2, its deeper companion, read through
+     var(--acc2) by the background treatments and gradient
+     stops). Every accent surface — the strip, the eyebrow
+     kicks, the buttons, the price figures, the seams, the
+     splash, the footer wordmark mark — reads those two
+     variables and nothing else, so a site can only ever wear
+     one palette. The deal mirrors pickSkeleton's discipline: a
+     per-build record in localStorage (animator_palette_v1)
+     plus the last palette dealt, so a re-assembly keeps its
+     palette, a genuinely new build never repeats the previous
+     build's palette, and an explicit opts.palette (a palette
+     name) bypasses storage for tests. The first deal in a fresh
+     store starts from the trade's home palette (the family its
+     old trade accent belonged to); after that the rotation
+     steps, so consecutive builds differ whatever their trades.
+     look.accent is still accepted in a fill but no longer read:
+     color is the frame's call now, like the skeleton. */
+  var PALETTES = [
+    { name: "gold",   acc: "#c9a46a", acc2: "#9c7a3f" },
+    { name: "copper", acc: "#d2774a", acc2: "#a8542c" },
+    { name: "ocean",  acc: "#4fb6d0", acc2: "#2e87a3" },
+    { name: "sage",   acc: "#7fa05a", acc2: "#5c7a3c" },
+    { name: "rose",   acc: "#c99a9a", acc2: "#a06e6e" },
+    { name: "silver", acc: "#b9bfc7", acc2: "#878e99" }
+  ];
+  var PALETTE_BY_NAME = {};
+  PALETTES.forEach(function (p) { PALETTE_BY_NAME[p.name] = p; });
+  var PALETTE_HOME = { "remodeling": "gold", "roofing": "gold", "barber": "gold", "mechanic": "gold", "fencing": "gold", "other": "gold",
+                       "painting": "copper", "restaurant": "copper",
+                       "pressure washing": "ocean", "pool": "ocean", "cleaning": "ocean", "hvac": "ocean",
+                       "landscaping": "sage", "tree service": "sage", "tile": "sage",
+                       "salon": "rose", "bakery": "rose",
+                       "auto detailing": "silver" };
+  var PALETTE_LS = "animator_palette_v1", PALETTE_SEEN_MAX = 60;
+  var lastPaletteKey = null, lastPaletteIdx = -1, paletteSeen = {}, paletteLoaded = false;
+  function paletteLoad() {
+    paletteLoaded = true;
+    try {
+      var raw = localStorage.getItem(PALETTE_LS);
+      if (!raw) return;
+      var v = JSON.parse(raw);
+      if (!v || typeof v !== "object") return;
+      if (v.last && typeof v.last.k === "string" && typeof v.last.i === "number" && PALETTES[v.last.i]) { lastPaletteKey = v.last.k; lastPaletteIdx = v.last.i; }
+      if (v.seen && typeof v.seen === "object") for (var k in v.seen) { if (typeof k === "string" && PALETTE_BY_NAME[v.seen[k]]) paletteSeen[k] = v.seen[k]; }
+    } catch (e) { /* corrupted or unavailable storage: session-only behavior */ }
+  }
+  function paletteSave() {
+    try { localStorage.setItem(PALETTE_LS, JSON.stringify({ last: lastPaletteKey === null ? null : { k: lastPaletteKey, i: lastPaletteIdx }, seen: paletteSeen })); } catch (e) {}
+  }
+  function pickPalette(opts, key, trade) {
+    if (opts && PALETTE_BY_NAME[opts.palette]) return PALETTE_BY_NAME[opts.palette];
+    if (!paletteLoaded) paletteLoad();
+    if (typeof paletteSeen[key] === "string" && PALETTE_BY_NAME[paletteSeen[key]]) return PALETTE_BY_NAME[paletteSeen[key]]; /* this build already has its palette */
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    var idx;
+    if (lastPaletteIdx < 0) { var home = PALETTE_BY_NAME[PALETTE_HOME[trade] || "gold"]; idx = home ? PALETTES.indexOf(home) : h % PALETTES.length; }
+    else if (key !== lastPaletteKey) idx = (lastPaletteIdx + 1 + (h % (PALETTES.length - 1))) % PALETTES.length;
+    else idx = lastPaletteIdx;
+    lastPaletteKey = key;
+    lastPaletteIdx = idx;
+    paletteSeen[key] = PALETTES[idx].name;
+    var keys = Object.keys(paletteSeen);
+    if (keys.length > PALETTE_SEEN_MAX) { var drop = {}; keys.slice(0, keys.length - PALETTE_SEEN_MAX).forEach(function (k) { drop[k] = 1; }); var kept = {}; keys.forEach(function (k) { if (!drop[k]) kept[k] = paletteSeen[k]; }); paletteSeen = kept; }
+    paletteSave();
+    return PALETTES[idx];
+  }
+
+  /* ---------------- living backgrounds (run 27, Dec 20, 2026) ----------------
+     Seba, same review: "the background its just empty white we
+     gotta add more detail or some type of animations." The
+     content sections shipped as flat fills — the dark sections
+     flat ink, the light sections (.story, .work) flat #efede8,
+     which reads as empty white. Now every build is dealt a
+     background TREATMENT from the background-animations study,
+     applied as a background-image layer over every content
+     section's base color (never instead of it, so the section
+     structure and contrast are untouched):
+       grain:   a fine film-grain tile over the flat color
+                (study technique 8 — detail, no motion).
+       drift:   two wide accent-gradient fields sliding very
+                slowly (technique 4 — the safest premium look).
+       shapes:  soft accent circles drifting on a slow pan
+                (technique 3 — friendly trades).
+       sparkle: a tiled field of tiny accent/white/ink dots,
+                panning slowly (technique 12 — premium dark
+                and beauty trades).
+       waves:   layered scalloped bands in the accent tones,
+                sliding sideways (technique 11 — water trades
+                only, per Seba's bakery rule: no water motion
+                on a trade with no water).
+     The pool is dealt by trade (each pool holds at least three
+     treatments, so the rotation always has somewhere to go),
+     with the same discipline as the other deals: a per-build
+     record in localStorage (animator_bgtreat_v1) plus the last
+     treatment dealt, no consecutive repeat, and an explicit
+     opts.bgtreat (any known treatment) bypassing storage for
+     tests. The page stamps data-bgtreat; the treatment is pure
+     CSS (background-image layers + transform-free position
+     pans), and the page's existing prefers-reduced-motion rule
+     stills every pan, leaving the detail layer. */
+  var BGTREATS = ["grain", "drift", "shapes", "sparkle", "waves"];
+  var BGTREAT_POOLS = {
+    "pressure washing": ["waves", "drift", "grain"], "pool": ["waves", "sparkle", "drift"], "cleaning": ["waves", "shapes", "drift"],
+    "auto detailing": ["sparkle", "drift", "grain"], "mechanic": ["grain", "drift", "sparkle"],
+    "barber": ["grain", "drift", "sparkle"], "restaurant": ["grain", "shapes", "drift"], "bakery": ["shapes", "drift", "grain"],
+    "salon": ["sparkle", "shapes", "drift"], "landscaping": ["shapes", "drift", "grain"], "tree service": ["shapes", "drift", "grain"]
+  };
+  var BGTREAT_POOL_DEFAULT = ["grain", "drift", "sparkle"];
+  var BGTREAT_LS = "animator_bgtreat_v1", BGTREAT_SEEN_MAX = 60;
+  var lastBgTreat = "", bgTreatSeen = {}, bgTreatLoaded = false;
+  function bgTreatLoad() {
+    bgTreatLoaded = true;
+    try {
+      var raw = localStorage.getItem(BGTREAT_LS);
+      if (!raw) return;
+      var v = JSON.parse(raw);
+      if (!v || typeof v !== "object") return;
+      if (typeof v.last === "string") lastBgTreat = v.last;
+      if (v.seen && typeof v.seen === "object") for (var k in v.seen) { if (typeof k === "string" && BGTREATS.indexOf(v.seen[k]) >= 0) bgTreatSeen[k] = v.seen[k]; }
+    } catch (e) { /* corrupted or unavailable storage: session-only behavior */ }
+  }
+  function bgTreatSave() {
+    try { localStorage.setItem(BGTREAT_LS, JSON.stringify({ last: lastBgTreat, seen: bgTreatSeen })); } catch (e) {}
+  }
+  function pickBgTreat(opts, key, trade) {
+    var pool = BGTREAT_POOLS[trade] || BGTREAT_POOL_DEFAULT;
+    if (opts && BGTREATS.indexOf(opts.bgtreat) >= 0) return opts.bgtreat;
+    if (!bgTreatLoaded) bgTreatLoad();
+    if (typeof bgTreatSeen[key] === "string" && pool.indexOf(bgTreatSeen[key]) >= 0) return bgTreatSeen[key]; /* this build already has its treatment */
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    var idx = h % pool.length;
+    if (pool[idx] === lastBgTreat) idx = (idx + 1) % pool.length; /* never the previous build's treatment */
+    bgTreatSeen[key] = pool[idx];
+    lastBgTreat = pool[idx];
+    var keys = Object.keys(bgTreatSeen);
+    if (keys.length > BGTREAT_SEEN_MAX) { var drop = {}; keys.slice(0, keys.length - BGTREAT_SEEN_MAX).forEach(function (k) { drop[k] = 1; }); var kept = {}; keys.forEach(function (k) { if (!drop[k]) kept[k] = bgTreatSeen[k]; }); bgTreatSeen = kept; }
+    bgTreatSave();
+    return pool[idx];
+  }
+
+  /* ---------------- opening variation (run 27, Dec 20, 2026) ----------------
+     Run 27's top defect: the three openings rotate by name, but
+     every site dealt the same treatment opens identically —
+     every "photo" site on a black screen with the name at
+     bottom-left, both "together" sites overflowing, both
+     "curtain" sites missing a letter. Three treatments is not
+     "a different touch on every site." Each treatment now deals
+     a VARIATION with it: an axis (the direction the curtain's
+     letters travel, the corner the photo's name chip anchors
+     to, the side the together veil's name aligns to) crossed
+     with a pace (swift / classic / lush — the timing feel).
+     The signature is treatment + "/" + variation, e.g.
+     "photo/br-swift"; the page stamps data-ovariant beside
+     data-opening, the runtime cfg carries it, and the batch
+     diagnostics line prints the full signature so a run can
+     measure openings properly. The deal keeps the family
+     discipline: a per-build record (animator_openingvar_v1)
+     plus the last variation dealt PER TREATMENT, so two builds
+     sharing a treatment never share its variation back to back
+     either, and an explicit opts.openingVar bypasses storage
+     for tests. */
+  var OPENING_VARS = {
+    curtain: ["up-swift", "down-classic", "left-lush", "right-classic", "up-lush", "down-swift", "left-classic", "right-lush"],
+    photo: ["bl-classic", "br-swift", "tr-lush", "bl-swift", "br-lush", "tr-classic"],
+    together: ["center-classic", "left-swift", "right-lush", "center-lush", "left-classic", "right-swift"]
+  };
+  var OPENINGVAR_LS = "animator_openingvar_v1", OPENINGVAR_SEEN_MAX = 60;
+  var openingVarSeen = {}, openingVarLast = {}, openingVarLoaded = false;
+  function openingVarLoad() {
+    openingVarLoaded = true;
+    try {
+      var raw = globalThis.localStorage && globalThis.localStorage.getItem(OPENINGVAR_LS);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && typeof d === "object") {
+        if (d.seen && typeof d.seen === "object") openingVarSeen = d.seen;
+        if (d.last && typeof d.last === "object") openingVarLast = d.last;
+      }
+    } catch (e) { /* storage off or corrupt: this session's memory still rotates */ }
+  }
+  function openingVarSave() {
+    try { if (globalThis.localStorage) globalThis.localStorage.setItem(OPENINGVAR_LS, JSON.stringify({ seen: openingVarSeen, last: openingVarLast })); } catch (e) {}
+  }
+  function pickOpeningVar(opts, key, opening) {
+    var list = OPENING_VARS[opening] || OPENING_VARS.curtain;
+    if (opts && list.indexOf(opts.openingVar) >= 0) return opts.openingVar;
+    if (!openingVarLoaded) openingVarLoad();
+    var seenKey = opening + "|" + key;
+    if (typeof openingVarSeen[seenKey] === "string" && list.indexOf(openingVarSeen[seenKey]) >= 0) return openingVarSeen[seenKey]; /* this build already has its variation */
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    var last = typeof openingVarLast[opening] === "number" ? openingVarLast[opening] : -1;
+    var idx = last < 0 ? h % list.length : (last + 1 + (h % (list.length - 1))) % list.length;
+    openingVarSeen[seenKey] = list[idx];
+    openingVarLast[opening] = idx;
+    var keys = Object.keys(openingVarSeen);
+    if (keys.length > OPENINGVAR_SEEN_MAX) { var drop = {}; keys.slice(0, keys.length - OPENINGVAR_SEEN_MAX).forEach(function (k) { drop[k] = 1; }); var kept = {}; keys.forEach(function (k) { if (!drop[k]) kept[k] = openingVarSeen[k]; }); openingVarSeen = kept; }
+    openingVarSave();
+    return list[idx];
+  }
+
   /* ---------------- assemble ---------------- */
   function assemble(fill, opts) {
     opts = opts || {};
@@ -660,7 +871,7 @@
     var fxTrail = /^(line|sparkle|bubble|spark|none)$/.test(look.trail) ? look.trail : (TRAIL_BY[trade] || "line");
     var theme = THEMES[look.theme] || THEMES.charcoal;
     var fonts = FONT_PAIRS[look.fonts] || FONT_PAIRS.editorial;
-    var accent = hex(look.accent, T.accent);
+    var accent = T.accent, accent2 = T.accent; /* pre-deal defaults only: the dealt palette (see the picks block below) always replaces both before anything renders */
     var sample = fill.sample !== false;
     var langDefault = fill.lang_default === "es" ? "es" : "en";
     var phone = str(B.phone, 30);
@@ -694,6 +905,20 @@
     var noStory = !after;
     if (noStory) { after = heroPhoto; warnings.push("no second photo for the story: story section left out"); }
     var before = photo(S.before);
+    /* Run 27 (Dec 20, 2026): the before photo joins the taken
+       register like every other placement. It was the one photo
+       the frame never checked: a fill could hand the story the
+       hero (or a service photo) as its "before", and the page
+       showed that picture twice — one of the repeats Seba named
+       in his own review. In wipe mode (the only mode that
+       renders it) a before the page already shows is dropped
+       here, and the wipe falls back to the dulled finish below;
+       a kept before is marked taken so services, the gallery
+       and the contact block cannot pick it up again. */
+    if (mode === "wipe") {
+      if (before && taken[before.url]) before = null;
+      if (before) taken[before.url] = 1;
+    }
     /* no real before photo: the same finished photo starts dulled (no "before" claim on the page), and the seam washes it clean */
     var dullBase = mode === "wipe" && !before;
     /* Dec 18 run 3: never the same photo three times. The contact block takes a photo the page has not shown yet, or none. */
@@ -881,7 +1106,55 @@
     var skeleton = pickSkeleton(opts, name + "|" + trade + "|" + city);
     var intro = pickIntro(opts, name + "|" + trade + "|" + city, skeleton);
     var opening = pickOpening(opts, name + "|" + trade + "|" + city);
+    var openingVar = pickOpeningVar(opts, name + "|" + trade + "|" + city, opening);
+    var palette = pickPalette(opts, name + "|" + trade + "|" + city, trade);
+    accent = palette.acc; accent2 = palette.acc2;
+    var bgtreat = pickBgTreat(opts, name + "|" + trade + "|" + city, trade);
     var flavor = FLAVOR_BY[trade] || "fade";
+    /* Run 27 (Dec 20, 2026): the no-repeat guarantee, enforced
+       at assembly time. Seba's first note on the run 26 bakery
+       was "there is still repeated pictures." The placements
+       above mostly police themselves through the taken register
+       (hero, story, services borrowing spares, gallery,
+       contact), but the register is a convention, not a proof —
+       the before photo slipped past it for nineteen rounds.
+       This audit is the guarantee: every placement the page is
+       about to render is claimed in render order (hero, story,
+       services, gallery, contact), and a placement whose URL is
+       already claimed loses its photo instead of repeating it.
+       Losing a photo never breaks a section: a service falls
+       back to its name panel, the gallery shrinks (and drops
+       under three, as it always has), the contact block renders
+       without its photo, and a dropped story before returns the
+       wipe to its dulled-finish form. Fewer photos, never a
+       repeat. The story frame's own two layers (the sketch or
+       dulled base and the real photo over it) are ONE placement
+       — the same picture in two states inside one frame — and
+       are claimed once, as the after photo. */
+    (function () {
+      var seen = {};
+      function dup(p) { return !!(p && seen[p.url]); }
+      function claim(p) { if (p) seen[p.url] = 1; }
+      claim(heroPhoto);
+      if (!noStory) {
+        claim(after);
+        if (mode === "wipe" && before) {
+          if (dup(before)) { before = null; dullBase = true; warnings.push("story before photo repeated a photo already on the page: the wipe starts from the finished photo dulled instead"); }
+          else claim(before);
+        }
+      }
+      services.forEach(function (s) {
+        if (dup(s.photo)) { warnings.push("photo repeat removed: the service \"" + s.name.en + "\" lost its photo because the page already shows it"); s.photo = null; }
+        else claim(s.photo);
+      });
+      gallery = gallery.filter(function (g) {
+        if (dup(g)) { warnings.push("photo repeat removed: a gallery photo the page already shows"); return false; }
+        claim(g); return true;
+      });
+      if (gallery.length && gallery.length < 3) gallery = [];
+      if (dup(contactPhoto)) { contactPhoto = null; warnings.push("photo repeat removed: the contact block lost its photo because the page already shows it"); }
+      else claim(contactPhoto);
+    })();
     var fontHref = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(fonts.display).replace(/%20/g, "+") + ":wght@" + fonts.dispW +
       "&family=Inter:wght@400;500;600" + (fonts.ital !== fonts.display ? "&family=" + encodeURIComponent(fonts.ital).replace(/%20/g, "+") + ":ital@0;1" : "") + "&display=swap";
 
@@ -940,7 +1213,7 @@
       : { en: "Contact us", es: "Contáctanos" };
 
     var css = [
-      ":root{--light:#efede8;--light2:#e4e1da;--dark:#141517;--ink:" + theme.ink + ";--ink2:" + theme.ink2 + ";--paper:" + theme.paper + ";--paper2:" + theme.paper2 + ";--stone:" + theme.stone + ";--acc:" + accent + ";",
+      ":root{--light:#efede8;--light2:#e4e1da;--dark:#141517;--ink:" + theme.ink + ";--ink2:" + theme.ink2 + ";--paper:" + theme.paper + ";--paper2:" + theme.paper2 + ";--stone:" + theme.stone + ";--acc:" + accent + ";--acc2:" + accent2 + ";",
       "--disp:'" + fonts.display + "',Georgia,serif;--ital:'" + fonts.ital + "',Georgia,serif;--body:Inter,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;--pad:clamp(22px,5.2vw,76px);--nav:64px}",
       "h1,h2,h3,p,li,.nm,.tx,.kick,.wm{overflow-wrap:anywhere}",
       "*,*::before,*::after{box-sizing:border-box}html{background:var(--ink);-webkit-text-size-adjust:100%;scroll-padding-top:80px}",
@@ -992,12 +1265,12 @@
       ".hero-sig{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}",
       ".hero-seam{position:absolute;top:-5%;bottom:-5%;width:3px;left:0;background:var(--acc);box-shadow:0 0 28px 6px color-mix(in srgb,var(--acc) 75%,transparent);opacity:0;pointer-events:none}",
       ".hero-tag{position:absolute;left:16px;bottom:16px;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 12px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;backdrop-filter:blur(6px);transition:opacity .6s}",
-      /* intro curtain: the name fills the screen, the object letter lands last (added by script only) */
+      /* intro curtain: the name fills the screen, the object letter drops into its own place (added by script only) */
       ".intro{position:fixed;inset:0;z-index:100;background:var(--ink);color:var(--paper);display:grid;place-items:center;align-content:center;gap:14px;cursor:pointer;clip-path:inset(0 0 0 0);transition:clip-path .9s cubic-bezier(.75,0,.2,1)}",
       ".intro.out{clip-path:inset(0 0 100% 0)}",
       ".intro .wm{font-size:var(--fs,22vw);min-height:0;padding:0;line-height:.9}",
       ".intro .ch{display:inline-block;opacity:0;transform:translateY(60%);animation:chin .7s cubic-bezier(.2,.9,.2,1) forwards;animation-delay:calc(var(--i)*var(--step,70ms) + 120ms)}",
-      ".intro .wm-x{opacity:0;transform:translateY(-120%) rotate(-12deg);animation:chdrop .8s cubic-bezier(.3,1.6,.4,1) forwards;animation-delay:calc(var(--i)*var(--step,70ms) + 520ms)}",
+      ".intro .wm-x{opacity:0;transform:translateY(-120%) rotate(-12deg);animation:chdrop .8s cubic-bezier(.3,1.6,.4,1) forwards;animation-delay:calc(var(--i)*var(--step,70ms) + 120ms)}",
       ".intro .wm-x::after{transform:translateX(-50%) scale(var(--ms,3))}.intro .wm-drop::after{transform:translateX(-50%) rotate(-45deg) scale(var(--ms,3))}",
       "@keyframes chin{to{opacity:1;transform:none}}@keyframes chdrop{to{opacity:1;transform:none}}",
       ".intro .tg{font:600 13px/1.3 var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--acc);opacity:0;animation:chin .6s ease forwards;animation-delay:var(--td,1.1s)}",
@@ -1261,6 +1534,63 @@
       ".intro-together.out{clip-path:none;opacity:0}"
     ].join("\n");
 
+    /* Opening variation (run 27, Dec 20, 2026): the dealt
+       variation (see pickOpeningVar) is stamped on the layer by
+       the runtime as data-oaxis / data-opace, and these rules
+       are what make two builds sharing a treatment open
+       differently. Curtain: the letters travel from the dealt
+       direction (the shared .ch rule is "up"; the other three
+       override its starting transform — the chin keyframe still
+       lands every letter at none). Photo: the name chip anchors
+       to the dealt corner and the photo's focal point follows
+       it. Together: the name aligns to the dealt side, and —
+       the run 27 overflow fix — the veil's name leaves the
+       shared giant .intro .wm size behind: it starts at a
+       modest 34px, never wider than 94vw, and the runtime
+       measures it and scales it to fit the screen width
+       exactly (see fitT in the runtime). */
+    css += "\n" + [
+      ".intro-curtain[data-oaxis=\"down\"] .ch{transform:translateY(-60%)}",
+      ".intro-curtain[data-oaxis=\"left\"] .ch{transform:translateX(-64%)}",
+      ".intro-curtain[data-oaxis=\"right\"] .ch{transform:translateX(64%)}",
+      ".intro-photo[data-oaxis=\"br\"] .ip-name{left:auto;right:22px}",
+      ".intro-photo[data-oaxis=\"tr\"] .ip-name{left:auto;right:22px;bottom:auto;top:22px}",
+      ".intro-photo[data-oaxis=\"br\"] .ip-img{object-position:68% 50%}",
+      ".intro-photo[data-oaxis=\"tr\"] .ip-img{object-position:50% 30%}",
+      ".intro-together[data-oaxis=\"left\"]{place-items:center start;padding-left:6vw}",
+      ".intro-together[data-oaxis=\"right\"]{place-items:center end;padding-right:6vw}",
+      ".intro-together .wm{font-size:34px;max-width:94vw}"
+    ].join("\n");
+
+    /* Living backgrounds (run 27, Dec 20, 2026): the dealt
+       treatment (see pickBgTreat) as a background-image layer
+       over every content section's base color. The selector
+       group is the same for all five treatments — services,
+       process, prices, contact, story, work, the marquee and
+       the footer — so no content section on any skeleton can
+       sit on a plain flat fill: the light sections (.story,
+       .work) get the same layer as the dark ones, in accent
+       tones mixed to read on both. Layers are accent-only
+       (var(--acc) / var(--acc2), the dealt palette) plus
+       neutral white/ink specks in the sparkle field. Motion is
+       background-position pans only — slow, wide, and stilled
+       by the page's prefers-reduced-motion rule, which leaves
+       the detail layer standing. */
+    var BG_SECTIONS = ".svc,.proc,.prices,.contact,.story,.work,.marq,footer";
+    function bgTreatRule(props) {
+      return BG_SECTIONS.split(",").map(function (s) { return "html[data-bgtreat=\"" + bgtreat + "\"] " + s; }).join(",") + "{" + props + "}";
+    }
+    var GRAIN_URI = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E\")";
+    if (bgtreat === "grain") css += "\n" + bgTreatRule("background-image:" + GRAIN_URI + ";background-size:140px 140px");
+    else if (bgtreat === "drift") css += "\n" + bgTreatRule("background-image:radial-gradient(42% 58% at 18% 22%,color-mix(in srgb,var(--acc) 13%,transparent),transparent 70%),radial-gradient(38% 52% at 82% 78%,color-mix(in srgb,var(--acc2) 16%,transparent),transparent 70%);background-size:170% 170%;animation:bgtDrift 26s ease-in-out infinite alternate") +
+      "\n@keyframes bgtDrift{from{background-position:0% 0%}to{background-position:100% 60%}}";
+    else if (bgtreat === "shapes") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--acc) 12%,transparent) 0 64px,transparent 66px),radial-gradient(circle at 74% 68%,color-mix(in srgb,var(--acc2) 12%,transparent) 0 44px,transparent 46px),radial-gradient(circle at 55% 12%,color-mix(in srgb,var(--acc) 8%,transparent) 0 26px,transparent 28px);background-size:520px 520px;animation:bgtPan 34s ease-in-out infinite alternate") +
+      "\n@keyframes bgtPan{from{background-position:0 0}to{background-position:60px 40px}}";
+    else if (bgtreat === "sparkle") css += "\n" + bgTreatRule("background-image:radial-gradient(color-mix(in srgb,var(--acc) 26%,transparent) 1.2px,transparent 1.8px),radial-gradient(rgba(255,255,255,.20) 1px,transparent 1.6px),radial-gradient(rgba(0,0,0,.10) 1px,transparent 1.6px);background-size:90px 90px,130px 130px,110px 110px;background-position:0 0,30px 44px,12px 70px;animation:bgtPan 40s ease-in-out infinite alternate") +
+      "\n@keyframes bgtPan{from{background-position:0 0}to{background-position:60px 40px}}";
+    else if (bgtreat === "waves") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 50% 118%,transparent 58%,color-mix(in srgb,var(--acc) 14%,transparent) 59%,transparent 63%),radial-gradient(circle at 18% 124%,transparent 60%,color-mix(in srgb,var(--acc2) 12%,transparent) 61%,transparent 65%);background-size:340px 190px,420px 220px;animation:bgtWave 18s ease-in-out infinite alternate") +
+      "\n@keyframes bgtWave{from{background-position:0 0,0 0}to{background-position:120px 0,-90px 0}}";
+
     /* ---- sections ---- */
     /* Run 25 (Dec 20, 2026): a headline carrying a long word
        (over 10 letters) gets the hl-long step-down — run 25
@@ -1289,7 +1619,7 @@
       (gallery.length ? t2(W.work, "a", "", ' href="#work"') : "") + (prices.length ? t2(W.prices, "a", "", ' href="#prices"') : "") + t2(W.contact, "a", "", ' href="#contact"') + "</nav>";
     var html = [];
     html.push("<!DOCTYPE html>");
-    html.push('<html lang="' + langDefault + '" data-skeleton="' + skeleton + '" data-intro="' + intro + '" data-flavor="' + flavor + '" data-opening="' + opening + '">');
+    html.push('<html lang="' + langDefault + '" data-skeleton="' + skeleton + '" data-intro="' + intro + '" data-flavor="' + flavor + '" data-opening="' + opening + '" data-ovariant="' + openingVar + '" data-palette="' + palette.name + '" data-bgtreat="' + bgtreat + '">');
     html.push("<head>");
     html.push('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');
     /* Run 22 (Dec 20, 2026): the page <title> and description follow
@@ -1465,9 +1795,9 @@
     /* phone bar */
     if (tel) html.push('<nav class="pbar" data-en-aria="Quick actions" data-es-aria="Acciones rápidas" aria-label="Quick actions"><a class="pa" href="' + tel + '" data-en="' + esc(W.callNow.en) + '" data-es="' + esc(W.callNow.es) + '">' + esc(W.callNow.en) + "</a>" +
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
-    html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail, opening: opening, flavor: flavor, hero: heroPhoto.url }) + ");\n<\/script>");
+    html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail, opening: opening, ovariant: openingVar, flavor: flavor, hero: heroPhoto.url }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */
@@ -1606,7 +1936,16 @@
        in and out, so the first thing a visitor sees already
        moves like the trade. First visit of the session only,
        exactly as before; a tap, scroll, wheel or key anywhere
-       still dismisses any of them at once. */
+       still dismisses any of them at once.
+       Run 27 (Dec 20, 2026): each treatment also carries its
+       dealt variation (cfg.ovariant — an axis and a pace, see
+       pickOpeningVar), so two builds sharing a treatment no
+       longer open identically; the together veil's name is
+       measured and scaled to fit the screen (run 27 caught it
+       overflowing both times it dealt), and the curtain's mark
+       letter arrives in its own place instead of last (run 27
+       caught the name opening without its first letter when
+       the mark sat on it). */
     var introDone = function () {};
     var heroGo = [];
     var seenIntro = false; try { seenIntro = sessionStorage.getItem("intro-seen") === "1"; } catch (e) {}
@@ -1615,6 +1954,20 @@
       var opening = cfg.opening || "curtain";
       var it = d.createElement("div"); it.className = "intro intro-" + opening; it.setAttribute("aria-hidden", "true");
       if (cfg.flavor) it.setAttribute("data-flavor", cfg.flavor);
+      /* Run 27 (Dec 20, 2026): the dealt variation rides the
+         layer as data-oaxis / data-opace and the opening CSS
+         reads them (letter direction, chip anchor, veil
+         alignment); the pace scales this layer's own timers
+         below — swift .72, classic 1, lush 1.3. A cfg without
+         a variation (older builds) deals the treatment's
+         standing defaults, so nothing about those pages
+         changes. */
+      var om = /^([a-z]+)-([a-z]+)$/.exec(String(cfg.ovariant || ""));
+      var oaxis = om ? om[1] : (opening === "photo" ? "bl" : opening === "together" ? "center" : "up");
+      var opace = om ? om[2] : "classic";
+      var paceF = opace === "swift" ? .72 : opace === "lush" ? 1.3 : 1;
+      it.setAttribute("data-oaxis", oaxis);
+      it.setAttribute("data-opace", opace);
       var closed = false;
       var dismissOn = ["pointerdown", "wheel", "touchstart", "keydown", "scroll"];
       var close = function () { if (closed) return; closed = true; dismissOn.forEach(function (ev) { removeEventListener(ev, close); }); try { sessionStorage.setItem("intro-seen", "1"); } catch (e) {} it.classList.add("out"); setTimeout(function () { it.remove(); }, 950); setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 350); };
@@ -1628,13 +1981,27 @@
         var cmark = mark.cloneNode(true); cmark.removeAttribute("href"); cmark.removeAttribute("aria-label");
         chip.appendChild(cmark); it.appendChild(chip);
         d.body.appendChild(it);
-        setTimeout(close, 1600);
+        setTimeout(close, Math.round(1600 * paceF));
       } else if (opening === "together") {
         var tmark = mark.cloneNode(true); tmark.removeAttribute("href"); tmark.removeAttribute("aria-label");
         it.appendChild(tmark);
         var tg2 = d.createElement("p"); tg2.className = "tg"; tg2.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; tg2.style.setProperty("--td", "250ms"); it.appendChild(tg2);
         d.body.appendChild(it);
-        setTimeout(close, 1050);
+        /* Run 27 (Dec 20, 2026): the veil's name is scaled to
+           fit the screen — the fix for run 27's overflow, where
+           both together sites pushed the name's last letters off
+           the right edge. The layer never measured this name:
+           it inherited the shared .intro .wm size (the curtain's
+           giant var(--fs,22vw) fallback, single-line nowrap), so
+           any name longer than a few letters overflowed. The
+           veil CSS now starts it at 34px (see the opening
+           variation block), and this fit — the curtain fit's
+           own measure-and-scale pattern, capped at veil size —
+           sets the exact size the name fits the width at, and
+           re-fits when the real font lands. */
+        var fitT = function () { tmark.style.fontSize = "100px"; var w = tmark.getBoundingClientRect().width || 1; tmark.style.fontSize = Math.max(18, Math.min(52, Math.floor(100 * innerWidth * .88 / w))) + "px"; };
+        fitT(); if (d.fonts && d.fonts.ready) d.fonts.ready.then(fitT);
+        setTimeout(close, Math.round(1050 * paceF));
       } else {
       var big = mark.cloneNode(true); big.removeAttribute("href"); big.removeAttribute("aria-label");
       var n = 0;
@@ -1643,7 +2010,20 @@
         else { nd.style.setProperty("--i", n++); }
       });
       var last = n;
-      [].slice.call(big.querySelectorAll(".wm-x")).forEach(function (e) { e.style.setProperty("--i", last); });
+      /* Run 27 (Dec 20, 2026): the mark letter keeps its OWN
+         position in the sequence. The frame used to override
+         its --i to the last index (and its CSS delay carried an
+         extra +400ms over the other letters), so the trade's
+         letter landed long after the name read complete — and
+         when the mark sat on the FIRST letter, which is the
+         wordmark's own default for any name whose first
+         i/l/o-shaped letter is its first character, both of run
+         27's curtain sites opened with the name missing its
+         first letter. The mark still drops in from above while
+         its neighbours rise — it reads as the special letter —
+         but it arrives in its place, on the same delay base as
+         every other letter (see the .wm-x rule), so the name
+         is whole in order from the first letter on. */
       /* Run 20 (Dec 19, 2026): the intro is capped by construction.
          The per-letter step used to be a fixed 70ms, so the whole
          sequence grew ~70ms per character with no bound — run 19's
@@ -1655,7 +2035,7 @@
          keep the original 70ms feel. The curtain also lifts on the
          visitor's first interaction anywhere — tap, scroll, wheel
          or key — not only on a tap on the curtain itself. */
-      var step = Math.max(12, Math.min(70, Math.floor(1000 / Math.max(1, last))));
+      var step = Math.max(10, Math.min(90, Math.round(Math.max(12, Math.min(70, Math.floor(1000 / Math.max(1, last)))) * paceF)));
       it.style.setProperty("--step", step + "ms");
       it.appendChild(big);
       var tg = d.createElement("p"); tg.className = "tg"; tg.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; tg.style.setProperty("--td", (last * step + 700) + "ms"); it.appendChild(tg);
