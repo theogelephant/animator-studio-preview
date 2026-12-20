@@ -4525,6 +4525,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\bsince\s+(?:19|20)\d{2}\b/gi, ""],
       [/\bfundad[oa]s?\s+en\s+(?:19|20)\d{2}\b/gi, ""],
       [/\b(?:est\.?|founded\s+in)\s+(?:19|20)\d{2}\b/gi, ""],
+      /* Run 20 (Dec 19, 2026): the numberless duration shapes — the
+         checker's new claims family in this pass's shapes. "Decades
+         of tradition", "years of experience", "generations of
+         craftsmanship", "décadas de tradición", "años de
+         experiencia": a duration word tied by of/de to a craft-or-
+         trust noun states years in business with no digit and no
+         year for the older rules to catch (run 19 prompt 4 shipped
+         "Decades of tradition in every cut"). Replaced with the
+         same neutral duration the digit rules use, so the sentence
+         keeps its shape and loses only the claim. A phrase Seba
+         supplied survives through keep(), as with every rule. */
+      [/\b(?:decades?|years?|generations?)\s+of\s+(?:tradition|experience|service|craftsmanship|craft|quality|trust|excellence|expertise|history)\b/gi, "a long time"],
+      [/\b(?:d[eé]cadas?|a[nñ]os|generaciones)\s+de\s+(?:tradici[oó]n|experiencia|servicio|oficio|calidad|confianza|trayectoria|historia|excelencia)\b/gi, "mucho tiempo"],
       [/\b(?:5|five)[- ]star\b/gi, ""],
       [/\bde\s+cinco\s+estrellas\b/gi, ""],
       [/\bcinco\s+estrellas\b/gi, ""],
@@ -4561,8 +4574,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/#\s?1\b/g, ""],
       [/\bnumber one\b/gi, ""],
       [/\bn[uú]mero uno\b/gi, ""],
-      [/\bthe best in (town|miami|florida|the city|broward|houston)\b/gi, "a favorite in $1"],
-      [/\bbest in (town|miami|florida|the city|broward|houston)\b/gi, "in $1"],
+      [/\bthe best in (town|miami|florida|the city|broward|houston)\b/gi, function (m, g) { return "a favorite in " + g; }],
+      [/\bbest in (town|miami|florida|the city|broward|houston)\b/gi, function (m, g) { return "in " + g; }],
       [/\bthe best\b/gi, "a favorite"],
       [/\b(?:within|inside|in under|under)\s+\d+\s*(?:hours?|days?|minutes?)\b/gi, "quickly"],
       [/\b\d+\s*-?\s*(?:hour|day)\s+(?:turnaround|response)\b/gi, "quick response"],
@@ -4574,8 +4587,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     ];
     function treat(seg, lite){
       var out = seg;
+      /* Run 20 (Dec 19, 2026): a rule's replacement may be a function
+         of the match. The two "best in <place>" rules used to carry
+         "$1" in a plain string — but this replacer is a function,
+         so the capture was never interpolated and a fired rule
+         would have printed a literal "$1" on the page ("a favorite
+         in $1"). Plain-string replacements pass through exactly as
+         before. */
       RULES.forEach(function (r) {
-        out = out.replace(r[0], function (m) { return keep(m) ? m : r[1]; });
+        out = out.replace(r[0], function (m) {
+          if (keep(m)) return m;
+          return typeof r[1] === "function" ? r[1].apply(null, arguments) : r[1];
+        });
       });
       out = out.replace(/\b\d[\d,.]*\+?\s*(?:happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|hogares|familias|reseñas)\b/gi,
         function (m, noun) {
@@ -5133,6 +5156,48 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var union = ka.length + kb.length - inBoth;
     return union >= 4 && inBoth / union >= 0.75;
   }
+  /* Run 20 (Dec 19, 2026): service subjects, for the library pass's
+     clash demotion in resolveSitePhotos. Run 19 prompt 2 shipped
+     Engine Bay Detail with a seat-cleaning photo and Ceramic
+     Coating Prep with an interior-cleaning photo: each photo
+     matched its own caption perfectly, but the caption named a
+     DIFFERENT service's subject than the service it illustrated,
+     and the want-word scoring had no way to see the clash (the
+     block's own search words for an engine bay still share "car"
+     and "cleaning" with a seat caption). The sets below are built
+     from the checked library's own vocabulary — the subjects its
+     captions actually distinguish (engine vs cabin vs paint vs
+     wheel vs wash in detailing; nails vs lashes in the salon;
+     beard vs hair in the barber shop), EN and ES. A candidate
+     clashes only when its caption names at least one subject and
+     NONE of them is the service's: allied subjects are one set
+     (seat and dashboard are both "cabin", the interior family —
+     run 17's seat photo on Interior Deep Clean was correct and
+     must never demote), and a service whose name names no subject
+     ("Full Detail") disables the rule for its slot entirely. */
+  var SVC_SUBJECTS = [
+    ["engine", ["engine", "motor"]],
+    ["cabin", ["interior", "dashboard", "cabin", "seat", "seats", "asiento", "asientos"]],
+    ["paint", ["paint", "polish", "polishing", "polished", "ceramic", "coating", "wax", "pintura", "pulido", "pulida", "encerado"]],
+    ["wheel", ["wheel", "wheels", "tire", "tires", "tyre", "rim", "rueda", "ruedas", "llanta", "llantas"]],
+    ["wash", ["wash", "washing", "washed", "foam", "rinse", "rinsing", "soap", "lavado", "lavando", "espuma", "enjuagando"]],
+    ["nails", ["nail", "nails", "manicure", "pedicure", "unas", "manicura", "pedicura"]],
+    ["lashes", ["lash", "lashes", "eyelash", "eyelashes", "pestana", "pestanas"]],
+    ["beard", ["beard", "shave", "shaving", "razor", "barba", "afeitado", "afeitada", "navaja"]],
+    ["hair", ["hair", "haircut", "haircuts", "cabello"]]
+  ];
+  function svcSubjects(text) {
+    var t = deacc(text), out = {};
+    SVC_SUBJECTS.forEach(function (sg) { for (var i = 0; i < sg[1].length; i++) if (hasWord(t, sg[1][i])) { out[sg[0]] = 1; break; } });
+    return out;
+  }
+  function svcClash(svcText, altText) {
+    var mine = svcSubjects(svcText);
+    if (!Object.keys(mine).length) return false; /* the service names no subject: the rule stays out of the way */
+    var theirs = svcSubjects(altText), foreign = false, own = false;
+    for (var k in theirs) { if (mine[k]) own = true; else foreign = true; }
+    return foreign && !own;
+  }
   function tradeInfo(trade){
     var t = deacc(trade);
     if (!t) return null;
@@ -5345,7 +5410,32 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
               }
               if (pick) {
                 used[photoKey(pick.url)] = 1; placedAlts.push({ en: pick.alt || "", es: pick.alt || "" });
-                var alt = sl.p.alt && typeof sl.p.alt === "object" && sl.p.alt.en && sl.p.alt.es ? sl.p.alt : (sl.alt && typeof sl.alt === "object" && sl.alt.en ? { en: sl.alt.en, es: sl.alt.es || sl.alt.en } : { en: bname, es: bname });
+                var slotAlt = sl.p.alt && typeof sl.p.alt === "object" && sl.p.alt.en && sl.p.alt.es ? sl.p.alt : (sl.alt && typeof sl.alt === "object" && sl.alt.en ? { en: sl.alt.en, es: sl.alt.es || sl.alt.en } : { en: bname, es: bname });
+                /* Run 20 (Dec 19, 2026): pairing integrity. The placed
+                   photo used to render with the SLOT's alt — the
+                   model's caption for the photo it wanted — while
+                   the door's own caption for the photo it actually
+                   sent was read for screening and thrown away. The
+                   door's matches are approximate: when the photo it
+                   sends differs in subject from the block's caption,
+                   the page pairs the photo with a caption written
+                   for a different picture, and across neighbouring
+                   slots the set reads as rotated by position (run 19
+                   prompt 8: a kitchen-spraying photo under a mopping
+                   caption, its neighbour the reverse). Now a placed
+                   photo renders with the alt it arrived with. One
+                   exception: when the slot's bilingual alt
+                   demonstrably describes the same subject as the
+                   pick's own alt (altNearDup), the slot alt stands —
+                   it says the same thing and carries the Spanish
+                   version the door cannot supply. A pick with no
+                   usable alt of its own falls back to the slot alt,
+                   as before. The library pass above never had this
+                   defect: it places the entry's url and the entry's
+                   own captions as one object, and hero promotion
+                   moves whole objects. */
+                var ownAlt = String(pick.alt || "").trim();
+                var alt = !ownAlt ? slotAlt : (altNearDup(ownAlt, slotAlt.en) ? slotAlt : { en: ownAlt, es: ownAlt });
                 sl.h[sl.k] = { url: pick.url, alt: alt };
               } else miss.push(sl);
             });
@@ -5375,6 +5465,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       libList.forEach(function (e) { if (!used[photoKey(libUrl(e[0]))]) { var lt = libHeroTier(e); if (lt > heroTop) heroTop = lt; } });
       slots = slots.filter(function (sl, si) {
         var want = deacc(sl.p.search + " " + altWords(sl.p)).split(/[^a-z]+/).filter(function (w) { return w.length > 3; });
+        /* Run 20: for a service slot, the service's own name (the
+           holder is the service object; hero, story and gallery
+           holders carry no bilingual name) feeds the clash test. */
+        var svcName = sl.k === "photo" && sl.h && sl.h.name ? ((sl.h.name.en || "") + " " + (sl.h.name.es || "")) : "";
         var best = -1, bestScore = -1;
         libList.forEach(function (e, ei) {
           if (used[photoKey(libUrl(e[0]))]) return;
@@ -5383,6 +5477,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           var a = deacc(e[2]), sc = 0;
           want.forEach(function (w) { if (a.indexOf(w.slice(0, 5)) >= 0) sc += 2; });
           if (si === 0 && e[1]) sc += 3; /* the hero wants a wide photo */
+          /* Run 20: a candidate whose caption names a different
+             service's subject (and none of this service's) ranks
+             below every candidate that does not clash; it can
+             still win when nothing else is left. */
+          if (svcName && svcClash(svcName, e[2] + " " + e[3])) sc -= 100;
           if (sc > bestScore) { bestScore = sc; best = ei; }
         });
         if (best < 0) return true;
@@ -5410,9 +5509,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
              the trade being done moves up before a result shot. The
              caption read here is the one the placed photo carries:
              for a library donor that is the library's own caption;
-             for a door donor it is the slot's alt from the build
-             block (the door's own alt is read at pick time, in ask
-             above, and is not retained on the placed photo). */
+             for a door donor it is (since run 20) the alt the photo
+             arrived with, or the build block's alt when that alt
+             demonstrably describes the same subject — the placed
+             photo's alt always travels with the photo object, so
+             promotion moves the pair, never a photo alone. */
           if (fill.gallery && fill.gallery.length) {
             var gi2 = -1, gTop = 0;
             fill.gallery.forEach(function (gp) { var gt = photoHeroTier(gp); if (gt > gTop) gTop = gt; });

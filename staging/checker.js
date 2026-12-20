@@ -101,6 +101,21 @@
        prompt 6, landscaping). The year is pinned to 19xx/20xx so a bare
        number or a future date never trips it. */
     { re: /\b(?:since|desde)\s+(?:19|20)\d{2}\b|\b(?:est\.?|founded\s+in|fundad[oa]s?\s+en)\s+(?:19|20)\d{2}\b/gi, what: "years in business (since year)" },
+    /* Run 20 (Dec 19, 2026): the numberless duration shapes — run 19
+       prompt 4 shipped "Decades of tradition in every cut" on a ready
+       card because every years pattern above needs a digit or a
+       year. A duration word (decades / years / generations, décadas /
+       años / generaciones) tied by of/de to a craft-or-trust noun
+       (tradition, experience, service, craftsmanship, quality,
+       trust, excellence, expertise, history and their Spanish
+       twins) states the same years-in-business claim with no number
+       to catch. The noun set is what keeps it precise: "years of
+       tradition" fires, a bare "years of" anything else does not,
+       and ordinary copy with no duration word never fires. The
+       facts exemption above covers a phrase Seba supplied, exactly
+       as for every other family. The neutralizer carries the same
+       shapes. */
+    { re: /\b(?:decades?|years?|generations?)\s+of\s+(?:tradition|experience|service|craftsmanship|craft|quality|trust|excellence|expertise|history)\b|\b(?:d[eé]cadas?|a[nñ]os|generaciones)\s+de\s+(?:tradici[oó]n|experiencia|servicio|oficio|calidad|confianza|trayectoria|historia|excelencia)\b/gi, what: "years in business (decades)" },
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
@@ -478,6 +493,28 @@
           [bad]);
       }
     })();
+
+    /* 14. a sample build with services but no prices anywhere.
+       Run 20 (Dec 19, 2026): run 19 prompt 2 shipped READY with
+       services and zero price cards. A sample's whole offer is
+       example prices — the fill schema promises 3 to 5 example
+       starting prices on a sample build, and the example-prices
+       label machinery (rules in templates) exists to carry them —
+       so a sample with no price amount anywhere is an unfinished
+       sample, not a legitimate variant: the fix loop can add the
+       example prices, which is exactly what this block asks for.
+       Client builds are untouched (their prices are the client's
+       business, and rule 3 already guards invented ones), and a
+       sample carrying prices in any form — a prices list, or
+       prices riding on the services alone — shows an amount in its
+       text or attributes and never fires. A words-only price
+       ("Call for quote") carries no amount and fires on purpose:
+       on a sample that is the same gap wearing words. */
+    if (mode === "demo" && html.indexOf('id="services"') >= 0 && !/\$\s?\d/.test(tp.visible) && !/\$\s?\d/.test(tp.attrs.join(" "))) add(BLOCK, "no-prices",
+      "This sample shows services but no prices at all. A sample needs example prices.",
+      "Esta muestra muestra servicios pero ningún precio. Una muestra necesita precios de ejemplo.",
+      "Add 3 to 5 example starting prices for the services (each marked as a starting price, 'From $…' / 'Desde $…'), the way a finished sample shows them. Keep the 'Sample design by Seba Sites' label on the page.",
+      []);
 
     return { issues: issues, mode: mode };
   }

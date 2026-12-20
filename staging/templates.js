@@ -124,7 +124,7 @@
        checked for in templates.js, checker.js and brain.txt: "A
        partir de" is the only ES long form anywhere in the codebase,
        already stripped since run 13. */
-    do { prev = s; s = s.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s*:\s*/i, "").replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+/i, ""); } while (s !== prev);
+    do { prev = s; s = s.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s*:\s*/i, "").replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s+/i, ""); } while (s !== prev);
     /* Run 17 (Dec 19, 2026): the starting-price wording also arrives
        trailing the amount inside the price string itself (prompt 6
        rendered "From $2,500 starting price" under the frame's own
@@ -136,7 +136,7 @@
        marker phrase set, not just "starting price" — a price string
        that ends "…$120 starting at" would otherwise print the marker
        twice, once as the frame's From and once as its own tail. */
-    s = s.replace(/\s+(?:starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)[\s.:]*$/i, "");
+    s = s.replace(/\s+(?:starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)[\s.:]*$/i, "");
     if (markerOnly(s)) return "";
     return str(s, max);
   }
@@ -163,16 +163,29 @@
      the marker set — prompt 1's prices notes were exactly that
      wording, stacked as an eyebrow over each "From $X" line. Same
      rule as "Starting at": on a card that renders a marked price,
-     the wording survives only on the price line, as the marker. */
+     the wording survives only on the price line, as the marker.
+     Run 20 (Dec 19, 2026): "Starts at" / "Starts from" join the set.
+     Run 19 prompt 1's fill wrote the marker in the third person —
+     a wording no pattern in the set matched — so every one of its
+     price cards (poster skeleton) printed "Starts at" AND "From
+     $99". The set lives in exactly ten alternations in this file
+     (cleanPrice head and tail, markerOnly, scrubPriceHead,
+     headAmtOf); the new pair was added to all ten, so "Starts at"
+     now has exact parity with "Starting at" in every carrier. The
+     poster connection was coincidence: the price line is built by
+     the one shared svcPriceSpan and the prices list renders in
+     assemble() itself, so no skeleton has its own price path — the
+     run's only poster build was simply the one fill that used the
+     new wording. */
   function markerOnly(s) {
-    return /^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)[\s.:|–—-]*$/i.test(String(s || ""));
+    return /^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)[\s.:|–—-]*$/i.test(String(s || ""));
   }
   function scrubPriceHead(s) {
     var out = String(s || "");
     if (markerOnly(out)) return "";
-    out = out.replace(/\s*\|\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+\$\s*\d[\d.,]*/gi, "");
-    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)(?:\s+\$\s*\d[\d.,]*)?\s*(?:\||[-–—:])\s*/i, "");
-    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+\$\s*\d[\d.,]*\s+/i, "");
+    out = out.replace(/\s*\|\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s+\$\s*\d[\d.,]*/gi, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)(?:\s+\$\s*\d[\d.,]*)?\s*(?:\||[-–—:])\s*/i, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s+\$\s*\d[\d.,]*\s+/i, "");
     /* Run 16 prompt 5 (Dec 19, 2026): the marker can be followed by a
        unit instead of an amount ("Starting at per slice" on a card
        whose price line reads "From $3"): every pattern above needs an
@@ -181,7 +194,7 @@
        price, so a leading marker phrase at the head comes off
        whatever follows it. Head only: a marker phrase mentioned
        mid-sentence is content, not a price marker, and stays. */
-    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+/i, "");
+    out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s+/i, "");
     /* Run 18 prompt 5 (Dec 19, 2026): the marker also arrives at the
        END of a card heading ("Custom Cake Starting At" over a price
        line reading "From $120") — every pattern above works at the
@@ -198,7 +211,7 @@
        the prices and services normalize), so the card never loses
        its heading — that shape is a fill-data problem, stated in the
        round-18 fix report. */
-    out = out.replace(/\s*(?:\||[-–—:])?\s*(?:starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s*$/i, "");
+    out = out.replace(/\s*(?:\||[-–—:])?\s*(?:starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s*$/i, "");
     return out.replace(/\s{2,}/g, " ").trim();
   }
   /* Run 15 (Dec 19, 2026): prompt 7's salon shipped a second "Desde"
@@ -219,7 +232,7 @@
     return m ? parseFloat(m[1].replace(/,/g, "")) : null;
   }
   function headAmtOf(s) {
-    var m = /^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+(.+)$/i.exec(String(s || ""));
+    var m = /^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s+(.+)$/i.exec(String(s || ""));
     return m ? amtOf(m[1]) : null;
   }
   /* a scrubbed remainder that is only a unit fragment ("al servicio",
@@ -307,19 +320,54 @@
      one or two, hash-chosen), so consecutive builds never share one;
      re-assembling the same build (a QC re-render of the same fill)
      keeps its skeleton. The choice is stamped on the page as
-     data-skeleton so batch runs can grade variety. Honest limit:
-     the rotation memory lives in this page session — reload the app
-     between two builds and the pick falls back to the input hash
-     alone, which can repeat. */
+     data-skeleton so batch runs can grade variety.
+     Run 20 (Dec 19, 2026): the rotation state now also lives in the
+     app's own localStorage (key animator_skel_v1 — the same store
+     the app keeps its chat, keys and brain choice in), so it
+     survives the fresh page session every live build starts in:
+     run 19 graded 7 of 8 builds on one skeleton because each build
+     ran in a fresh session whose memory started empty and the hash
+     alone picked the same skeleton for most trades. The record
+     carries the last build's key and pick (the rotation steps from
+     it) plus a small per-build map, so a build re-assembled in a
+     later session (a stored chat re-rendered, a QC re-render after
+     a reload) keeps the skeleton it first shipped with. A
+     re-assembly never moves the rotation: only a genuinely new
+     build steps it. Every storage access is guarded — storage
+     missing, blocked, corrupted or legacy-shaped degrades to the
+     old session-only behavior and can never break a build. An
+     explicit opts.skeleton still bypasses storage entirely, so
+     tests stay hermetic. */
   var SKEL_IDS = ["showcase", "poster", "ledger"];
-  var lastSkelKey = null, lastSkelIdx = -1;
+  var SKEL_LS = "animator_skel_v1", SKEL_SEEN_MAX = 60;
+  var lastSkelKey = null, lastSkelIdx = -1, skelSeen = {}, skelLoaded = false;
+  function skelLoad() {
+    skelLoaded = true;
+    try {
+      var raw = localStorage.getItem(SKEL_LS);
+      if (!raw) return;
+      var v = JSON.parse(raw);
+      if (!v || typeof v !== "object") return;
+      if (v.last && typeof v.last.k === "string" && (v.last.i === 0 || v.last.i === 1 || v.last.i === 2)) { lastSkelKey = v.last.k; lastSkelIdx = v.last.i; }
+      if (v.seen && typeof v.seen === "object") for (var k in v.seen) { var i = v.seen[k]; if (typeof k === "string" && (i === 0 || i === 1 || i === 2)) skelSeen[k] = i; }
+    } catch (e) { /* corrupted or unavailable storage: session-only behavior */ }
+  }
+  function skelSave() {
+    try { localStorage.setItem(SKEL_LS, JSON.stringify({ last: lastSkelKey === null ? null : { k: lastSkelKey, i: lastSkelIdx }, seen: skelSeen })); } catch (e) {}
+  }
   function pickSkeleton(opts, key) {
     if (opts && SKEL_IDS.indexOf(opts.skeleton) >= 0) return opts.skeleton;
+    if (!skelLoaded) skelLoad();
+    if (typeof skelSeen[key] === "number") return SKEL_IDS[skelSeen[key]]; /* this build already has its skeleton: re-assembly changes nothing */
     var h = 0;
     for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
     if (lastSkelIdx < 0) lastSkelIdx = h % 3;
     else if (key !== lastSkelKey) lastSkelIdx = (lastSkelIdx + 1 + (h % 2)) % 3;
     lastSkelKey = key;
+    skelSeen[key] = lastSkelIdx;
+    var keys = Object.keys(skelSeen);
+    if (keys.length > SKEL_SEEN_MAX) { var drop = {}; keys.slice(0, keys.length - SKEL_SEEN_MAX).forEach(function (k) { drop[k] = 1; }); var kept = {}; keys.forEach(function (k) { if (!drop[k]) kept[k] = skelSeen[k]; }); skelSeen = kept; }
+    skelSave();
     return SKEL_IDS[lastSkelIdx];
   }
 
@@ -594,8 +642,8 @@
       ".intro{position:fixed;inset:0;z-index:100;background:var(--ink);color:var(--paper);display:grid;place-items:center;align-content:center;gap:14px;cursor:pointer;clip-path:inset(0 0 0 0);transition:clip-path .9s cubic-bezier(.75,0,.2,1)}",
       ".intro.out{clip-path:inset(0 0 100% 0)}",
       ".intro .wm{font-size:var(--fs,22vw);min-height:0;padding:0;line-height:.9}",
-      ".intro .ch{display:inline-block;opacity:0;transform:translateY(60%);animation:chin .7s cubic-bezier(.2,.9,.2,1) forwards;animation-delay:calc(var(--i)*70ms + 120ms)}",
-      ".intro .wm-x{opacity:0;transform:translateY(-120%) rotate(-12deg);animation:chdrop .8s cubic-bezier(.3,1.6,.4,1) forwards;animation-delay:calc(var(--i)*70ms + 520ms)}",
+      ".intro .ch{display:inline-block;opacity:0;transform:translateY(60%);animation:chin .7s cubic-bezier(.2,.9,.2,1) forwards;animation-delay:calc(var(--i)*var(--step,70ms) + 120ms)}",
+      ".intro .wm-x{opacity:0;transform:translateY(-120%) rotate(-12deg);animation:chdrop .8s cubic-bezier(.3,1.6,.4,1) forwards;animation-delay:calc(var(--i)*var(--step,70ms) + 520ms)}",
       ".intro .wm-x::after{transform:translateX(-50%) scale(var(--ms,3))}.intro .wm-drop::after{transform:translateX(-50%) rotate(-45deg) scale(var(--ms,3))}",
       "@keyframes chin{to{opacity:1;transform:none}}@keyframes chdrop{to{opacity:1;transform:none}}",
       ".intro .tg{font:600 13px/1.3 var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--acc);opacity:0;animation:chin .6s ease forwards;animation-delay:var(--td,1.1s)}",
@@ -1051,15 +1099,30 @@
       });
       var last = n;
       [].slice.call(big.querySelectorAll(".wm-x")).forEach(function (e) { e.style.setProperty("--i", last); });
+      /* Run 20 (Dec 19, 2026): the intro is capped by construction.
+         The per-letter step used to be a fixed 70ms, so the whole
+         sequence grew ~70ms per character with no bound — run 19's
+         sites opened with a 10-15s name intro before the hero. The
+         step now shrinks as the name grows (the letter delays, the
+         tagline delay and the close timer all read the same step),
+         so the last letter lands by ~1.1s and the curtain lifts by
+         2.5s at the latest, whatever the name's length; short names
+         keep the original 70ms feel. The curtain also lifts on the
+         visitor's first interaction anywhere — tap, scroll, wheel
+         or key — not only on a tap on the curtain itself. */
+      var step = Math.max(12, Math.min(70, Math.floor(1000 / Math.max(1, last))));
+      it.style.setProperty("--step", step + "ms");
       it.appendChild(big);
-      var tg = d.createElement("p"); tg.className = "tg"; tg.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; tg.style.setProperty("--td", (last * 70 + 1000) + "ms"); it.appendChild(tg);
+      var tg = d.createElement("p"); tg.className = "tg"; tg.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; tg.style.setProperty("--td", (last * step + 700) + "ms"); it.appendChild(tg);
       d.body.appendChild(it);
       var fit = function () { big.style.setProperty("--fs", "100px"); var w = big.getBoundingClientRect().width || 1; big.style.setProperty("--fs", Math.min(innerHeight * .42, 100 * innerWidth * .8 / w) + "px"); };
       fit(); if (d.fonts && d.fonts.ready) d.fonts.ready.then(fit);
       var closed = false;
-      var close = function () { if (closed) return; closed = true; try { sessionStorage.setItem("intro-seen", "1"); } catch (e) {} it.classList.add("out"); setTimeout(function () { it.remove(); }, 950); setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 350); };
+      var dismissOn = ["pointerdown", "wheel", "touchstart", "keydown", "scroll"];
+      var close = function () { if (closed) return; closed = true; dismissOn.forEach(function (ev) { removeEventListener(ev, close); }); try { sessionStorage.setItem("intro-seen", "1"); } catch (e) {} it.classList.add("out"); setTimeout(function () { it.remove(); }, 950); setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 350); };
       it.addEventListener("click", close);
-      setTimeout(close, last * 70 + 2100);
+      dismissOn.forEach(function (ev) { addEventListener(ev, close, { passive: true }); });
+      setTimeout(close, Math.min(last * step + 1500, 2500));
     } else setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 450);
 
     /* hero signature: the photo starts as a drawing (or dull and gray, for cleaning trades) and a glowing seam turns it into the real finished photo */
@@ -1067,9 +1130,11 @@
     if (!R && hm && hp) {
       var hmode = hm.getAttribute("data-mode");
       var cover = null, art = null, seam = d.createElement("span"); seam.className = "hero-seam"; seam.setAttribute("aria-hidden", "true");
-      var ready = false, wanted = false;
+      var ready = false, wanted = false, played = false;
       var play = function () {
+        if (played) return;
         if (!ready) { wanted = true; return; }
+        played = true;
         hm.appendChild(seam);
         if (art) {
           tween(1300, function (k) { art.style.clipPath = "inset(0 " + (100 - k * 100).toFixed(1) + "% 0 0)"; }, function () {
@@ -1088,7 +1153,20 @@
           art.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:inset(0 100% 0 0)"; cover.appendChild(art);
         } else { cover = hp.cloneNode(); cover.removeAttribute("fetchpriority"); cover.alt = ""; cover.setAttribute("aria-hidden", "true"); cover.style.filter = "grayscale(1) brightness(.62) contrast(1.15) sepia(.25)"; cover.style.animation = "none"; }
         cover.className = "hero-sig"; hm.appendChild(cover); ready = true;
-        if (wanted) play();
+        /* Run 20 (Dec 19, 2026): the sketch resolves off the image's
+           own load, not off the intro sequence. The reveal used to
+           wait for heroGo — the intro curtain's close plus 350ms —
+           so with a long name the hero sat as a drawing for 10+
+           seconds even though the photo itself had long loaded
+           (run 19). Now the load schedules the reveal directly, a
+           short beat after the cover lands; heroGo stays as a
+           second trigger and play() runs at most once. An image
+           that is already loaded when this wires up fires
+           whenLoaded immediately, so no sketch lingers then
+           either. What load cannot fix stays honest: on a slow
+           connection the cover can only appear once the photo
+           arrives — but it now resolves the moment it does. */
+        if (wanted) play(); else setTimeout(play, 400);
       });
       heroGo.push(play);
     }
