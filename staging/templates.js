@@ -137,6 +137,29 @@
        that ends "…$120 starting at" would otherwise print the marker
        twice, once as the frame's From and once as its own tail. */
     s = s.replace(/\s+(?:starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)[\s.:]*$/i, "");
+    /* Run 23 (Dec 20, 2026): three more shapes the strips above miss,
+       all from run 22. (a) The amount written twice with the marker
+       between them — site 7's draft carried "$45 Desde $45", which
+       passed every strip (the marker is neither at the head nor the
+       tail) and printed the amount twice on the price row with the
+       frame's own marker on top. A price string that is exactly
+       amount + marker + the SAME amount is one price written twice:
+       it collapses to the amount. Different amounts are a range or
+       a different price and are left alone. (b) A bare marker word
+       trailing the amount — "$45 desde" (site 7's checker flag: the
+       Spanish price backwards) and its EN twin "$45 from". The
+       multi-word trailing strip cannot include the bare words (in
+       heading prose a trailing "from" can be real wording), but this
+       function only ever sees price strings, where an amount
+       followed by desde/from is the backwards shape and nothing
+       else: it comes off, and the frame's marker restores the
+       correct order. (c) The trailing strip now loops, so a doubled
+       tail ("…$120 starting at starting price") comes off whole. */
+    var prevT;
+    do { prevT = s; s = s.replace(/\s+(?:starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)[\s.:]*$/i, ""); } while (s !== prevT);
+    var sand = /^\s*(\$\s*\d[\d,]*(?:\.\d{1,2})?)\s+(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s+(\$\s*\d[\d,]*(?:\.\d{1,2})?)\s*$/i.exec(s);
+    if (sand && amtOf(sand[1]) !== null && amtOf(sand[1]) === amtOf(sand[2])) s = sand[1];
+    s = s.replace(/(\$\s*\d[\d,]*(?:\.\d{1,2})?)\s+(?:desde|from)[\s.:]*$/i, "$1");
     if (markerOnly(s)) return "";
     return str(s, max);
   }
@@ -239,6 +262,19 @@
      "per visit") is not a description: the line goes away entirely */
   function unitFragment(s) {
     return /^\s*(al|por|per|for|a)\s+[\wáéíóúñü ]{1,26}$/i.test(String(s || "")) && !/\d/.test(String(s || ""));
+  }
+  /* Run 23 (Dec 20, 2026): a prices note that is only the card's own
+     amount restated — "$45.99", "Desde $45.99" — is not a note: run
+     22 site 3 shipped exactly that, a bare "$45.99" line over the
+     row's own "Desde $45.99", the amount twice on one card. Marker
+     words and punctuation are stripped and the remainder must be
+     exactly one amount, equal to the card's: a note that says
+     anything more ("$45.99 per dozen", "serves 4, $45.99") is real
+     copy and stays. */
+  function noteIsBareAmount(s, amt) {
+    var t = String(s || "").replace(/(?:starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial|from|desde)/gi, " ").replace(/[\s:|–—-]/g, "").replace(/^\.+|\.+$/g, "");
+    var m = /^\$(\d[\d,]*(?:\.\d{1,2})?)$/.exec(t);
+    return !!m && amt !== null && parseFloat(m[1].replace(/,/g, "")) === amt;
   }
   function scrubBi(b) { return { en: scrubPriceHead(b.en), es: scrubPriceHead(b.es) }; }
   function photo(p) {
@@ -581,6 +617,18 @@
       if (priceHasAmount(price) && (sample || from)) {
         var pnm = scrubBi(pname); if (pnm.en) pname = pnm;
         pnote = scrubBi(pnote);
+        /* Run 23 (Dec 20, 2026): the unit gets the same scrub. Run
+           22 site 2 rendered "From $199 starting at": the fill had
+           parked the marker phrase in the unit field, where nothing
+           ever scrubbed, and the row printed it right after the
+           amount. A marker-only unit ("starting at") reduces to ""
+           and a marker-led unit ("starting at per car") loses its
+           head, exactly as a name or note does. And a note that is
+           only the card's own amount restated comes off (site 3's
+           bare "$45.99" line over "Desde $45.99"). */
+        unit = scrubBi(unit);
+        var pAmt = amtOf(price);
+        ["en", "es"].forEach(function (lg) { if (noteIsBareAmount(pnote[lg], pAmt)) pnote[lg] = ""; });
       }
       return { name: pname, note: pnote, price: price, unit: unit, from: from };
     }).filter(function (x) { return x.name.en && /\d/.test(x.price); });

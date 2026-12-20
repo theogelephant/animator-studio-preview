@@ -4557,6 +4557,25 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\brecetas\s+tradicionales\b/gi, "recetas caseras"],
       [/\bsabor\s+y\s+tradici[oó]n\b/gi, "sabor casero"],
       [/\btradici[oó]n\s+en\s+cada\b/gi, "sabor en cada"],
+      /* Run 23 (Dec 20, 2026): the grandmother shapes — run 22
+         site 3's slider headings "Receta de la Abuela" and "El
+         Toque de la Abuela" shipped on a ready card. A recipe or a
+         touch "de la abuela" / "grandma's" is the handed-down claim
+         wearing a person: the same heritage statement, still nobody
+         gave it to us. Specific shapes run before the bare
+         "de la abuela" so each lands as natural prose. The checker
+         carries the same family, and a service actually NAMED with
+         one of these phrases is protected there (an exact-name part
+         is a name, not prose — the round-22 protection); this pass
+         has no field knowledge, the same stated limit as the
+         handed-down family. */
+      [/\brecetas\s+de\s+la\s+abuela\b/gi, "recetas caseras"],
+      [/\breceta\s+de\s+la\s+abuela\b/gi, "receta casera"],
+      [/\bel\s+toque\s+de\s+la\s+abuela\b/gi, "el toque casero"],
+      [/\bde\s+la\s+abuela\b/gi, "de la casa"],
+      [/\bgrandm(?:a|other)['’]s\s+recipes\b/gi, "homemade recipes"],
+      [/\bgrandm(?:a|other)['’]s\s+recipe\b/gi, "homemade recipe"],
+      [/\bgrandm(?:a|other)['’]s\s+touch\b/gi, "homemade touch"],
       [/\b(?:5|five)[- ]star\b/gi, ""],
       [/\bde\s+cinco\s+estrellas\b/gi, ""],
       [/\bcinco\s+estrellas\b/gi, ""],
@@ -5357,8 +5376,28 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (typeof v === "string") { FAR.lastIndex = 0; if (FAR.test(v)) { FAR.lastIndex = 0; o[k] = v.replace(FAR, city); } }
       else if (v && typeof v === "object") walk(v); } })(fill);
   }
+  /* Run 23 (Dec 20, 2026): the site's opening language. assemble()
+     takes it from fill.lang_default alone, and a fill that omits
+     the field (or writes something else) opens in English whatever
+     language the build was asked in — run 22 prompt 7's not-ready
+     draft kept the English title "Nails & Lashes Studio · Luxury
+     Beauty in Doral" on a Spanish site. The ready sites that run
+     held the language because their fills carried the field (and
+     QC rounds give the brain more chances to repair a fill); the
+     draft path is the raw first fill with no correction pass, so
+     the gap has to close here, in the one prep step every build
+     takes before assembly. The app already states the rule to the
+     brain on every send ("a new website opens in Spanish first"
+     when Seba wrote in Spanish): this enforces it for the missing
+     or invalid case. An explicit "en" or "es" in the fill is the
+     brain's stated choice and is never overridden. */
+  function prepLangDefault(fill, lang){
+    if (fill.lang_default !== "es" && fill.lang_default !== "en") fill.lang_default = lang === "es" ? "es" : "en";
+    return fill;
+  }
   function prepFacts(fill){
     prepPlace(fill);
+    prepLangDefault(fill, sebaLang());
     var seba = sebaAllText(), B = fill.business = fill.business || {};
     var sebaPhone = /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/.test(seba);
     if (!sebaPhone || isDemoAsk()) {
@@ -5824,6 +5863,24 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (tpBad && !tpBad.ok && /hero\.photo is missing/.test(tpBad.error) && lastPhotoStats && lastPhotoStats.placed === 0) {
       /* run 5 / smoke 1: no real photo came back at all. The brain cannot fix that, so no polishing rounds: say it plainly. */
       if (target && target.parentNode) target.parentNode.removeChild(target);
+      /* Run 23 (Dec 20, 2026): the same consume-the-bubble treatment
+         the round-16 exits got, completed for this exit. Removing
+         target only works when target IS the visible bubble. This
+         exit is reached through the photo callback, and when the
+         transcript was re-rendered from the log along the way (or
+         the stream bubble was already dropped), the consumed
+         reply's visible bubble is the node renderEntry stamped
+         with this entry's id — a site-json reply renders as an
+         empty outline — and it is not target: run 22 prompt 2
+         showed exactly that empty outline standing below the
+         photos line. This exit settles the turn, so nothing later
+         sweeps it. Take the entry's own stamped node out too;
+         the hide below makes any later re-render agree. */
+      var pdEntry = chatLog[rIdx];
+      if (pdEntry && pdEntry.id && typeof msgsEl !== "undefined" && msgsEl) {
+        var pdNode = msgsEl.querySelector('[data-eid="' + pdEntry.id + '"]');
+        if (pdNode && pdNode.parentNode) pdNode.parentNode.removeChild(pdNode);
+      }
       chatLog[rIdx].hide = true; saveChat();
       lastPhotoStats = null;
       collapseTurnPills(chatLog[chatLog.length - 1]); /* Run 12: failure settle */

@@ -130,6 +130,19 @@
        Pastelitos" contains none of these phrases in any case. */
     { re: /\b(?:passed|handed)\s+down\b|\brecipes?\s+(?:passed|handed)\b/gi, what: "handed-down recipes" },
     { re: /\bde\s+mano\s+en\s+mano\b|\brecetas\s+tradicionales\b|\btradici[oó]n\s+en\s+cada\b|\b(?:sabor|calidad)\s+y\s+tradici[oó]n\b/gi, what: "handed-down recipes (Spanish)" },
+    /* Run 23 (Dec 20, 2026): the grandmother shapes — run 22 site
+       3's slider headings "Receta de la Abuela" and "El Toque de la
+       Abuela" shipped on a ready card. "De la abuela" and
+       "grandma's / grandmother's recipe or touch" state the same
+       handed-down heritage claim with a person attached; nobody
+       gave it to us. The Spanish entry is the bare tail "de la
+       abuela", which covers the recipe and touch shapes and any
+       other noun it rides on. The exact-name protection in the
+       scan below covers a service actually named with one of
+       these phrases, exactly as for every family. The neutralizer
+       carries the same shapes. */
+    { re: /\bde\s+la\s+abuela\b/gi, what: "grandmother's recipe (Spanish)" },
+    { re: /\bgrandm(?:a|other)['’]s\s+(?:recipes?|touch)\b/gi, what: "grandmother's recipe" },
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
@@ -270,6 +283,44 @@
       "El español dice el precio al revés (\"$149 desde\" en vez de \"Desde $149\").",
       "In Spanish, write 'Desde $149', never '$149 desde'. Fix every price label.",
       desde.map(function (h) { return h.ctx; }));
+
+    /* 4b. price row shape, judged on the price rows themselves.
+       Run 23 (Dec 20, 2026): run 22 site 7's draft rendered a price
+       row as "$45" / "Desde" / "$45" — the amount twice with the
+       marker between them — and site 3 put a bare "$45.99" line over
+       the same card's "Desde $45.99". Rule 4 catches "$… desde"
+       anywhere in the page; it cannot see a row whose amount is
+       simply written twice, a marker written twice, or an English
+       marker trailing the amount ("$199 from", "$199 starting at").
+       A price row is the prices list's .pv block or a service's .pr
+       price span. Every string the row carries — each language
+       attribute on its own, and the row's visible text — must hold
+       the marker and the amount exactly once each, marker before
+       amount. A range ("$199 - $299") is two different amounts and
+       never fires; the facts exemption does not apply (a supplied
+       price is still written once, in order). */
+    var rowHits = [];
+    function priceRowStrings(frag) {
+      var out = [], am = /data-(?:en|es)="([^"]*)"/g, mm;
+      while ((mm = am.exec(frag))) out.push(decodeEntities(mm[1]));
+      var tx = norm(stripTags(frag));
+      if (tx) out.push(tx);
+      return out;
+    }
+    function priceRowBad(s) {
+      var seen = {}, dup = false;
+      findAll(/\$\s?\d[\d,.]*/g, s).forEach(function (h) { var v = h.hit.replace(/[^\d.]/g, ""); if (seen[v]) dup = true; seen[v] = 1; });
+      if (dup) return true;
+      if (findAll(/\bfrom\b|\bdesde\b|\bstarting\s+(?:at|from|price)\b|\bstarts\s+(?:at|from)\b|\ba\s+partir\s+de\b|\bprecio\s+inicial\b/gi, s).length > 1) return true;
+      return /\$\s?\d[\d,.]*\s+(?:desde|from|starting|starts|a\s+partir|precio\s+inicial)\b/i.test(s);
+    }
+    var rowFrags = (html.match(/<div class="pv">[\s\S]*?<\/div>/g) || []).concat(html.match(/<span class="pr"[^>]*>[\s\S]*?<\/span>/g) || []);
+    rowFrags.forEach(function (frag) { priceRowStrings(frag).forEach(function (s) { if (priceRowBad(s)) rowHits.push(s); }); });
+    if (rowHits.length) add(BLOCK, "price-row-shape",
+      "A price row is written wrong (the amount twice, the marker twice, or the marker after the amount).",
+      "Una fila de precio está mal escrita (el monto dos veces, el marcador dos veces, o el marcador después del monto).",
+      "Write each price once: the marker first, then the amount ('From $199' / 'Desde $199'). Never the amount twice on one row, never the marker twice, never the marker after the amount.",
+      rowHits);
 
     /* 5. legal: forms need a real privacy link; Terms/Privacy must be links */
     var hasForm = /<form\b|<input\b(?![^>]*type=["']?(hidden|range)\b)|<textarea\b|<select\b/i.test(html);
