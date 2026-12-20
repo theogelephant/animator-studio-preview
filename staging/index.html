@@ -2069,6 +2069,38 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (!got || got === want) return line;
     return appAck(want);
   }
+  /* Run 29 (Dec 20, 2026): the not-ready reasons speak the
+     SITE's language. Run 29 site 3's Spanish card carried an
+     English "what's missing" bullet: the checker composes every
+     reason as an en/es pair, but the card picked its side with
+     the UI language, so a Spanish site under an English UI
+     showed English reasons. The card now picks by the site's
+     own language — the lang the assembled page itself declares
+     — and the UI language is only the fallback for a page that
+     declares none. The pair side the pick lands on gets the
+     ack guard's test (ackLangOf): if it reads in the other
+     language while the other side reads in the site's, the
+     sides were supplied swapped and the site's text is the
+     other side. A reason whose two sides both read in the
+     wrong language cannot be repaired app-side — it keeps its
+     site-language side; that text is door-supplied prose, and
+     composing a translation for it is the door's side of the
+     line, stated here so the limit is on record. */
+  function siteLangOf(html){
+    var m = /<html[^>]*\blang="(en|es)"/i.exec(html || "");
+    return m ? m[1].toLowerCase() : "";
+  }
+  function qcReasonText(it, html){
+    if (!it) return "";
+    var want = siteLangOf(html) || lang();
+    var pick = want === "es" ? it.es : it.en;
+    var other = want === "es" ? it.en : it.es;
+    if (!pick) return other || "";
+    if (!other) return pick;
+    var got = ackLangOf(pick), og = ackLangOf(other);
+    if (got && got !== want && og === want) return other;
+    return pick;
+  }
   function buildLead(t){
     t = ("" + (t || "")).replace(/^\s+/, "");
     var line = t.split(/\n/)[0] || "";
@@ -2100,6 +2132,36 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     msgsEl.appendChild(d);
     return d;
   }
+  /* Run 29 (Dec 20, 2026): one polishing pill per build, at
+     any moment. The settle has collapsed the turn's pills
+     since run 8, but DURING a build each QC round rendered
+     its own pill and they stacked — run 29 saw duplicate
+     "Polishing a few details…" pills on builds 1, 3 and 7
+     while they were still working. The dedupe runs where a
+     pill is rendered (renderEntry's qc branch): the new pill
+     takes the place of every earlier pill standing in this
+     turn's stretch of the transcript (after the last request
+     bubble), matched by the entry-id stamp or by the pill
+     wording in either language — the same two anchors the
+     settle sweep trusts. The log entries all stay (the door
+     still gets every fix prompt); only the bubbles dedupe,
+     and a re-render of the log lands on one pill again by the
+     same path. Earlier turns' pills sit before this turn's
+     request bubble and are never touched. */
+  function dedupeTurnPills(keep){
+    if (!keep || !keep.parentNode || typeof msgsEl === "undefined" || !msgsEl) return;
+    var pillTexts = [];
+    ["en", "es"].forEach(function (lg) { var s = TSTR[lg] && TSTR[lg].qcFixNote; if (s && pillTexts.indexOf(s) < 0) pillTexts.push(s); });
+    var kids = msgsEl.children || [], start = 0, i;
+    for (i = kids.length - 1; i >= 0; i--) { if (/(^|\s)user(\s|$)/.test(kids[i].className || "")) { start = i + 1; break; } }
+    for (i = kids.length - 1; i >= start; i--) {
+      var n = kids[i];
+      if (n === keep || !n.parentNode) continue;
+      var cn = " " + (n.className || "") + " ";
+      if (cn.indexOf(" tmsg ") < 0 || cn.indexOf(" note ") < 0) continue;
+      if ((n.getAttribute && n.getAttribute("data-qid")) || pillTexts.indexOf(n.textContent) >= 0) n.parentNode.removeChild(n);
+    }
+  }
   function renderEntry(entry){
     if (entry.hide) return document.createElement("div"); /* a no-build reply that was asked again: never shown */
     /* Run 15 (Dec 19, 2026): every node this renders carries its
@@ -2110,7 +2172,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (entry.kind === "photo-req") { var pr1 = noteBubble(tt("photoReqPre")); if (entry.id) pr1.setAttribute("data-eid", entry.id); return pr1; } /* never the search words (Dec 18 batch) */
     if (entry.kind === "photo-res") { var pr2 = noteBubble(entry.fallback ? tt("photosGen") : (entry.found > 0 ? tt("photosFound") : tt("photosNone"))); if (entry.id) pr2.setAttribute("data-eid", entry.id); return pr2; }
     if (entry.kind === "cont") { var pr3 = noteBubble(tt("contStatus").replace(/%N%/g, entry.part || 2)); if (entry.id) pr3.setAttribute("data-eid", entry.id); return pr3; }
-    if (entry.kind === "qc") { var qd = noteBubble(tt("qcFixNote").replace(/%N%/g, entry.n || 1)); if (entry.id) { qd.setAttribute("data-qid", entry.id); qd.setAttribute("data-eid", entry.id); } return qd; } /* Run 13: stamp the pill with its entry id so collapseTurnPills can remove the exact node (see there) */
+    if (entry.kind === "qc") { var qd = noteBubble(tt("qcFixNote").replace(/%N%/g, entry.n || 1)); if (entry.id) { qd.setAttribute("data-qid", entry.id); qd.setAttribute("data-eid", entry.id); } dedupeTurnPills(qd); return qd; } /* Run 13: stamp the pill with its entry id so collapseTurnPills can remove the exact node (see there). Run 29: the new pill replaces this turn's earlier ones (see dedupeTurnPills) */
     var b = bubble(entry.role, entry.fix ? "" : entry.text);
     if (entry.id) b.setAttribute("data-eid", entry.id);
     if (entry.role === "user" && entry.photos && entry.photos.length) {
@@ -2990,7 +3052,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       var sm = document.createElement("summary"); sm.textContent = tt("qcWhatsLeft"); det.appendChild(sm);
       var ul = document.createElement("ul");
       ul.className = "bc-issues";
-      (qc.items || []).forEach(function (it) { var li = document.createElement("li"); li.textContent = (lang() === "es" ? it.es : it.en); ul.appendChild(li); });
+      (qc.items || []).forEach(function (it) { var li = document.createElement("li"); li.textContent = qcReasonText(it, html); ul.appendChild(li); });
       det.appendChild(ul);
       card.appendChild(det);
     }
@@ -4458,7 +4520,34 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (inputEl.value === q.text) inputEl.value = keep; /* not sent (no door, no key): leave the box as it was */
     else if (keep) { inputEl.value = keep; autoGrow(); }
   }
+  /* Run 29 (Dec 20, 2026): the ack on the hard-failure path.
+     keepAck guards the settles that land a card, but a build
+     that fails outright — no reply, a dropped stream, the cap —
+     settles through pushError with no card at all, and the ack
+     died with the stream bubble: run 29 site 7's first attempt
+     failed with no card and its status bubble vanished
+     mid-build. Every failure settle funnels through pushError,
+     so the restore lives here: before the error line lands,
+     a turn whose ack is no longer visible anywhere since
+     Seba's request gets it back as its own bubble directly
+     above the error, saved on the log (kind "ack") so a
+     re-render keeps it too. A bubble already showing the ack
+     is never duplicated, and chat turns (no turnAck) are
+     untouched. */
+  function failAck(){
+    if (turnIsChat || !turnAck || !turnAck.trim()) return;
+    var kids = (typeof msgsEl !== "undefined" && msgsEl && msgsEl.children) || [];
+    for (var i = kids.length - 1; i >= 0; i--) {
+      var k = kids[i];
+      if (/(^|\s)user(\s|$)/.test(k.className || "")) break;
+      if ((k.textContent || "").indexOf(turnAck.trim()) >= 0) return;
+    }
+    chatLog.push({ role: "model", text: turnAck.trim(), kind: "ack", id: newMsgId() });
+    saveChat();
+    renderEntry(chatLog[chatLog.length - 1]);
+  }
   function pushError(text){
+    failAck();
     chatLog.push({ role: "error", text: text });
     saveChat();
     renderEntry(chatLog[chatLog.length - 1]);
@@ -4639,6 +4728,17 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/licen[sc]ed\s*(?:and|&|\+)\s*insured/gi, "local"],
       [/bonded\s*(?:and|&)\s*insured/gi, "local"],
       [/fully\s+insured/gi, "local"],
+      /* Run 29 (Dec 20, 2026): "desde hace" runs FIRST, before
+         the digit rules below. Run 29 site 3's draft carried
+         "desde hace mucho tiempo" — a years-in-business claim
+         with the number worn away — and the años rule just
+         below would have MANUFACTURED the same phrase out of
+         "desde hace 20 años" (its landing is "mucho tiempo").
+         The whole shape drops here, digit or no digit, so this
+         pass can never produce the phrase the checker now
+         blocks; the whitespace tidy and the orphan-head tidy
+         close the gap it leaves. */
+      [/\bdesde\s+hace\s+(?:mucho\s+tiempo|muchos\s+a[nñ]os|\d{1,3}\+?\s*a[nñ]os|a[nñ]os)\b/gi, ""],
       [/\b\d{1,3}\+?\s*años(?:\s+de\s+experiencia)?/gi, "mucho tiempo"],
       [/\b\d{1,3}\+?\s*years?(?:\s+(?:in business|of experience|in the industry))?/gi, "a long time"],
       /* Run 11 (Dec 19, 2026): the founding-year shapes — "since 2015",
@@ -4780,6 +4880,53 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\brecetas\s+familiares\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b/gi, "recetas caseras"],
       [/\brecetas\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b/gi, "recetas caseras"],
       [/\brecetas\s+(?:familiares\s+)?de\s+generaci[oó]n\s+en\s+generaci[oó]n\b/gi, "recetas caseras"],
+      /* Run 29 (Dec 20, 2026): the fragment and the new classes.
+         (a) The fragment: run 29 site 5 shipped "Hand-crafted
+         recipes shared generations" on a ready card — the
+         families above clipped the claim and left its tail
+         standing (recipes + a sharing verb + generations, the
+         "for" dropped). The prep-less shapes land whole on the
+         noun, so the sentence keeps its shape with the claim
+         gone; the looser remains ("shared generations", "for
+         generations") drop, and the tidy closes the gap.
+         (b) Site 3's draft classes: a traditional process
+         (lands on the plain process word), an invented process
+         time (the process word stays, its invented hours go),
+         and an imported origin (the import phrase and the
+         named San Marzano go; the food stays).
+         (c) The superlative/guarantee/sourcing class: la/el
+         mejor lands on la/el favorito/a — the same landing
+         family "the best" has always used — "most <quality>"
+         keeps the quality word and drops the ranking, a place
+         name wearing Favorite as a title keeps the place and
+         drops the title, and locally sourced lands on fresh.
+         The guarantee shapes ride the dedicated replace in
+         treat() below, beside the older guarantee family.
+         The checker carries every one of these shapes. */
+      [/\brecipes\s+(?:shared|passed|handed)(?:\s+down)?\s+generations\b/gi, "recipes"],
+      [/\brecipe\s+(?:shared|passed|handed)(?:\s+down)?\s+generations\b/gi, "recipe"],
+      [/\brecetas\s+(?:familiares\s+)?(?:compartidas|pasadas|heredadas)\s+generaciones\b/gi, "recetas caseras"],
+      [/\bshared\s+(?:down\s+)?(?:for\s+)?generations\b/gi, ""],
+      [/\bhanded\s+down\s+(?:for\s+)?generations\b/gi, ""],
+      [/\bfor\s+generations\b/gi, ""],
+      [/\bproceso\s+tradicional\b/gi, "proceso"],
+      [/\bm[eé]todo\s+tradicional\b/gi, "método"],
+      [/\bmanera\s+tradicional\b/gi, "manera"],
+      [/\btraditional\s+(?:process|method|technique)\b/gi, "process"],
+      [/\b(fermentaci[oó]n(?:\s+lenta)?|fermentation|reposo|marinad\w*|curad\w*|maduraci[oó]n)\s+(?:de\s+)?\d{1,3}\s*(?:horas?|hours?|d[ií]as?|days?|minutos?|minutes?)\b/gi, function (m, g) { return g; }],
+      [/\bsan\s+marzano\b/gi, ""],
+      [/\bimportad[oa]s?\s+(?:desde|de)\s+[A-ZÁÉÍÓÚÑÜ][\wáéíóúñü]*\b/g, ""],
+      [/\bimported\s+from\s+[A-Z][\w]*\b/g, ""],
+      [/\bla\s+mejor\b/gi, "la favorita"],
+      [/\bel\s+mejor\b/gi, "el favorito"],
+      [/\blas\s+mejores\b/gi, "las favoritas"],
+      [/\blos\s+mejores\b/gi, "los favoritos"],
+      [/\bmost\s+(beautiful|trusted|reliable|popular|recommended|loved|respected)\b/gi, function (m, g) { return g; }],
+      [/\b([A-Z][a-záéíóúñü]+(?:\s+[A-Z][a-záéíóúñü]+)+)\s+Favorites?\b/g, function (m, g) { return g; }],
+      [/\blocally\s+sourced\b/gi, "fresh"],
+      [/\bsourced\s+locally\b/gi, "fresh"],
+      [/\bde\s+origen\s+local\b/gi, "fresco"],
+      [/\bingredientes\s+locales\b/gi, "ingredientes frescos"],
       [/\b(?:5|five)[- ]star\b/gi, ""],
       [/\bde\s+cinco\s+estrellas\b/gi, ""],
       [/\bcinco\s+estrellas\b/gi, ""],
@@ -4901,6 +5048,33 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           if (/results/i.test(m)) return "careful work";
           if (/100/.test(m)) return "done right";
           return "lasting work";
+        });
+      /* Run 29 (Dec 20, 2026): the result+guaranteed family and
+         the 100% satisfaction shape — run 29 shipped "Shine
+         Guaranteed" and "ensure 100% satisfaction" on ready
+         cards. Run 9 had deliberately left "satisfaction
+         guaranteed" standing as generic marketing; run 29
+         shipped the family, so the family is covered now (the
+         checker's note says the same). The landings keep the
+         result word and drop the promise: a shine stays, the
+         guarantee goes. The negation guard and the facts keep()
+         mirror the replace above. */
+      out = out.replace(/\b100\s*%\s*(?:satisfaction|satisfied)\b|\b(?:shine|satisfaction|quality|happiness|results?)\s+guaranteed\b|\bguaranteed\s+(?:shine|satisfaction|results?)\b|\b(?:brillo|satisfacci[oó]n|resultados?|calidad)\s+garantizad[oa]s?\b/gi,
+        function (m, off, whole) {
+          if (keep(m)) return m;
+          if (/\b(no|not|never|sin|nunca|ning[uú]n)\b[^.]{0,14}$/i.test(String(whole).slice(0, off))) return m;
+          var lm = m.toLowerCase();
+          if (/100/.test(lm)) return "your satisfaction";
+          if (/brillo/.test(lm)) return "brillo duradero";
+          if (/satisfacci/.test(lm)) return "tu satisfacción";
+          if (/resultados/.test(lm)) return "buenos resultados";
+          if (/calidad/.test(lm)) return "calidad duradera";
+          if (/shine/.test(lm)) return "lasting shine";
+          if (/satisfaction/.test(lm)) return "your satisfaction";
+          if (/quality/.test(lm)) return "lasting quality";
+          if (/happiness/.test(lm)) return "your happiness";
+          if (/result/.test(lm)) return "careful work";
+          return m.replace(/\s*guaranteed\b/i, "");
         });
       /* lite (script literals): phrase swaps only, never the whitespace
          tidy below — a selector like ".nav .wm" passes the prose filter

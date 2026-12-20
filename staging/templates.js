@@ -720,7 +720,16 @@
     { name: "ocean",  acc: "#4fb6d0", acc2: "#2e87a3" },
     { name: "sage",   acc: "#7fa05a", acc2: "#5c7a3c" },
     { name: "rose",   acc: "#c99a9a", acc2: "#a06e6e" },
-    { name: "silver", acc: "#b9bfc7", acc2: "#878e99" }
+    /* Run 29 (Dec 20, 2026): silver's old tones (#b9bfc7 /
+       #878e99) sat within a few points of neutral — run 29's
+       barber read as monochrome black/white/grey, no accent at
+       all. Silver is now a steel blue with real saturation
+       (acc diff 56, acc2 diff 67), still the cool metal family
+       auto detailing calls home, but unmistakably a color. The
+       assembly guard below holds every palette to the same
+       floor, so a future palette edit cannot deal a neutral
+       accent again. */
+    { name: "silver", acc: "#8fb4c7", acc2: "#5d84a0" }
   ];
   var PALETTE_BY_NAME = {};
   PALETTES.forEach(function (p) { PALETTE_BY_NAME[p.name] = p; });
@@ -731,7 +740,7 @@
                        "salon": "rose", "bakery": "rose",
                        "auto detailing": "silver" };
   var PALETTE_LS = "animator_palette_v1", PALETTE_SEEN_MAX = 60;
-  var lastPaletteKey = null, lastPaletteIdx = -1, paletteSeen = {}, paletteLoaded = false;
+  var lastPaletteKey = null, lastPaletteIdx = -1, paletteSeen = {}, paletteTradeSeen = {}, paletteLoaded = false;
   function paletteLoad() {
     paletteLoaded = true;
     try {
@@ -741,10 +750,20 @@
       if (!v || typeof v !== "object") return;
       if (v.last && typeof v.last.k === "string" && typeof v.last.i === "number" && PALETTES[v.last.i]) { lastPaletteKey = v.last.k; lastPaletteIdx = v.last.i; }
       if (v.seen && typeof v.seen === "object") for (var k in v.seen) { if (typeof k === "string" && PALETTE_BY_NAME[v.seen[k]]) paletteSeen[k] = v.seen[k]; }
+      if (v.trades && typeof v.trades === "object") for (var t in v.trades) { if (typeof t === "string" && v.trades[t]) paletteTradeSeen[t] = 1; }
     } catch (e) { /* corrupted or unavailable storage: session-only behavior */ }
   }
   function paletteSave() {
-    try { localStorage.setItem(PALETTE_LS, JSON.stringify({ last: lastPaletteKey === null ? null : { k: lastPaletteKey, i: lastPaletteIdx }, seen: paletteSeen })); } catch (e) {}
+    try { localStorage.setItem(PALETTE_LS, JSON.stringify({ last: lastPaletteKey === null ? null : { k: lastPaletteKey, i: lastPaletteIdx }, seen: paletteSeen, trades: paletteTradeSeen })); } catch (e) {}
+  }
+  /* the channel spread of a #rrggbb color: how far its strongest
+     channel sits from its weakest. Neutrals (greys, near-greys)
+     live at 18 and under; every dealt accent sits well above. */
+  function accSpread(hexv) {
+    var m = /^#([0-9a-f]{6})$/i.exec(String(hexv || ""));
+    if (!m) return 0;
+    var n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return Math.max(r, g, b) - Math.min(r, g, b);
   }
   function pickPalette(opts, key, trade) {
     if (opts && PALETTE_BY_NAME[opts.palette]) return PALETTE_BY_NAME[opts.palette];
@@ -753,9 +772,28 @@
     var h = 0;
     for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
     var idx;
-    if (lastPaletteIdx < 0) { var home = PALETTE_BY_NAME[PALETTE_HOME[trade] || "gold"]; idx = home ? PALETTES.indexOf(home) : h % PALETTES.length; }
+    var home = PALETTE_BY_NAME[PALETTE_HOME[trade] || "gold"];
+    var homeIdx = home ? PALETTES.indexOf(home) : h % PALETTES.length;
+    /* Run 29 (Dec 20, 2026): the deal is weighted to the trade.
+       Run 29's landscaping crew was dealt pink because the
+       rotation had simply walked there — the trade's home
+       palette only ever held for the very first build in a
+       fresh store. Now the FIRST deal a trade gets in a
+       rotation lands on its home palette, or on the palette
+       next to home when the previous build just took home
+       itself (the no-consecutive-repeat rule still holds);
+       variety is a property of the rotation across runs, not
+       a reason to exile a trade from its own colors. A trade
+       the rotation has already served deals by the standing
+       step, exactly as before. */
+    if (!paletteTradeSeen[trade]) {
+      idx = homeIdx;
+      if (idx === lastPaletteIdx && key !== lastPaletteKey) idx = (idx + 1) % PALETTES.length; /* near home, never a repeat */
+    }
+    else if (lastPaletteIdx < 0) idx = homeIdx;
     else if (key !== lastPaletteKey) idx = (lastPaletteIdx + 1 + (h % (PALETTES.length - 1))) % PALETTES.length;
     else idx = lastPaletteIdx;
+    paletteTradeSeen[trade] = 1;
     lastPaletteKey = key;
     lastPaletteIdx = idx;
     paletteSeen[key] = PALETTES[idx].name;
@@ -1167,6 +1205,23 @@
     var opening = pickOpening(opts, name + "|" + trade + "|" + city);
     var openingVar = pickOpeningVar(opts, name + "|" + trade + "|" + city, opening);
     var palette = pickPalette(opts, name + "|" + trade + "|" + city, trade);
+    /* Run 29 (Dec 20, 2026): the dealt accent must be a color.
+       Run 29's barber shipped monochrome — its dealt palette
+       read as black/white/grey at screenshot distance. The deal
+       now answers for itself: an accent whose saturation sits
+       at neutral (channel spread of 18 or less, the checker's
+       own neutral line) is not an accent, and the build falls
+       back to the trade's home palette, then to gold, before
+       anything renders. With the palettes as dealt today no
+       build reaches the fallback; it stands so a future palette
+       edit cannot quietly deal a neutral again. The checker
+       carries the matching scan for pages the frame did not
+       build (its no-accent rule). */
+    if (accSpread(palette.acc) <= 18) {
+      var homePal = PALETTE_BY_NAME[PALETTE_HOME[trade] || "gold"];
+      palette = (homePal && accSpread(homePal.acc) > 18) ? homePal : PALETTE_BY_NAME.gold;
+      warnings.push("the dealt palette's accent read as a neutral; the trade's home palette took over");
+    }
     accent = palette.acc; accent2 = palette.acc2;
     var bgtreat = pickBgTreat(opts, name + "|" + trade + "|" + city, trade);
     var flavor = FLAVOR_BY[trade] || "fade";
@@ -1442,7 +1497,25 @@
       "form.cf{display:grid;gap:14px}form.cf label{font-size:14px;color:var(--stone)}",
       "form.cf input,form.cf select,form.cf textarea{width:100%;font:16px/1.4 var(--body);padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--paper) 18%,transparent);background:var(--ink2);color:var(--paper)}",
       "form.cf textarea{min-height:110px;resize:vertical}.cf-ok{color:var(--acc);margin:0}",
-      "@media(min-width:900px){.c-grid{grid-template-columns:.9fr 1.1fr;gap:80px}.c-grid.solo{grid-template-columns:1fr}}",
+      /* Run 29 (Dec 20, 2026): the two-column layout is now
+         EARNED, never assumed. Round 22's solo only covered the
+         grid that assembled without a second child; run 29's
+         sites 4 and 8 carried a photo in the markup whose frame
+         never became visible (the load mark never landed on
+         those builds), and the desktop grid dealt its second
+         column to a frame with nothing in it — a large empty
+         hole at the facts' natural height. Site 5's photo-less
+         contact went solo and still read as an empty field: one
+         narrow facts column standing in a tall section. The
+         desktop grid now starts at one column and widens only
+         when a second child is actually there to see: a form
+         (it renders with the page) or a photo frame the runtime
+         has marked loaded (.ld). A photo in flight, errored or
+         stranded by any path leaves the section single-column
+         at natural height — the hole has no layout left to live
+         in. And a solo facts block spreads across the width as
+         a finished band instead of a column in an empty field. */
+      "@media(min-width:900px){.c-grid{grid-template-columns:1fr;gap:80px}.c-grid:has(form.cf),.c-grid:has(.c-photo.ld){grid-template-columns:.9fr 1.1fr}.c-grid.solo{grid-template-columns:1fr}.c-grid.solo .facts{display:flex;flex-wrap:wrap;gap:22px 64px;align-items:flex-start}}",
       /* phone: Seba's ~7,000px ceiling at 390px (batch test Dec 17 found 7,900px) */
       "html{overflow-x:clip}@media(max-width:899px){.nav{gap:12px}.wm{font-size:" + Math.max(15, Math.min(27, Math.floor(232 / (Math.max(name.length, 1) * 0.56)))) + "px;min-width:0;flex:0 1 auto}.navr{flex:0 0 auto}}" +
       "@media(max-width:899px){.proc{padding:64px 0}.steps{gap:12px;margin-top:26px}.step{display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:18px 20px}.step::before{grid-row:span 2;font-size:34px;margin:0}.step h3{font-size:19px}.contact{padding:64px 0 84px}.prices{padding-top:64px;padding-bottom:64px}.pl li{padding:16px 0}.svc{padding-top:64px;padding-bottom:64px}.work{padding-top:60px;padding-bottom:60px}}",
@@ -1665,7 +1738,7 @@
     function bgTreatRule(props) {
       return BG_SECTIONS.split(",").map(function (s) { return "html[data-bgtreat=\"" + bgtreat + "\"] " + s; }).join(",") + "{" + props + "}";
     }
-    var GRAIN_URI = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E\")";
+    var GRAIN_URI = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E\")";
     /* Run 28 (Dec 20, 2026): the strengths below are roughly
        double the run-27 mix. Run 28's screenshots read 5 of 8
        sites as flat black or flat cream — the layer was on every
@@ -1678,14 +1751,36 @@
        accent dots at 42%, and the wave bands are wider as well
        as stronger. Still accent-only, still slow pans — Nivel
        subtle, but a screenshot can catch it. */
-    if (bgtreat === "grain") css += "\n" + bgTreatRule("background-image:" + GRAIN_URI + ";background-size:140px 140px");
-    else if (bgtreat === "drift") css += "\n" + bgTreatRule("background-image:radial-gradient(42% 58% at 18% 22%,color-mix(in srgb,var(--acc) 24%,transparent),transparent 70%),radial-gradient(38% 52% at 82% 78%,color-mix(in srgb,var(--acc2) 28%,transparent),transparent 70%);background-size:170% 170%;animation:bgtDrift 26s ease-in-out infinite alternate") +
-      "\n@keyframes bgtDrift{from{background-position:0% 0%}to{background-position:100% 60%}}";
+    /* Run 29 (Dec 20, 2026): strength alone was not the whole
+       story — run 29 read the shapes/sparkle builds clearly and
+       the drift/grain/waves builds as flat or a faint glow even
+       at the doubled strengths, because those three treatments
+       had no STRUCTURE at screenshot distance: drift's fields
+       fade to nothing at their edges, the grain's specks were
+       finer than a screenshot resolves, and the wave bands were
+       thin rings. Each now carries a structure a screenshot can
+       catch. Drift gains a diagonal sheen BAND (a linear layer
+       with a real edge) travelling with its fields, which rise
+       to 30/34%. The grain goes coarser and stronger: tile 180px,
+       baseFrequency .55, noise alpha .22. The waves' bands widen
+       into real bands (a 20-point stop span, up from 10) at
+       30/26% on larger tiles. Shapes and sparkle already read;
+       they stand. Run 29's site 4 read flat in EVERY section —
+       that build was silver (the near-neutral palette, fixed
+       above) dealt grain at the old strength: the weakest
+       palette under the weakest treatment. No assembly path
+       ships without a treatment: pickBgTreat always deals one
+       of the five and the rule below is emitted unconditionally
+       for it, which the harness now asserts for every
+       treatment x skeleton pair. */
+    if (bgtreat === "grain") css += "\n" + bgTreatRule("background-image:" + GRAIN_URI + ";background-size:180px 180px");
+    else if (bgtreat === "drift") css += "\n" + bgTreatRule("background-image:radial-gradient(42% 58% at 18% 22%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 70%),radial-gradient(38% 52% at 82% 78%,color-mix(in srgb,var(--acc2) 34%,transparent),transparent 70%),linear-gradient(115deg,transparent 44%,color-mix(in srgb,var(--acc) 16%,transparent) 50%,transparent 56%);background-size:170% 170%,170% 170%,260% 260%;animation:bgtDrift 26s ease-in-out infinite alternate") +
+      "\n@keyframes bgtDrift{from{background-position:0% 0%,0% 0%,0% 0%}to{background-position:100% 60%,100% 60%,100% 0%}}";
     else if (bgtreat === "shapes") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--acc) 22%,transparent) 0 84px,transparent 86px),radial-gradient(circle at 74% 68%,color-mix(in srgb,var(--acc2) 22%,transparent) 0 58px,transparent 60px),radial-gradient(circle at 55% 12%,color-mix(in srgb,var(--acc) 15%,transparent) 0 34px,transparent 36px);background-size:520px 520px;animation:bgtPan 34s ease-in-out infinite alternate") +
       "\n@keyframes bgtPan{from{background-position:0 0}to{background-position:60px 40px}}";
     else if (bgtreat === "sparkle") css += "\n" + bgTreatRule("background-image:radial-gradient(color-mix(in srgb,var(--acc) 42%,transparent) 1.4px,transparent 2px),radial-gradient(rgba(255,255,255,.34) 1px,transparent 1.6px),radial-gradient(rgba(0,0,0,.16) 1px,transparent 1.6px);background-size:90px 90px,130px 130px,110px 110px;background-position:0 0,30px 44px,12px 70px;animation:bgtPan 40s ease-in-out infinite alternate") +
       "\n@keyframes bgtPan{from{background-position:0 0}to{background-position:60px 40px}}";
-    else if (bgtreat === "waves") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 50% 118%,transparent 56%,color-mix(in srgb,var(--acc) 26%,transparent) 59.5%,transparent 66%),radial-gradient(circle at 18% 124%,transparent 58%,color-mix(in srgb,var(--acc2) 22%,transparent) 61.5%,transparent 68%);background-size:340px 190px,420px 220px;animation:bgtWave 18s ease-in-out infinite alternate") +
+    else if (bgtreat === "waves") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 50% 118%,transparent 50%,color-mix(in srgb,var(--acc) 30%,transparent) 57.5%,transparent 70%),radial-gradient(circle at 18% 124%,transparent 54%,color-mix(in srgb,var(--acc2) 26%,transparent) 61%,transparent 74%);background-size:420px 240px,500px 260px;animation:bgtWave 18s ease-in-out infinite alternate") +
       "\n@keyframes bgtWave{from{background-position:0 0,0 0}to{background-position:120px 0,-90px 0}}";
 
     /* ---- sections ---- */
@@ -1902,7 +1997,27 @@
     var d = document, R = matchMedia("(prefers-reduced-motion: reduce)").matches;
     d.documentElement.classList.add("js");
     /* safety: if anything below fails, everything still shows */
-    setTimeout(function () { d.querySelectorAll(".rv,.rvc").forEach(function (e) { if (e.getBoundingClientRect().top < innerHeight) e.classList.add("in"); }); }, 4000);
+    setTimeout(function () {
+      d.querySelectorAll(".rv,.rvc").forEach(function (e) { if (e.getBoundingClientRect().top < innerHeight) e.classList.add("in"); });
+      /* Run 29 (Dec 20, 2026): the contact photo gets a second,
+         independent judgment here. Run 29's sites 4 and 8 kept
+         an empty contact hole although round 22's wiring judged
+         the photo on load and error — on those builds the mark
+         simply never landed. This backstop re-judges the photo
+         from its settled state four seconds in: loaded earns
+         the .ld mark (and with it the grid's second column —
+         see the .c-grid:has rules), complete-without-pixels
+         loses its frame, exactly as the wiring would have done.
+         A photo still in flight is left to the wiring. */
+      var ci = d.querySelector(".c-photo img");
+      if (ci && ci.complete) {
+        var cb2 = ci.closest(".c-photo");
+        if (cb2 && !cb2.classList.contains("ld")) {
+          if (ci.naturalWidth > 0) cb2.classList.add("ld");
+          else { var cg2 = ci.closest(".c-grid"); cb2.remove(); if (cg2) cg2.classList.add("solo"); }
+        }
+      }
+    }, 4000);
     /* language */
     function words(t) { return t.split(" ").map(function (w, i) { return '<span class="w"><span style="--i:' + i + '">' + w.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + "</span></span>"; }).join(" "); }
     function setLang(l) {

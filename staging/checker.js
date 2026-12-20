@@ -155,8 +155,15 @@
        heredadas and a generaciones tail, plus the de generación
        en generación form. A bare "family recipes" with no sharing
        verb and no generations tail is not this claim and does
-       not fire. The neutralizer carries the same shapes. */
-    { re: /\bfamily\s+recipes?,?\s+(?:shared|passed|handed)(?:\s+down)?(?:\s+(?:for|through|over))?\s+generations?\b|\brecipes?,?\s+(?:shared|passed|handed)(?:\s+down)?\s+(?:for|through|over)\s+generations?\b/gi, what: "family recipes handed down" },
+       not fire. The neutralizer carries the same shapes.
+       Run 29 (Dec 20, 2026): the second alternative's preposition
+       is optional now — run 29 site 5 shipped "Hand-crafted
+       recipes shared generations" on a ready card, the verb and
+       the generations tail with the "for" dropped, and this
+       entry's second shape required the preposition the first
+       shape had already learned to live without. The Run 29
+       fragment entry below covers the looser remains. */
+    { re: /\bfamily\s+recipes?,?\s+(?:shared|passed|handed)(?:\s+down)?(?:\s+(?:for|through|over))?\s+generations?\b|\brecipes?,?\s+(?:shared|passed|handed)(?:\s+down)?(?:\s+(?:for|through|over))?\s+generations?\b/gi, what: "family recipes handed down" },
     { re: /\brecetas\s+familiares\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b|\brecetas\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b|\brecetas\s+(?:familiares\s+)?de\s+generaci[oó]n\s+en\s+generaci[oó]n\b/gi, what: "family recipes handed down (Spanish)" },
     /* Run 25 (Dec 20, 2026): the heritage-adjective shapes —
        run 25 site 5 shipped "Flaky warm pastelitos baked
@@ -202,6 +209,52 @@
     { re: /\bfrom\s+our\s+family['’]s\s+kitchen\b|\bour\s+family['’]s\s+kitchen\b|\bcocina\s+de\s+nuestra\s+familia\b|\bde\s+nuestra\s+cocina\s+familiar\b/gi, what: "family kitchen heritage" },
     { re: /\bhomemade\b|\bcaser[oa]s?\b|\bhech[oa]s?\s+en\s+casa\b/gi, what: "homemade (casera)" },
     /* Run 28 claims:end */
+    /* Run 29 claims:start */
+    /* Run 29 (Dec 20, 2026): three classes from run 29.
+       (a) The fragment: site 5 shipped "Hand-crafted recipes
+       shared generations" on a READY card — the neutralizer
+       clipped the family-recipes claim and left a claim-shaped
+       fragment standing. Recipes and generations in one line
+       is the claim, whatever verbs or prepositions survived:
+       the first entry pairs them within a line in either
+       order, plus the bare remains ("shared generations",
+       "for generations"). The run-24 entry above also takes
+       the dropped preposition now (see its note).
+       (b) Site 3's draft prose: a traditional PROCESS
+       ("Nuestro proceso tradicional"), a vague duration
+       ("desde hace mucho tiempo"), an invented process time
+       ("fermentación lenta de 48 horas" — a process word tied
+       to a number of hours/days), an imported-origin claim
+       ("tomates San Marzano importados desde Nápoles" — the
+       import phrase, and the named protected-origin product
+       itself), and the superlative "La mejor pizza".
+       (c) The superlative/guarantee class the table never
+       carried: "Coral Gables Favorite" (a place's name wearing
+       Favorite as a title), "the town's favorite" shapes and
+       their ES twins, "la/el mejor", "most <quality>", "Shine
+       Guaranteed" and "ensure 100% satisfaction", "locally
+       sourced". The result+guaranteed shapes supersede run 9's
+       narrowing on purpose: run 9 let "satisfaction
+       guaranteed" stand as generic marketing, and run 29
+       shipped exactly that family on ready cards — a result
+       noun wearing "guaranteed" is a promise the business
+       either made or did not, like every other entry here.
+       A business NAME carrying a superlative word stays: the
+       facts exemption keeps any phrase Seba supplied (his
+       prompt names the business), and the exact-service-name
+       protection covers service names, as for every family.
+       The neutralizer carries the same shapes. */
+    { re: /\brecipes?\b[^.\n]{0,40}?\bgenerations?\b|\bgenerations?\b[^.\n]{0,40}?\brecipes?\b|\brecetas\b[^.\n]{0,40}?\bgeneraciones\b|\bshared\s+(?:down\s+)?(?:for\s+)?generations?\b|\bhanded\s+down\s+(?:for\s+)?generations?\b|\bfor\s+generations\b/gi, what: "recipes and generations (fragment)" },
+    { re: /\bproceso\s+tradicional\b|\btraditional\s+(?:process|method|technique)\b|\bm[eé]todo\s+tradicional\b|\bmanera\s+tradicional\b/gi, what: "traditional process" },
+    { re: /\bdesde\s+hace\s+(?:mucho\s+tiempo|muchos\s+a[nñ]os|a[nñ]os)\b/gi, what: "in business a long time (desde hace)" },
+    { re: /\b(?:fermentaci[oó]n|fermentation|marinad\w*|curad\w*|reposo|maduraci[oó]n|a[nñ]ejad\w*|slow[-\s]ferment\w*|proofing|resting)\b[^.\n]{0,40}?\b\d{1,3}\s*(?:horas?|hours?|d[ií]as?|days?|minutos?|minutes?)\b|\b\d{1,3}\s*(?:horas?|hours?)\s+de\s+(?:fermentaci[oó]n|reposo|marinad\w*|curado)\b/gi, what: "invented process time" },
+    { re: /\bimportad[oa]s?\s+(?:desde|de)\b|\bimported\s+from\b|\bsan\s+marzano\b/gi, what: "imported origin claim" },
+    { re: /\b(?:la|el)\s+mejor\b|\b(?:los|las)\s+mejores\b|\bmost\s+(?:beautiful|trusted|reliable|popular|recommended|loved|respected)\b|\b(?:la|el|los|las)\s+m[aá]s\s+(?:bonit\w+|popular\w*|confiad\w*|querid\w*|recomendad\w*|famos\w*)\b/gi, what: "superlative (la mejor / most)" },
+    { re: /\b[A-Z][a-záéíóúñü]+(?:\s+[A-Z][a-záéíóúñü]+)+\s+Favorites?\b/g, what: "favorite (place name title)" },
+    { re: /\b(?:town|city|area|neighborhood|community|locals?|customers?|clients?|residents?)['’]?s\s+favorites?\b|\bfavorit[oa]\s+de\s+(?:la\s+|el\s+)?(?:ciudad|zona|comunidad|vecindario|barrio)\b/gi, what: "favorite superlative" },
+    { re: /\b100\s*%\s*(?:satisfaction|satisfied)\b|\b(?:shine|satisfaction|quality|happiness|results?)\s+guaranteed\b|\bguaranteed\s+(?:shine|satisfaction|results?)\b|\b(?:brillo|satisfacci[oó]n|resultados?|calidad)\s+garantizad[oa]s?\b/gi, what: "a guarantee or warranty" },
+    { re: /\blocally\s+sourced\b|\bsourced\s+locally\b|\bde\s+origen\s+local\b|\bingredientes\s+locales\b/gi, what: "locally sourced" },
+    /* Run 29 claims:end */
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
@@ -308,8 +361,48 @@
     if (claimHits.length) add(BLOCK, "claims",
       "It makes claims nobody gave us (like licensed and insured, years in business, time promises, ratings or reviews).",
       "Tiene afirmaciones que nadie nos dio (licencia y seguro, años, promesas de tiempo, estrellas o reseñas).",
-      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1, years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties, star ratings, reviews or testimonials, eco/safety claims. Replace them with plain descriptions of the services. Do this in English and Spanish.",
+      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1 and other superlatives (la mejor, a place's favorite, most), years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties (including satisfaction guaranteed and 100% satisfaction), star ratings, reviews or testimonials, eco/safety claims, traditional-process claims, imported-origin claims and invented process times, heritage and recipe claims (family recipes or recipes shared/passed across generations, family traditions), and locally-sourced claims. Replace them with plain descriptions of the services. Do this in English and Spanish.",
       claimHits);
+
+    /* 2b. an accent color must exist (Run 29, Dec 20, 2026).
+       Run 29's barber shipped monochrome: black, white and grey
+       only, no accent anywhere — round 20's scan policed the
+       opposite sin (a hex OUTSIDE the dealt palette) and never
+       asked whether a non-neutral color existed at all. This is
+       that scan's other half, over the same ground (the style
+       blocks plus inline style attributes, hexes only): a styled
+       page whose every hex is a neutral fails. A hex is neutral
+       when its channel spread is 18 or less, or its saturation
+       is a tenth or less — the line the frame's own palettes
+       are held to. A page with no styled hexes at all is not
+       judged (there is no styling to judge); rgb()/rgba() colors
+       are outside this scan, the stated limit it shares with
+       round 20's. Template-built pages carry their dealt accent
+       in :root, so this fires on pages the frame did not build
+       or on a palette that dealt a neutral. */
+    (function () {
+      var styled = [];
+      var sm2, sre2 = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+      while ((sm2 = sre2.exec(html))) styled.push(sm2[1]);
+      var im2, ire2 = /\bstyle="([^"]*)"/gi;
+      while ((im2 = ire2.exec(html))) styled.push(im2[1]);
+      var hexes = [], hm2, hre2 = /#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi;
+      var joined = styled.join("\n");
+      while ((hm2 = hre2.exec(joined))) hexes.push(hm2[0]);
+      if (!hexes.length) return;
+      var colored = hexes.some(function (hx) {
+        var v = hx.slice(1);
+        if (v.length === 3) v = v[0] + v[0] + v[1] + v[1] + v[2] + v[2];
+        var n = parseInt(v, 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+        var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        return (mx - mn) > 18 && (mx === 0 || (mx - mn) / mx > 0.10);
+      });
+      if (!colored) add(BLOCK, "no-accent",
+        "The site has no accent color — everything renders in black, white and grey.",
+        "El sitio no tiene color de acento: todo se ve en negro, blanco y gris.",
+        "Give the site its dealt palette's accent color and use it for the buttons, headings, prices and details, in both languages. A page in black, white and grey only is not finished.",
+        ["colors found: " + hexes.slice(0, 8).join(", ")]);
+    })();
 
     /* 3. prices */
     var priceHits = findAll(/\$\s?\d[\d,]*(\.\d\d)?/g, tp.all).filter(function (h) {
