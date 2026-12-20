@@ -4693,6 +4693,36 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\brecetas\s+familiares\s+tradicionales\b/gi, "recetas caseras"],
       [/\brecetas\s+tradicionales\s+familiares\b/gi, "recetas caseras"],
       [/\breceta\s+familiar\s+tradicional\b/gi, "receta casera"],
+      /* Run 28 (Dec 20, 2026): the classes that shipped on run
+         28's retry sites. Site 5: a grandmother with an adjective
+         in front of the noun ("Grandmother's secret homemade
+         recipes" — the run-23 shapes need the noun right after
+         the possessive), traditions standing alone as the
+         heritage ("Secret family traditions baked into every
+         product", "tradiciones familiares"), traditional plus a
+         cuisine word ("Traditional Cuban recipes" — the run-25
+         shapes need "family" in the phrase; plain "traditional
+         recipes" joins them here, superseding round 25's stated
+         call that the bare phrase was not this claim: run 28
+         shipped the class, so the class is covered), and the
+         family's kitchen as the credential ("From Our Family's
+         Kitchen to Yours"). Site 3: the casera class itself is
+         swept by the closing rules at the end of this table —
+         every landing above that says homemade or casera is
+         converted in the same pass, so this family's landings
+         stay consistent with the older ones. The checker
+         carries the same shapes. */
+      [/\bgrandm(?:a|other)['’]s\s+(?:(?:secret|homemade|family|traditional|famous)\s+){0,2}recipes\b/gi, "homemade recipes"],
+      [/\bgrandm(?:a|other)['’]s\s+(?:(?:secret|homemade|family|traditional|famous)\s+){0,2}recipe\b/gi, "homemade recipe"],
+      [/\bfamily\s+traditions\b/gi, "family favorites"],
+      [/\bfamily\s+tradition\b/gi, "family favorite"],
+      [/\btradiciones\s+familiares\b/gi, "recetas de la familia"],
+      [/\btraditional\s+(?:\w+\s+)?recipes\b/gi, "homemade recipes"],
+      [/\btraditional\s+recipe\b/gi, "homemade recipe"],
+      [/\btraditional\s+(?:\w+\s+)?cuisine\b/gi, "homemade cooking"],
+      [/\bfrom\s+our\s+family['’]s\s+kitchen\s+to\s+yours\b/gi, "from our kitchen to yours"],
+      [/\bour\s+family['’]s\s+kitchen\b/gi, "our kitchen"],
+      [/\bcocina\s+de\s+nuestra\s+familia\b/gi, "nuestra cocina"],
       /* Run 22 (Dec 20, 2026): the handed-down / tradition prose
          family — run 21 prompt 3 shipped "Recetas tradicionales
          pasadas de mano en mano" and "Comunidad, sabor y tradición
@@ -4795,7 +4825,25 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\bsame[- ]day\b/gi, "fast"],
       [/\bmismo d[ií]a\b/gi, "en el día"],
       [/\b24\/7\b/g, "7 days a week"],
-      [/\brated\s+\d(?:\.\d)?\b/gi, ""]
+      [/\brated\s+\d(?:\.\d)?\b/gi, ""],
+      /* Run 28 (Dec 20, 2026): the homemade class itself, LAST
+         on purpose. Run 28 site 3 shipped "Pizza casera hecha
+         con todo el cariño", "salsa de tomate hecha en casa" and
+         "auténtico sabor casero" — homemade stated as a food
+         fact nobody gave us. These rules run after every family
+         above, so the older families' own landings (homemade
+         recipes, recetas caseras, el toque casero, sabor casero)
+         are swept in the same pass and land on fresh/fresca:
+         after this pass, no output of this function carries the
+         homemade class for the checker to find. The Spanish
+         adjective keeps its gender (casera -> fresca, caseros
+         -> frescos), and hecha/hecho en casa lands the same
+         way. "Made fresh daily" and plain "fresh" copy contain
+         none of these shapes and pass untouched, exactly as a
+         legitimate "Family" business name does. */
+      [/\bhomemade\b/gi, "fresh"],
+      [/\bcaser(o|a|os|as)\b/gi, function (m, g) { return "fresc" + String(g).toLowerCase(); }],
+      [/\bhech(o|a|os|as)\s+en\s+casa\b/gi, function (m, g) { return "fresc" + String(g).toLowerCase(); }]
     ];
     /* Run 24 (Dec 20, 2026): a deletion rule (the founding-year
        family, the star rules) that opens a text node or an

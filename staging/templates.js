@@ -1284,7 +1284,20 @@
       ".lede{font-size:clamp(17px,1.6vw,20px);color:color-mix(in srgb,var(--paper) 78%,transparent);max-width:34em;margin:0}",
       /* strip + nav */
       ".strip{margin:0;background:var(--acc);color:var(--ink);text-align:center;font:600 13px/1.35 var(--body);letter-spacing:.04em;padding:8px var(--pad)}",
-      ".nav{position:sticky;top:0;z-index:50;height:var(--nav);display:flex;align-items:center;gap:22px;padding:0 var(--pad);background:color-mix(in srgb,var(--ink) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--paper) 9%,transparent)}",
+      /* Run 28 (Dec 20, 2026): the nav carries NO backdrop-filter.
+         Run 28's screenshots showed the sticky header's nav links
+         blurred/ghosted once scrolled on 5 of 8 sites while the
+         logo and buttons stayed sharp. The header's blur(12px)
+         backdrop filter forces the bar into a filter layer whose
+         backdrop is the page beneath it — since run 27 that
+         backdrop includes the living-background layers, which
+         repaint on a constant background-position pan, so the
+         header layer is re-rasterized against a moving backdrop
+         and its smallest text (the links) ghosts first. The bar
+         now sits on a near-solid ink fill (94%), which reads the
+         same over a dark page and needs no blur to stay legible;
+         header text rasterizes once, sharp at any scroll depth. */
+      ".nav{position:sticky;top:0;z-index:50;height:var(--nav);display:flex;align-items:center;gap:22px;padding:0 var(--pad);background:color-mix(in srgb,var(--ink) 94%,transparent);border-bottom:1px solid color-mix(in srgb,var(--paper) 9%,transparent)}",
       ".wm{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "800" : "400") + " 27px/1 var(--disp);letter-spacing:-.035em;text-decoration:none;display:inline-flex;align-items:flex-end;min-height:44px;padding:8px 0;white-space:nowrap}",
       ".wm-x{position:relative;display:inline-block}.wm-x .wm-ch{color:var(--acc)}",
       ".wm-x::after{content:'';position:absolute;left:50%;transform:translateX(-50%);background:var(--acc)}",
@@ -1412,11 +1425,24 @@
       ".c-grid{display:grid;gap:36px;margin-top:30px}",
       ".facts{display:grid;gap:18px;align-content:start}.facts p{margin:0}.facts .lb{font:600 12px/1.3 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--stone);margin-bottom:4px}",
       ".facts .big{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "700" : "400") + " clamp(28px,3.4vw,44px)/1.1 var(--disp);text-decoration:none}",
-      ".c-photo{border-radius:20px;overflow:hidden;aspect-ratio:4/3}.c-photo img{width:100%;height:100%;object-fit:cover}",
+      /* Run 28 (Dec 20, 2026): the contact photo reserves
+         nothing. The old rule fixed the frame at aspect-ratio
+         4/3, so a slow photo left a giant blank hole and a
+         missing one (with the grid still dealing its second
+         column) left a whole empty side. Now the frame takes
+         the photo's own height when the photo arrives: the img
+         renders at its natural aspect with no reserved box, the
+         frame stays invisible until the runtime marks it loaded
+         (.ld, see the contact-photo wiring in the runtime), an
+         errored photo is removed outright, and a grid with no
+         second child at all (.solo) collapses to one column so
+         the facts sit at natural width and height. */
+      ".c-photo{border-radius:20px;overflow:hidden}.c-photo img{display:block;width:100%;height:auto}",
+      ".js .c-photo{opacity:0;transition:opacity .7s ease}.js .c-photo.ld{opacity:1}",
       "form.cf{display:grid;gap:14px}form.cf label{font-size:14px;color:var(--stone)}",
       "form.cf input,form.cf select,form.cf textarea{width:100%;font:16px/1.4 var(--body);padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--paper) 18%,transparent);background:var(--ink2);color:var(--paper)}",
       "form.cf textarea{min-height:110px;resize:vertical}.cf-ok{color:var(--acc);margin:0}",
-      "@media(min-width:900px){.c-grid{grid-template-columns:.9fr 1.1fr;gap:80px}}",
+      "@media(min-width:900px){.c-grid{grid-template-columns:.9fr 1.1fr;gap:80px}.c-grid.solo{grid-template-columns:1fr}}",
       /* phone: Seba's ~7,000px ceiling at 390px (batch test Dec 17 found 7,900px) */
       "html{overflow-x:clip}@media(max-width:899px){.nav{gap:12px}.wm{font-size:" + Math.max(15, Math.min(27, Math.floor(232 / (Math.max(name.length, 1) * 0.56)))) + "px;min-width:0;flex:0 1 auto}.navr{flex:0 0 auto}}" +
       "@media(max-width:899px){.proc{padding:64px 0}.steps{gap:12px;margin-top:26px}.step{display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:18px 20px}.step::before{grid-row:span 2;font-size:34px;margin:0}.step h3{font-size:19px}.contact{padding:64px 0 84px}.prices{padding-top:64px;padding-bottom:64px}.pl li{padding:16px 0}.svc{padding-top:64px;padding-bottom:64px}.work{padding-top:60px;padding-bottom:60px}}",
@@ -1639,15 +1665,27 @@
     function bgTreatRule(props) {
       return BG_SECTIONS.split(",").map(function (s) { return "html[data-bgtreat=\"" + bgtreat + "\"] " + s; }).join(",") + "{" + props + "}";
     }
-    var GRAIN_URI = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E\")";
+    var GRAIN_URI = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E\")";
+    /* Run 28 (Dec 20, 2026): the strengths below are roughly
+       double the run-27 mix. Run 28's screenshots read 5 of 8
+       sites as flat black or flat cream — the layer was on every
+       section and invisible, worst on the dark bases, where an
+       accent mixed at 12-16% over near-black moves the pixel
+       value by a few points. Every treatment now carries at
+       least one layer at screenshot strength on BOTH bases: the
+       accent fields land at 22-28%, the grain's noise alpha is
+       .14, the sparkle field's white specks sit at .34 with the
+       accent dots at 42%, and the wave bands are wider as well
+       as stronger. Still accent-only, still slow pans — Nivel
+       subtle, but a screenshot can catch it. */
     if (bgtreat === "grain") css += "\n" + bgTreatRule("background-image:" + GRAIN_URI + ";background-size:140px 140px");
-    else if (bgtreat === "drift") css += "\n" + bgTreatRule("background-image:radial-gradient(42% 58% at 18% 22%,color-mix(in srgb,var(--acc) 13%,transparent),transparent 70%),radial-gradient(38% 52% at 82% 78%,color-mix(in srgb,var(--acc2) 16%,transparent),transparent 70%);background-size:170% 170%;animation:bgtDrift 26s ease-in-out infinite alternate") +
+    else if (bgtreat === "drift") css += "\n" + bgTreatRule("background-image:radial-gradient(42% 58% at 18% 22%,color-mix(in srgb,var(--acc) 24%,transparent),transparent 70%),radial-gradient(38% 52% at 82% 78%,color-mix(in srgb,var(--acc2) 28%,transparent),transparent 70%);background-size:170% 170%;animation:bgtDrift 26s ease-in-out infinite alternate") +
       "\n@keyframes bgtDrift{from{background-position:0% 0%}to{background-position:100% 60%}}";
-    else if (bgtreat === "shapes") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--acc) 12%,transparent) 0 64px,transparent 66px),radial-gradient(circle at 74% 68%,color-mix(in srgb,var(--acc2) 12%,transparent) 0 44px,transparent 46px),radial-gradient(circle at 55% 12%,color-mix(in srgb,var(--acc) 8%,transparent) 0 26px,transparent 28px);background-size:520px 520px;animation:bgtPan 34s ease-in-out infinite alternate") +
+    else if (bgtreat === "shapes") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--acc) 22%,transparent) 0 84px,transparent 86px),radial-gradient(circle at 74% 68%,color-mix(in srgb,var(--acc2) 22%,transparent) 0 58px,transparent 60px),radial-gradient(circle at 55% 12%,color-mix(in srgb,var(--acc) 15%,transparent) 0 34px,transparent 36px);background-size:520px 520px;animation:bgtPan 34s ease-in-out infinite alternate") +
       "\n@keyframes bgtPan{from{background-position:0 0}to{background-position:60px 40px}}";
-    else if (bgtreat === "sparkle") css += "\n" + bgTreatRule("background-image:radial-gradient(color-mix(in srgb,var(--acc) 26%,transparent) 1.2px,transparent 1.8px),radial-gradient(rgba(255,255,255,.20) 1px,transparent 1.6px),radial-gradient(rgba(0,0,0,.10) 1px,transparent 1.6px);background-size:90px 90px,130px 130px,110px 110px;background-position:0 0,30px 44px,12px 70px;animation:bgtPan 40s ease-in-out infinite alternate") +
+    else if (bgtreat === "sparkle") css += "\n" + bgTreatRule("background-image:radial-gradient(color-mix(in srgb,var(--acc) 42%,transparent) 1.4px,transparent 2px),radial-gradient(rgba(255,255,255,.34) 1px,transparent 1.6px),radial-gradient(rgba(0,0,0,.16) 1px,transparent 1.6px);background-size:90px 90px,130px 130px,110px 110px;background-position:0 0,30px 44px,12px 70px;animation:bgtPan 40s ease-in-out infinite alternate") +
       "\n@keyframes bgtPan{from{background-position:0 0}to{background-position:60px 40px}}";
-    else if (bgtreat === "waves") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 50% 118%,transparent 58%,color-mix(in srgb,var(--acc) 14%,transparent) 59%,transparent 63%),radial-gradient(circle at 18% 124%,transparent 60%,color-mix(in srgb,var(--acc2) 12%,transparent) 61%,transparent 65%);background-size:340px 190px,420px 220px;animation:bgtWave 18s ease-in-out infinite alternate") +
+    else if (bgtreat === "waves") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 50% 118%,transparent 56%,color-mix(in srgb,var(--acc) 26%,transparent) 59.5%,transparent 66%),radial-gradient(circle at 18% 124%,transparent 58%,color-mix(in srgb,var(--acc2) 22%,transparent) 61.5%,transparent 68%);background-size:340px 190px,420px 220px;animation:bgtWave 18s ease-in-out infinite alternate") +
       "\n@keyframes bgtWave{from{background-position:0 0,0 0}to{background-position:120px 0,-90px 0}}";
 
     /* ---- sections ---- */
@@ -1830,7 +1868,7 @@
         t2(W.msg, "label", "", ' for="cf-m"') + '<textarea id="cf-m" name="message"></textarea>' +
         t2(W.send, "button", "btn btn-a", ' type="submit"') + t2(W.sent, "p", "cf-ok", " hidden") + "</form>";
     }
-    var contactHtml = '<section class="contact" id="contact"><div class="wrap">' + t2(W.contact, "p", "kick") + t2(contactTitle, "h2", "h2 rv") + '<div class="c-grid"><div class="facts">' +
+    var contactHtml = '<section class="contact" id="contact"><div class="wrap">' + t2(W.contact, "p", "kick") + t2(contactTitle, "h2", "h2 rv") + '<div class="c-grid' + ((form || contactPhoto) ? "" : " solo") + '"><div class="facts">' +
       (tel ? "<div>" + t2(W.orCall, "p", "lb") + '<a class="big" href="' + tel + '">' + esc(phone) + "</a></div>" : "") +
       (wa ? '<div><a class="btn btn-g" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a></div>' : "") +
       (hours.en ? "<div>" + t2(W.hours, "p", "lb") + t2(hours, "p") + "</div>" : "") +
@@ -2171,6 +2209,24 @@
       var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -8% 0px" });
       d.querySelectorAll(".rv,.rvc").forEach(function (e) { io.observe(e); });
     } else d.querySelectorAll(".rv,.rvc").forEach(function (e) { e.classList.add("in"); });
+
+    /* Run 28 (Dec 20, 2026): the contact photo earns its space
+       only by arriving. The frame reserves no height (see the
+       .c-photo rules), so while the photo is in flight the
+       section is exactly as tall as its facts; when the photo
+       loads, the frame fades in at the photo's natural height;
+       when it errors, the frame is removed and the grid goes
+       solo, so a dead photo leaves no hole either. A photo
+       already settled when this wires up (cached, or errored
+       before the listener) is judged on the spot. */
+    var cph = d.querySelector(".c-photo img");
+    if (cph) {
+      var cbox = cph.closest(".c-photo"), cgrid = cph.closest(".c-grid");
+      var cok = function () { if (cbox) cbox.classList.add("ld"); };
+      var cbad = function () { if (cbox) cbox.remove(); if (cgrid) cgrid.classList.add("solo"); };
+      if (cph.complete) { if (cph.naturalWidth > 0) cok(); else cbad(); }
+      else { cph.addEventListener("load", cok); cph.addEventListener("error", cbad); }
+    }
 
     /* story scene: scroll drives the camera */
     var story = d.getElementById("story");

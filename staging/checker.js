@@ -173,6 +173,35 @@
        phrases. The neutralizer carries the same shapes. */
     { re: /\b(?:traditional|old)\s+family\s+recipes?\b/gi, what: "traditional family recipes" },
     { re: /\brecetas\s+(?:familiares\s+tradicionales|tradicionales\s+familiares)\b|\breceta\s+familiar\s+tradicional\b/gi, what: "traditional family recipes (Spanish)" },
+    /* Run 28 claims:start */
+    /* Run 28 (Dec 20, 2026): the classes that shipped on run 28's
+       retry sites after attempt 1 was blocked for other claims.
+       Site 5: "Grandmother's secret homemade recipes" (the run-23
+       grandmother entry needs the noun right after the possessive;
+       "secret" steps in between), "Family Recipes — Secret family
+       traditions baked into every product" (traditions as the
+       heritage itself, no recipe noun needed), "Traditional Cuban
+       recipes" (traditional + a cuisine word + recipes — the
+       run-25 entry needs "family" in the phrase), and "From Our
+       Family's Kitchen to Yours" (the family's kitchen as the
+       credential). Site 3: the casera class again — "Pizza casera
+       hecha con todo el cariño", "salsa de tomate hecha en casa",
+       "auténtico sabor casero": homemade stated as a food fact
+       nobody gave us, in the adjective (casero/casera), the
+       phrase (hecho/hecha en casa) and the English word. The
+       neutralizer carries the same shapes and lands them on
+       fresh/fresca, so its own older landings (homemade recipes,
+       recetas caseras) are swept in the same pass and never reach
+       this table. Proven-safe text stays untouched: a legitimate
+       "Family" business name contains none of these shapes,
+       "made fresh daily" alone fires nothing here, and the facts
+       exemption above covers anything Seba supplied. */
+    { re: /\bgrandm(?:a|other)['’]s\s+(?:(?:secret|homemade|family|traditional|famous)\s+){0,2}(?:recipes?|touch|cooking)\b/gi, what: "grandmother's recipe (secret)" },
+    { re: /\bfamily\s+traditions?\b|\btradiciones\s+familiares\b/gi, what: "family traditions" },
+    { re: /\btraditional\s+(?:[a-záéíóúñü-]+\s+)?(?:recipes?|cuisine|cooking|dishes?)\b/gi, what: "traditional recipes" },
+    { re: /\bfrom\s+our\s+family['’]s\s+kitchen\b|\bour\s+family['’]s\s+kitchen\b|\bcocina\s+de\s+nuestra\s+familia\b|\bde\s+nuestra\s+cocina\s+familiar\b/gi, what: "family kitchen heritage" },
+    { re: /\bhomemade\b|\bcaser[oa]s?\b|\bhech[oa]s?\s+en\s+casa\b/gi, what: "homemade (casera)" },
+    /* Run 28 claims:end */
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
@@ -342,7 +371,12 @@
       findAll(/\$\s?\d[\d,.]*/g, s).forEach(function (h) { var v = h.hit.replace(/[^\d.]/g, ""); if (seen[v]) dup = true; seen[v] = 1; });
       if (dup) return true;
       if (findAll(/\bfrom\b|\bdesde\b|\bstarting\s+(?:at|from|price)\b|\bstarts\s+(?:at|from)\b|\ba\s+partir\s+de\b|\bprecio\s+inicial\b/gi, s).length > 1) return true;
-      return /\$\s?\d[\d,.]*\s+(?:desde|from|starting|starts|a\s+partir|precio\s+inicial)\b/i.test(s);
+      /* Run 28 (Dec 20, 2026): run 28 site 3's rows ended "Desde
+         $12 precio" — the word for price itself written as the
+         unit, trailing the amount. A price label whose amount is
+         followed by "price"/"precio" has no real unit; the word
+         is the fill's placeholder for one. */
+      return /\$\s?\d[\d,.]*\s+(?:desde|from|starting|starts|a\s+partir|precio\s+inicial|precio|price)\b/i.test(s);
     }
     var rowFrags = (html.match(/<div class="pv">[\s\S]*?<\/div>/g) || []).concat(html.match(/<span class="pr"[^>]*>[\s\S]*?<\/span>/g) || []);
     rowFrags.forEach(function (frag) { priceRowStrings(frag).forEach(function (s) { if (priceRowBad(s)) rowHits.push(s); }); });
