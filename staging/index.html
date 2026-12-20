@@ -4550,6 +4550,33 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
          supplied survives through keep(), as with every rule. */
       [/\b(?:decades?|years?|generations?)\s+of\s+(?:tradition|experience|service|craftsmanship|craft|quality|trust|excellence|expertise|history)\b/gi, "a long time"],
       [/\b(?:d[eé]cadas?|a[nñ]os|generaciones)\s+de\s+(?:tradici[oó]n|experiencia|servicio|oficio|calidad|confianza|trayectoria|historia|excelencia)\b/gi, "mucho tiempo"],
+      /* Run 25 (Dec 20, 2026): the heritage-adjective family —
+         run 25 site 5 shipped "Flaky warm pastelitos baked
+         throughout the morning from traditional family recipes"
+         on a ready card. The run-24 family below needs a sharing
+         verb and a generations tail; an adjective in front of
+         "family recipes" states the same heritage with neither —
+         the recipes are presented as the family's from long ago,
+         which is the handed-down claim with the verb dropped.
+         "Traditional family recipes" lands as homemade recipes,
+         and "old family recipes" with it — same claim class: age
+         plus family offered as the recipe's credential, a fact
+         nobody gave us. (Stated call, run 25: "old" is in.) The
+         Spanish twins land as recetas caseras, in both adjective
+         orders. These rules run BEFORE the handed-down family so
+         "recetas tradicionales familiares" is read whole, not
+         half-eaten by the "recetas tradicionales" rule below. A
+         bare "family recipes" with no heritage adjective keeps
+         run 24's protection and is untouched, and a legitimate
+         "Family" business name contains none of these shapes.
+         The checker carries the same shapes. */
+      [/\btraditional\s+family\s+recipes\b/gi, "homemade recipes"],
+      [/\btraditional\s+family\s+recipe\b/gi, "homemade recipe"],
+      [/\bold\s+family\s+recipes\b/gi, "homemade recipes"],
+      [/\bold\s+family\s+recipe\b/gi, "homemade recipe"],
+      [/\brecetas\s+familiares\s+tradicionales\b/gi, "recetas caseras"],
+      [/\brecetas\s+tradicionales\s+familiares\b/gi, "recetas caseras"],
+      [/\breceta\s+familiar\s+tradicional\b/gi, "receta casera"],
       /* Run 22 (Dec 20, 2026): the handed-down / tradition prose
          family — run 21 prompt 3 shipped "Recetas tradicionales
          pasadas de mano en mano" and "Comunidad, sabor y tradición

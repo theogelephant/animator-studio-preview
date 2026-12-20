@@ -158,6 +158,21 @@
        not fire. The neutralizer carries the same shapes. */
     { re: /\bfamily\s+recipes?,?\s+(?:shared|passed|handed)(?:\s+down)?(?:\s+(?:for|through|over))?\s+generations?\b|\brecipes?,?\s+(?:shared|passed|handed)(?:\s+down)?\s+(?:for|through|over)\s+generations?\b/gi, what: "family recipes handed down" },
     { re: /\brecetas\s+familiares\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b|\brecetas\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b|\brecetas\s+(?:familiares\s+)?de\s+generaci[oó]n\s+en\s+generaci[oó]n\b/gi, what: "family recipes handed down (Spanish)" },
+    /* Run 25 (Dec 20, 2026): the heritage-adjective shapes —
+       run 25 site 5 shipped "Flaky warm pastelitos baked
+       throughout the morning from traditional family recipes"
+       on a ready card. The family above needs a sharing verb
+       and a generations tail; "traditional family recipes" (and
+       "old family recipes" — same claim class: age plus family
+       as the recipe's credential) states the same heritage with
+       neither. The Spanish twins cover both adjective orders
+       and the singular. A bare "family recipes" with no heritage
+       adjective is not this claim and does not fire, exactly as
+       run 24 held, and the exact-name protection in the scan
+       below covers a service actually named with one of these
+       phrases. The neutralizer carries the same shapes. */
+    { re: /\b(?:traditional|old)\s+family\s+recipes?\b/gi, what: "traditional family recipes" },
+    { re: /\brecetas\s+(?:familiares\s+tradicionales|tradicionales\s+familiares)\b|\breceta\s+familiar\s+tradicional\b/gi, what: "traditional family recipes (Spanish)" },
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },

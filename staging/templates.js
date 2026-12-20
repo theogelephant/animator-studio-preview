@@ -303,6 +303,61 @@
     var u = normUnitText(unit) || normUnitText(unitTailOf(price));
     return !!u && n === u;
   }
+  /* Run 25 (Dec 20, 2026): the unit stated in the NAME as well.
+     Run 24 site 5 rendered "Pastelito (per dozen) — From $30 per
+     dozen" and run 25 site 5 "Dozen Cuban Pastelitos — From $18
+     per dozen": the fill wrote the unit into the price row's name
+     — as a trailing parenthetical, or as the unit's own head noun
+     opening the name — and the row then stated it twice, once in
+     the name and once on the price line where it belongs. The
+     name side gives: a trailing parenthetical that is exactly the
+     row's unit comes off, and a leading word that is exactly the
+     unit's head noun (dozen/docena, service/servicio) comes off,
+     with a Spanish "de" after it ("Docena de Pastelitos"). The
+     comparison is the row's rendered unit (the unit field, or the
+     price string's own tail, as in noteIsUnit), per language and
+     normalized. A name whose unit-like word matches no unit on
+     the row is the name and stays whole. */
+  function nameUnitDedupe(name, unit, price) {
+    var s = String(name || "");
+    var u = normUnitText(unit) || normUnitText(unitTailOf(price));
+    if (!u || !s) return s;
+    var par = /\s*\(([^()]*)\)\s*$/.exec(s);
+    if (par && normUnitText(par[1]) === u) return s.slice(0, par.index).replace(/\s+$/, "");
+    var head = u.split(" ").pop();
+    if (head && head.length > 2) {
+      var words = s.split(/\s+/);
+      if (words.length > 1 && words[0].toLowerCase().replace(/[^a-záéíóúñü]/gi, "") === head) {
+        words.shift();
+        if (/^de$/i.test(words[0] || "")) words.shift();
+        if (words.join(" ").trim()) return words.join(" ");
+      }
+    }
+    return s;
+  }
+  /* Run 25 (Dec 20, 2026): a page title never ends mid-phrase.
+     Run 25 site 4's title was "Hialeah Barber Shop · Welcome to"
+     — the fill's kicker was the fragment "Welcome to", and the
+     title, which is name + kicker, ended on it. A title tail that
+     IS a dangling fragment (a greeting with nothing after it) or
+     ENDS on one (a trailing preposition, conjunction or article,
+     EN or ES) is dropped whole and the title falls back to the
+     frame's own kicker form, city + trade — the same fallback
+     bi() uses for a missing kicker. A complete tail, greeting
+     included ("Welcome to Hialeah"), is the site's own wording
+     and stays byte for byte. The hero kicker is not touched:
+     "WELCOME TO" over a poster photo is a design element there;
+     only the title's tail is guarded. */
+  var TITLE_DANGLING = { to: 1, of: 1, the: 1, a: 1, an: 1, and: 1, or: 1, for: 1, in: 1, on: 1, at: 1, by: 1, with: 1, from: 1,
+                         de: 1, en: 1, con: 1, para: 1, por: 1, y: 1, o: 1, el: 1, la: 1, los: 1, las: 1, un: 1, una: 1, al: 1, del: 1 };
+  function titleTail(tail, fallback) {
+    var s = String(tail || "").replace(/\s+/g, " ").trim();
+    if (!s) return fallback;
+    if (/^(welcome to|welcome|bienvenidos? a|bienvenidos?)$/i.test(s)) return fallback;
+    var last = s.split(" ").pop().toLowerCase().replace(/[^a-záéíóúñü&]/gi, "");
+    if (last === "&" || TITLE_DANGLING[last]) return fallback;
+    return s;
+  }
   function scrubBi(b) { return { en: scrubPriceHead(b.en), es: scrubPriceHead(b.es) }; }
   function photo(p) {
     if (!p) return null;
@@ -432,6 +487,85 @@
     if (keys.length > SKEL_SEEN_MAX) { var drop = {}; keys.slice(0, keys.length - SKEL_SEEN_MAX).forEach(function (k) { drop[k] = 1; }); var kept = {}; keys.forEach(function (k) { if (!drop[k]) kept[k] = skelSeen[k]; }); skelSeen = kept; }
     skelSave();
     return SKEL_IDS[lastSkelIdx];
+  }
+
+  /* ---------------- intro variety (run 25, Dec 20, 2026) ----------------
+     Seba, watching run 24 live: "the beginning is nice but its
+     just like the other ones — switch up the intros a bit in each
+     one; every website has to have a different touch each; and
+     every website depending what they're for, they have their
+     touch that matches their job." Run 25 measured the gap: the
+     three skeletons each had ONE hero opening, so openings came
+     in three families and consecutive builds could share one
+     (sites 1 and 2 were both showcase, word-by-word headline,
+     photo beside). Now every skeleton carries TWO intro
+     treatments, and the pair (skeleton + intro) rotates with the
+     same discipline as the skeleton pick — a per-build record in
+     the app's own localStorage (animator_intro_v1) plus the last
+     pair, so a re-assembly keeps its opening, a genuinely new
+     build never repeats the previous build's opening, and an
+     explicit opts.intro bypasses storage for tests. The pick
+     falls back to the build's own hash when storage is missing
+     or wiped, so two different businesses still land on
+     different openings more often than not; the guarantee (no
+     consecutive repeat) is as strong as the storage the door
+     gives the app, exactly like the skeleton rotation's.
+       showcase: kinetic (the word-by-word headline rise) /
+         letters (the headline arrives letter by letter and the
+         photo slides in from the side)
+       poster:   bleed (full-bleed photo, copy over it) /
+         split (photo panel on the right, copy on a solid panel)
+       ledger:   editorial (text first, photo banner under) /
+         framed (the photo first, in an accent frame, text under)
+     On top of the treatment, every opening carries its trade's
+     flavor — a reveal motion dealt by trade from FLAVOR_BY (a
+     wash wipe for the water trades, a diagonal razor pass for
+     the barber, a soft blur settle for food, a rise for green
+     and beauty, a sheen sweep for shine trades, a focus pull
+     (blur to sharp) for the build trades, a plain fade as the
+     fallback) — stamped on
+     the hero as data-flavor and applied by the CSS below, so a
+     barber opening moves like a barber opening even when it
+     shares a skeleton and a treatment with the site before it. */
+  var INTRO_IDS = { showcase: ["kinetic", "letters"], poster: ["bleed", "split"], ledger: ["editorial", "framed"] };
+  var FLAVOR_BY = { "pressure washing": "wash", "cleaning": "wash", "pool": "wash",
+                    "barber": "razor",
+                    "bakery": "soften", "restaurant": "soften", "painting": "soften",
+                    "salon": "rise", "landscaping": "rise", "tree service": "rise", "fencing": "rise",
+                    "auto detailing": "sheen", "mechanic": "sheen",
+                    "remodeling": "focus", "roofing": "focus", "tile": "focus", "hvac": "focus",
+                    "other": "fade" };
+  var INTRO_LS = "animator_intro_v1", INTRO_SEEN_MAX = 60;
+  var lastIntroPair = "", introSeen = {}, introLoaded = false;
+  function introLoad() {
+    introLoaded = true;
+    try {
+      var raw = localStorage.getItem(INTRO_LS);
+      if (!raw) return;
+      var v = JSON.parse(raw);
+      if (!v || typeof v !== "object") return;
+      if (typeof v.last === "string") lastIntroPair = v.last;
+      if (v.seen && typeof v.seen === "object") for (var k in v.seen) { if (typeof k === "string" && typeof v.seen[k] === "string") introSeen[k] = v.seen[k]; }
+    } catch (e) { /* corrupted or unavailable storage: session-only behavior */ }
+  }
+  function introSave() {
+    try { localStorage.setItem(INTRO_LS, JSON.stringify({ last: lastIntroPair, seen: introSeen })); } catch (e) {}
+  }
+  function pickIntro(opts, key, skeleton) {
+    var list = INTRO_IDS[skeleton] || INTRO_IDS.showcase;
+    if (opts && list.indexOf(opts.intro) >= 0) return opts.intro;
+    if (!introLoaded) introLoad();
+    if (typeof introSeen[key] === "string" && list.indexOf(introSeen[key]) >= 0) return introSeen[key]; /* this build already has its opening */
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    var idx = h % list.length;
+    if (skeleton + ":" + list[idx] === lastIntroPair) idx = (idx + 1) % list.length; /* never the previous build's opening */
+    introSeen[key] = list[idx];
+    lastIntroPair = skeleton + ":" + list[idx];
+    var keys = Object.keys(introSeen);
+    if (keys.length > INTRO_SEEN_MAX) { var drop = {}; keys.slice(0, keys.length - INTRO_SEEN_MAX).forEach(function (k) { drop[k] = 1; }); var kept = {}; keys.forEach(function (k) { if (!drop[k]) kept[k] = introSeen[k]; }); introSeen = kept; }
+    introSave();
+    return list[idx];
   }
 
   /* ---------------- assemble ---------------- */
@@ -662,6 +796,12 @@
          an exact client price too. It runs after the scrubs above
          so it compares the fields as they will actually render. */
       ["en", "es"].forEach(function (lg) { if (noteIsUnit(pnote[lg], unit[lg], price)) pnote[lg] = ""; });
+      /* Run 25: the same dedupe on the NAME (see nameUnitDedupe
+         above) — run 24's "(per dozen)" parenthetical and run
+         25's leading "Dozen" both stated the unit a second time
+         from inside the name. The name side gives; the unit stays
+         on the price line. */
+      ["en", "es"].forEach(function (lg) { pname[lg] = nameUnitDedupe(pname[lg], unit[lg], price); });
       return { name: pname, note: pnote, price: price, unit: unit, from: from };
     }).filter(function (x) { return x.name.en && /\d/.test(x.price); });
     var pricesTitle = bi(fill.prices_title, 70, "Straight prices.", "Precios claros.");
@@ -670,6 +810,8 @@
     var contactTitle = bi(C.title, 80, "Tell us about the job.", "Cuéntanos del trabajo.");
 
     var skeleton = pickSkeleton(opts, name + "|" + trade + "|" + city);
+    var intro = pickIntro(opts, name + "|" + trade + "|" + city, skeleton);
+    var flavor = FLAVOR_BY[trade] || "fade";
     var fontHref = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(fonts.display).replace(/%20/g, "+") + ":wght@" + fonts.dispW +
       "&family=Inter:wght@400;500;600" + (fonts.ital !== fonts.display ? "&family=" + encodeURIComponent(fonts.ital).replace(/%20/g, "+") + ":ital@0;1" : "") + "&display=swap";
 
@@ -708,6 +850,24 @@
       prices: { en: "Prices", es: "Precios" },
       pricesEx: { en: "Example prices", es: "Precios de ejemplo" }
     };
+    /* Run 25 (Dec 20, 2026): the hero button speaks the trade's
+       own language. Run 25's barber hero offered a "Free estimate"
+       and its nail salon an "Estimado gratis" — estimate words on
+       trades a customer books, not bids. The button is dealt by
+       trade class: booking trades (barber, salon, restaurant,
+       bakery) get booking words; estimate trades (the job trades,
+       where a price really is figured per job) keep the estimate;
+       anything unclassified gets a neutral contact button rather
+       than an estimate it may not offer. The same button serves
+       the hero and the footer link, so the site never mixes the
+       two wordings. */
+    var BOOKING_TRADES = { "barber": 1, "salon": 1, "restaurant": 1, "bakery": 1 };
+    var ESTIMATE_TRADES = { "pressure washing": 1, "cleaning": 1, "pool": 1, "auto detailing": 1, "mechanic": 1,
+                            "landscaping": 1, "tree service": 1, "fencing": 1, "remodeling": 1, "painting": 1,
+                            "roofing": 1, "tile": 1, "hvac": 1 };
+    var ctaMain = BOOKING_TRADES[trade] ? { en: "Book now", es: "Reserva ahora" }
+      : ESTIMATE_TRADES[trade] ? W.estimate
+      : { en: "Contact us", es: "Contáctanos" };
 
     var css = [
       ":root{--light:#efede8;--light2:#e4e1da;--dark:#141517;--ink:" + theme.ink + ";--ink2:" + theme.ink2 + ";--paper:" + theme.paper + ";--paper2:" + theme.paper2 + ";--stone:" + theme.stone + ";--acc:" + accent + ";",
@@ -926,16 +1086,94 @@
       ".tstep h3{font:600 21px/1.25 var(--body);margin:0 0 6px}.tstep p{margin:0;color:color-mix(in srgb,var(--paper) 72%,transparent);max-width:34em}"
     ].join("\n");
 
+    /* Run 25 (Dec 20, 2026): intro variety + headline protection,
+       shared by all three skeletons.
+       (a) The hero headlines leave the shared overflow-wrap:anywhere
+       rule: a word breaks at a space or not at all, and a headline
+       carrying a long word wears hl-long and steps its size down
+       (see the hlLong pick in the sections code). Headlines that
+       already fit are untouched — anywhere only ever fired on
+       overflow, and the step-down class is never added for them.
+       (b) The letters intro: letters rise from their own masks,
+       words kept whole; the photo slides in over the settle.
+       (c) The poster split intro: photo panel right, copy panel
+       left; on phones the photo dims behind the copy instead.
+       (d) The ledger framed intro: the banner wears the accent
+       as a frame.
+       (e) The trade flavors: one reveal motion per flavor, dealt
+       by trade (FLAVOR_BY), animating only clip-path and filter
+       so it never fights the ken burns, the settle or the rvc
+       reveal, which all live on transform. The fade fallback
+       adds no rule: the skeleton's own reveal stands. */
+    css += "\n" + [
+      ".hero h1,.hero-p h1,.hero-l h1{overflow-wrap:normal;word-break:normal;hyphens:none}",
+      ".hero h1.hl-long{font-size:clamp(36px,8.6vw,112px)}",
+      ".hero-p h1.hl-long{font-size:clamp(34px,6.8vw,92px)}",
+      ".hero-l h1.hl-long{font-size:clamp(36px,7.4vw,100px)}",
+      ".hero h1 .lm{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}",
+      ".hero h1 .lm>span{display:inline-block;animation:rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*26ms + 150ms)}",
+      ".hero.iv-letters h1 .w{white-space:nowrap}",
+      ".hero.iv-letters .hero-media img{animation:imgslide 1.3s cubic-bezier(.7,0,.2,1) both .2s}",
+      "@keyframes imgslide{from{transform:translateX(64px) scale(1.08);opacity:0}to{transform:scale(1.08);opacity:1}}",
+      ".hero-p.iv-split .hp-img{left:auto;right:0;width:58%}",
+      ".hero-p.iv-split .hp-copy{max-width:54%}",
+      "@media(max-width:899px){.hero-p.iv-split .hp-img{width:100%;opacity:.38}.hero-p.iv-split .hp-copy{max-width:940px}}",
+      ".banner.framed{border:3px solid var(--acc);outline:1px solid color-mix(in srgb,var(--acc) 40%,transparent);outline-offset:5px}",
+      "@keyframes flwash{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}",
+      "@keyframes flrazor{from{clip-path:polygon(0 0,0 0,-20% 100%,-20% 100%)}to{clip-path:polygon(0 0,120% 0,100% 100%,0 100%)}}",
+      "@keyframes flsoft{from{filter:blur(16px)}to{filter:blur(0)}}",
+      "@keyframes flrise{from{clip-path:inset(100% 0 0 0);opacity:0}to{clip-path:inset(0 0 0 0);opacity:1}}",
+      "@keyframes flsheen{from{filter:brightness(1.8) saturate(1.25)}to{filter:brightness(1) saturate(1)}}",
+      "@keyframes flfocus{from{filter:blur(10px) brightness(1.15)}to{filter:blur(0) brightness(1)}}",
+      ".hero[data-flavor=\"wash\"] .hero-media{animation:flwash 1.5s cubic-bezier(.7,0,.2,1) both .2s}",
+      ".hero[data-flavor=\"razor\"] .hero-media{animation:flrazor 1.3s cubic-bezier(.7,0,.2,1) both .2s}",
+      ".hero[data-flavor=\"soften\"] .hero-media{animation:flsoft 2s ease both .2s}",
+      ".hero[data-flavor=\"rise\"] .hero-media{animation:flrise 1.4s cubic-bezier(.2,.8,.2,1) both .2s}",
+      ".hero[data-flavor=\"sheen\"] .hero-media{animation:flsheen 1.8s ease both .2s}",
+      ".hero[data-flavor=\"focus\"] .hero-media{animation:flfocus 1.6s ease both .2s}",
+      ".hero-p[data-flavor=\"wash\"] .hp-img{animation:flwash 1.6s cubic-bezier(.7,0,.2,1) both,kb2 26s ease-in-out 1.7s infinite alternate}",
+      ".hero-p[data-flavor=\"razor\"] .hp-img{animation:flrazor 1.4s cubic-bezier(.7,0,.2,1) both,kb2 26s ease-in-out 1.7s infinite alternate}",
+      ".hero-p[data-flavor=\"soften\"] .hp-img{animation:flsoft 2s ease both,kb2 26s ease-in-out 1.7s infinite alternate}",
+      ".hero-p[data-flavor=\"rise\"] .hp-img{animation:flrise 1.5s cubic-bezier(.2,.8,.2,1) both,kb2 26s ease-in-out 1.7s infinite alternate}",
+      ".hero-p[data-flavor=\"sheen\"] .hp-img{animation:flsheen 1.9s ease both,kb2 26s ease-in-out 1.7s infinite alternate}",
+      ".hero-p[data-flavor=\"focus\"] .hp-img{animation:flfocus 1.7s ease both,kb2 26s ease-in-out 1.7s infinite alternate}",
+      ".banner[data-flavor=\"wash\"]{animation:flwash 1.5s cubic-bezier(.7,0,.2,1) both .2s}",
+      ".banner[data-flavor=\"razor\"]{animation:flrazor 1.3s cubic-bezier(.7,0,.2,1) both .2s}",
+      ".banner[data-flavor=\"soften\"]{animation:flsoft 2s ease both .2s}",
+      ".banner[data-flavor=\"rise\"]{animation:flrise 1.4s cubic-bezier(.2,.8,.2,1) both .2s}",
+      ".banner[data-flavor=\"sheen\"]{animation:flsheen 1.8s ease both .2s}",
+      ".banner[data-flavor=\"focus\"]{animation:flfocus 1.6s ease both .2s}"
+    ].join("\n");
+
     /* ---- sections ---- */
+    /* Run 25 (Dec 20, 2026): a headline carrying a long word
+       (over 10 letters) gets the hl-long step-down — run 25
+       site 8's "Professional" broke mid-word ("Profession / al")
+       at phone width under the shared overflow-wrap:anywhere.
+       The hero CSS below takes the three hero headlines out of
+       the anywhere rule (words break at spaces, never inside a
+       word) and steps the size down only when this class is on,
+       so a headline that already fits renders exactly as before.
+       The headline text itself is never touched. */
+    var hlLong = (headline.en + " " + headline.es).split(/\s+/).some(function (w) { return w.replace(/[^a-záéíóúñü]/gi, "").length > 10; });
     function words(b) { /* kinetic headline: each word rises from its own mask */
       function wrap(t) { return t.split(" ").map(function (w, i) { return '<span class="w"><span style="--i:' + i + '">' + esc(w) + "</span></span>"; }).join(" "); }
-      return '<h1 data-kinetic data-en="' + esc(b.en) + '" data-es="' + esc(b.es) + '">' + wrap(b.en) + "</h1>";
+      return '<h1 data-kinetic' + (hlLong ? ' class="hl-long"' : "") + ' data-en="' + esc(b.en) + '" data-es="' + esc(b.es) + '">' + wrap(b.en) + "</h1>";
+    }
+    function letters(b) { /* run 25: the letters intro — the headline arrives letter by letter, each letter rising from its own mask, words kept whole so lines still break at spaces */
+      function wrap(t) {
+        var n = 0;
+        return t.split(" ").map(function (w) {
+          return '<span class="w">' + w.split("").map(function (ch) { return '<span class="lm"><span style="--i:' + (n++) + '">' + esc(ch) + "</span></span>"; }).join("") + "</span>";
+        }).join(" ");
+      }
+      return '<h1 data-kinetic' + (hlLong ? ' class="hl-long"' : "") + ' data-en="' + esc(b.en) + '" data-es="' + esc(b.es) + '">' + wrap(b.en) + "</h1>";
     }
     var navLinks = '<nav class="links" aria-label="Main">' + t2(W.services, "a", "", ' href="#services"') + t2(W.process, "a", "", ' href="#process"') +
       (gallery.length ? t2(W.work, "a", "", ' href="#work"') : "") + (prices.length ? t2(W.prices, "a", "", ' href="#prices"') : "") + t2(W.contact, "a", "", ' href="#contact"') + "</nav>";
     var html = [];
     html.push("<!DOCTYPE html>");
-    html.push('<html lang="' + langDefault + '" data-skeleton="' + skeleton + '">');
+    html.push('<html lang="' + langDefault + '" data-skeleton="' + skeleton + '" data-intro="' + intro + '" data-flavor="' + flavor + '">');
     html.push("<head>");
     html.push('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');
     /* Run 22 (Dec 20, 2026): the page <title> and description follow
@@ -947,7 +1185,12 @@
        other bilingual string on the page, so the language switch
        rewrites it too; the visible text starts in the site's
        default language. */
-    var titleBi = { en: name + " · " + kicker.en, es: name + " · " + kicker.es };
+    /* Run 25 (Dec 20, 2026): the title's tail goes through
+       titleTail — a kicker that is or ends on a dangling fragment
+       ("Welcome to") never ends the title; the tail falls back
+       to the frame's own city + trade form. */
+    var titleFallback = (city ? city + " · " : "") + trade;
+    var titleBi = { en: name + " · " + titleTail(kicker.en, titleFallback), es: name + " · " + titleTail(kicker.es, titleFallback) };
     html.push('<title data-en="' + esc(titleBi.en) + '" data-es="' + esc(titleBi.es) + '">' + esc(langDefault === "es" ? titleBi.es : titleBi.en) + "</title>");
     html.push('<meta name="description" content="' + esc(langDefault === "es" ? (sub.es || headline.es) : (sub.en || headline.en)) + '">');
     html.push('<meta name="theme-color" content="' + theme.ink + '">');
@@ -962,20 +1205,26 @@
       '<div class="navr"><div class="lang" role="group" data-en-aria="Language" data-es-aria="Idioma" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="es" aria-pressed="false">ES</button></div>' +
       (tel ? '<a class="navcall" href="' + tel + '" data-en="' + esc(W.call.en + " " + phone) + '" data-es="' + esc(W.call.es + " " + phone) + '">' + esc(W.call.en + " " + phone) + "</a>" : "") + "</div></header>");
     html.push('<main id="top">');
-    /* hero — one treatment per skeleton (run 18 variety). The CTAs
-       are the same in all three: the estimate button and the call
-       button are rules, not decoration. */
-    var ctasHtml = '<div class="ctas">' + t2(W.estimate, "a", "btn btn-a", ' href="#contact"') +
+    /* hero — one treatment per skeleton (run 18 variety), two
+       intro treatments per skeleton since run 25. The CTAs are
+       the same in all three: the trade-class button (run 25) and
+       the call button are rules, not decoration. */
+    var ctasHtml = '<div class="ctas">' + t2(ctaMain, "a", "btn btn-a", ' href="#contact"') +
       (tel ? '<a class="btn btn-g" href="' + tel + '" data-en="' + esc(W.call.en + " " + phone) + '" data-es="' + esc(W.call.es + " " + phone) + '">' + esc(W.call.en + " " + phone) + "</a>" : "") + "</div>";
     var heroHtml;
+    var h1Cls = hlLong ? "hl-long" : "";
     if (skeleton === "poster") {
-      heroHtml = '<section class="hero-p">' + img(heroPhoto, "hp-img", true, ' fetchpriority="high"') + '<div class="hp-copy">' + t2(kicker, "p", "kick") + t2(headline, "h1") + (sub.en ? t2(sub, "p", "lede") : "") + ctasHtml + "</div></section>";
+      heroHtml = '<section class="hero-p' + (intro === "split" ? " iv-split" : "") + '" data-intro="' + intro + '" data-flavor="' + flavor + '">' + img(heroPhoto, "hp-img", true, ' fetchpriority="high"') + '<div class="hp-copy">' + t2(kicker, "p", "kick") + t2(headline, "h1", h1Cls) + (sub.en ? t2(sub, "p", "lede") : "") + ctasHtml + "</div></section>";
     } else if (skeleton === "ledger") {
-      heroHtml = '<section class="hero-l"><div class="wrap">' + t2(kicker, "p", "kick") + t2(headline, "h1") +
-        '<div class="hl-cols">' + (sub.en ? t2(sub, "p", "lede") : "<span></span>") + ctasHtml + "</div></div></section>" +
-        '<div class="banner rvc">' + img(heroPhoto, "", true, ' fetchpriority="high"') + "</div>";
+      var ledgerText = '<section class="hero-l" data-intro="' + intro + '" data-flavor="' + flavor + '"><div class="wrap">' + t2(kicker, "p", "kick") + t2(headline, "h1", h1Cls) +
+        '<div class="hl-cols">' + (sub.en ? t2(sub, "p", "lede") : "<span></span>") + ctasHtml + "</div></div></section>";
+      /* run 25: the framed intro leads with the photo, in an
+         accent frame; the editorial intro keeps the text first */
+      heroHtml = intro === "framed"
+        ? '<div class="banner framed rvc" data-flavor="' + flavor + '">' + img(heroPhoto, "", true, ' fetchpriority="high"') + "</div>" + ledgerText
+        : ledgerText + '<div class="banner rvc" data-flavor="' + flavor + '">' + img(heroPhoto, "", true, ' fetchpriority="high"') + "</div>";
     } else {
-      heroHtml = '<section class="hero">' + (fxBg !== "none" ? '<div class="hero-bg" data-bg="' + fxBg + '" aria-hidden="true"></div>' : "") + '<div class="hero-copy">' + t2(kicker, "p", "kick") + words(headline) + (sub.en ? t2(sub, "p", "lede") : "") + ctasHtml +
+      heroHtml = '<section class="hero' + (intro === "letters" ? " iv-letters" : "") + '" data-intro="' + intro + '" data-flavor="' + flavor + '">' + (fxBg !== "none" ? '<div class="hero-bg" data-bg="' + fxBg + '" aria-hidden="true"></div>' : "") + '<div class="hero-copy">' + t2(kicker, "p", "kick") + (intro === "letters" ? letters(headline) : words(headline)) + (sub.en ? t2(sub, "p", "lede") : "") + ctasHtml +
         "</div><div class=\"hero-media\" data-mode=\"" + mode + "\">" + img(heroPhoto, "hero-photo", true, ' fetchpriority="high"') + "</div></section>";
     }
     /* moving band: the services, big, never still (showcase only) */
@@ -1099,10 +1348,10 @@
       '<div class="legal"><div id="privacy">' + t2(W.privacy, "h3") + t2(W.privacyText, "p") + '</div><div id="terms">' + t2(W.terms, "h3") + t2(W.termsText, "p") + "</div></div></div></footer>");
     /* phone bar */
     if (tel) html.push('<nav class="pbar" data-en-aria="Quick actions" data-es-aria="Acciones rápidas" aria-label="Quick actions"><a class="pa" href="' + tel + '" data-en="' + esc(W.callNow.en) + '" data-es="' + esc(W.callNow.es) + '">' + esc(W.callNow.en) + "</a>" +
-      (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(W.estimate, "a", "", ' href="#contact"')) + "</nav>");
+      (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
     html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */
@@ -1379,7 +1628,13 @@
         reveal(false);
       };
       if (real) whenLoaded(real, function () { imgReady = true; reveal(false); });
-      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { inView = !!es[0].isIntersecting; if (inView) arrive(); }, { threshold: .25 }).observe(frame);
+      /* Run 25 (Dec 20, 2026): the arrive observer's threshold
+         drops from .25 to 0 — any part of the frame on screen is
+         "arrived", and paint() below now re-derives visibility
+         from the frame's own rect on every scroll and resize, so
+         the beat clock's gate no longer stands or falls on this
+         one entry stream (see the run 25 note in paint). */
+      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { inView = !!es[0].isIntersecting; if (inView) arrive(); }, { threshold: 0 }).observe(frame);
       else { inView = true; arrive(); }
       /* Run 24 (Dec 20, 2026): the beats advance on their own.
          Run 23 measured only one of seven story sliders past
@@ -1413,6 +1668,26 @@
       var ticking = false;
       var paint = function () {
         ticking = false;
+        /* Run 25 (Dec 20, 2026): visibility is re-derived here,
+           from the frame's own rect, on every paint — and paint
+           runs on every scroll, every resize and every reveal
+           frame, which are the only moments visibility can
+           change. Run 25 site 2's clock never stepped in 45s on
+           screen while its tap worked: the gate (inView) hung on
+           the arrive observer's entry stream alone, and on that
+           build the stream never delivered a true the clock
+           could use — the gate stayed shut with the scene in
+           front of the reader. The observer still runs (it
+           catches visibility changes between paints), but a
+           missed or stale entry can no longer hold the gate:
+           the rect is the ground truth and it is re-read here.
+           A scene genuinely off screen still reads false and
+           the clock still waits, exactly as before. */
+        if (frame) {
+          var fr = frame.getBoundingClientRect();
+          var visNow = fr.bottom > 0 && fr.top < innerHeight && fr.right > 0 && fr.left < innerWidth;
+          if (visNow !== inView) { inView = visNow; if (visNow) arrive(); }
+        }
         var r = story.getBoundingClientRect(), total = story.offsetHeight - innerHeight;
         var p = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
         frame.style.setProperty("--p", p.toFixed(3));
