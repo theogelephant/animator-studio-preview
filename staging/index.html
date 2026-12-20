@@ -4538,6 +4538,25 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
          supplied survives through keep(), as with every rule. */
       [/\b(?:decades?|years?|generations?)\s+of\s+(?:tradition|experience|service|craftsmanship|craft|quality|trust|excellence|expertise|history)\b/gi, "a long time"],
       [/\b(?:d[eé]cadas?|a[nñ]os|generaciones)\s+de\s+(?:tradici[oó]n|experiencia|servicio|oficio|calidad|confianza|trayectoria|historia|excelencia)\b/gi, "mucho tiempo"],
+      /* Run 22 (Dec 20, 2026): the handed-down / tradition prose
+         family — run 21 prompt 3 shipped "Recetas tradicionales
+         pasadas de mano en mano" and "Comunidad, sabor y tradición
+         en cada bocado" on a ready card. A recipe "passed down" or
+         "de mano en mano" states the same heritage claim as the
+         duration family with no duration word to catch. The shapes
+         are exact prose phrases, in the checker's own shapes:
+         passed/handed down, recetas tradicionales, de mano en
+         mano, tradición as a quality word (sabor y tradición,
+         tradición en cada). Service NAMES are not prose: the
+         family's phrases are claim sentences, and the proven name
+         shapes ("Traditional Pastelitos", "De La Cruz") contain
+         none of them — both directions are harness-proven. */
+      [/\b(?:passed|handed)\s+down\b/gi, "shared"],
+      [/\bpasad[oa]s?\s+de\s+mano\s+en\s+mano\b/gi, "de la casa"],
+      [/\bde\s+mano\s+en\s+mano\b/gi, "en casa"],
+      [/\brecetas\s+tradicionales\b/gi, "recetas caseras"],
+      [/\bsabor\s+y\s+tradici[oó]n\b/gi, "sabor casero"],
+      [/\btradici[oó]n\s+en\s+cada\b/gi, "sabor en cada"],
       [/\b(?:5|five)[- ]star\b/gi, ""],
       [/\bde\s+cinco\s+estrellas\b/gi, ""],
       [/\bcinco\s+estrellas\b/gi, ""],

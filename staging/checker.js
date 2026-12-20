@@ -116,6 +116,20 @@
        as for every other family. The neutralizer carries the same
        shapes. */
     { re: /\b(?:decades?|years?|generations?)\s+of\s+(?:tradition|experience|service|craftsmanship|craft|quality|trust|excellence|expertise|history)\b|\b(?:d[eé]cadas?|a[nñ]os|generaciones)\s+de\s+(?:tradici[oó]n|experiencia|servicio|oficio|calidad|confianza|trayectoria|historia|excelencia)\b/gi, what: "years in business (decades)" },
+    /* Run 22 (Dec 20, 2026): the handed-down / tradition prose
+       family — run 21 prompt 3 shipped "Recetas tradicionales
+       pasadas de mano en mano" and "Comunidad, sabor y tradición
+       en cada bocado" on a ready card: a heritage claim with no
+       duration word and no year for the families above to catch.
+       The shapes are exact prose phrases (passed/handed down,
+       recipes passed, de mano en mano, recetas tradicionales,
+       tradición used as a quality word). Service names are
+       protected in the scan below: a text part that is exactly a
+       service name from the services section is a name, not
+       prose, and is never scanned for claims — "Traditional
+       Pastelitos" contains none of these phrases in any case. */
+    { re: /\b(?:passed|handed)\s+down\b|\brecipes?\s+(?:passed|handed)\b/gi, what: "handed-down recipes" },
+    { re: /\bde\s+mano\s+en\s+mano\b|\brecetas\s+tradicionales\b|\btradici[oó]n\s+en\s+cada\b|\b(?:sabor|calidad)\s+y\s+tradici[oó]n\b/gi, what: "handed-down recipes (Spanish)" },
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
@@ -186,8 +200,29 @@
        those and kills only the cross-string phantoms. */
     var claimHits = [], claimSeen = {};
     var claimParts = [tp.visible].concat(tp.attrs, tp.scripts);
+    /* Run 22 (Dec 20, 2026): service names are names, not prose.
+       A text part that is exactly one of the services section's
+       name variants (either language) is skipped by the claim scan:
+       a business may name a service with words that would be a
+       claim in a sentence, and the name stays untouched either
+       way. The visible-text stream is one joined part and can
+       never equal a single name, so prose claims in body copy are
+       scanned exactly as before. */
+    var protectedNames = {};
+    (function () {
+      var secAt = html.indexOf('id="services"');
+      if (secAt < 0) return;
+      var secEnd = html.indexOf("<section", secAt + 10);
+      var sec = html.slice(secAt, secEnd < 0 ? undefined : secEnd);
+      var re = /data-en="([^"]*)"\s+data-es="([^"]*)"/g, mm;
+      while ((mm = re.exec(sec))) {
+        protectedNames[norm(decodeEntities(mm[1])).toLowerCase()] = 1;
+        protectedNames[norm(decodeEntities(mm[2])).toLowerCase()] = 1;
+      }
+    })();
     CLAIMS.forEach(function (c) {
       claimParts.forEach(function (part) {
+        if (protectedNames[norm(part).toLowerCase()]) return; /* a service name, not prose */
         findAll(c.re, part).forEach(function (h) {
           var hit = h.hit.toLowerCase().replace(/\s+/g, " ");
           if (claimSeen[c.what + "|" + hit]) return;

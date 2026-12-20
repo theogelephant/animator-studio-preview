@@ -436,6 +436,50 @@
     if (dullBase) warnings.push("no real before photo: the wipe starts from the finished photo dulled down");
     var storyTitle = bi(S.title, 90);
     if (!WIPE_OK[trade] && /\b(before|after|antes|despu[eé]s)\b/i.test(storyTitle.en + " " + storyTitle.es)) storyTitle = { en: "", es: "" };
+    /* Run 22 (Dec 20, 2026): the story title's two language variants
+       must each be fully in their own language. Run 21's Spanish
+       salon shipped the slider heading "Del Dull al Dazzling" — the
+       fill translated the frame words and copied the English content
+       words across untouched. The frame cannot translate arbitrary
+       prose, so it does two bounded things: a content word copied
+       verbatim from the other variant that the frame knows (the
+       transformation vocabulary these titles are built from) is
+       swapped for its translation in place, and a variant that
+       still carries copied content words after that is replaced
+       whole with the frame's own generic story title for the mode,
+       in the right language. A clean variant — no copied content
+       words — is never touched, and cognates that are spelled the
+       same in both languages (natural, color) are not evidence of
+       mixing and never trigger either step. */
+    var STORY_ES_OF_EN = { dull: "opaco", dazzling: "radiante", glow: "brillo", glowing: "brillante", shine: "brillo", shiny: "brillante", sparkle: "brillo", sparkling: "brillante", bright: "brillante", dark: "oscuro", dirty: "sucio", clean: "limpio", spotless: "impecable", fresh: "fresco", new: "nuevo", old: "viejo", worn: "gastado", faded: "apagado", vibrant: "vibrante", smooth: "suave", rough: "áspero", soft: "suave", strong: "fuerte", weak: "débil", dry: "seco", healthy: "saludable", damaged: "dañado", restored: "restaurado", messy: "desordenado", polished: "pulido", plain: "sencillo", bold: "atrevido", cracked: "agrietado", stained: "manchado", scratched: "rayado", broken: "roto", fixed: "reparado", beautiful: "hermoso", beauty: "belleza", perfect: "perfecto", flawless: "impecable", long: "largo", short: "corto", curly: "rizado", straight: "liso" };
+    var STORY_EN_OF_ES = { sucio: "dirty", limpio: "clean", opaco: "dull", radiante: "dazzling", brillo: "glow", brillante: "bright", nuevo: "new", viejo: "old", fresco: "fresh", suave: "smooth", seco: "dry", saludable: "healthy", restaurado: "restored", desordenado: "messy", pulido: "polished", apagado: "faded", vibrante: "vibrant", sencillo: "plain", gastado: "worn", agrietado: "cracked", manchado: "stained", rayado: "scratched", roto: "broken", reparado: "fixed", hermoso: "beautiful", perfecto: "perfect", impecable: "spotless", oscuro: "dark", largo: "long", corto: "short", rizado: "curly", liso: "straight" };
+    var STORY_EN_EXTRA = { from: 1, to: 1, the: 1, and: 1, of: 1, with: 1, for: 1, your: 1, our: 1, watch: 1, see: 1, look: 1, feel: 1, experience: 1, live: 1, love: 1, before: 1, after: 1 };
+    var STORY_ES_EXTRA = { de: 1, del: 1, al: 1, la: 1, el: 1, los: 1, las: 1, un: 1, una: 1, que: 1, con: 1, para: 1, por: 1, antes: 1 };
+    function storyWords(s) { return String(s || "").toLowerCase().match(/[a-záéíóúñü]+/gi) || []; }
+    function storyTitleFix(b) {
+      if (!b.en || !b.es || b.en === b.es) return b;
+      var generic = mode === "wipe" ? { en: "From dirty to clean.", es: "De sucio a limpio." } : { en: "A change you can see.", es: "Un cambio que se nota." };
+      function fixVariant(text, other, dict, extra) {
+        var otherSet = {};
+        storyWords(other).forEach(function (w) { otherSet[w] = 1; });
+        var copied = false;
+        var out = text.replace(/[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+/g, function (w) {
+          var lw = w.toLowerCase();
+          if (!otherSet[lw] || (!dict[lw] && !extra[lw])) return w;
+          copied = true;
+          if (!dict[lw]) return w; /* known foreign word, no translation: the leftover scan below replaces the title */
+          var r = dict[lw];
+          return /^[A-ZÁÉÍÓÚÑÜ]/.test(w) ? r.charAt(0).toUpperCase() + r.slice(1) : r;
+        });
+        if (!copied) return text;
+        var left = storyWords(out).some(function (w) { return otherSet[w] && (dict[w] || extra[w]); });
+        return left ? null : out;
+      }
+      var esFixed = fixVariant(b.es, b.en, STORY_ES_OF_EN, STORY_EN_EXTRA);
+      var enFixed = fixVariant(b.en, b.es, STORY_EN_OF_ES, STORY_ES_EXTRA);
+      return { en: enFixed === null ? generic.en : enFixed, es: esFixed === null ? generic.es : esFixed };
+    }
+    if (storyTitle.en) storyTitle = storyTitleFix(storyTitle);
     var beats = (Array.isArray(S.beats) ? S.beats : []).slice(0, 3).map(function (b) { return bi(b, 140); }).filter(function (b) { return b.en; });
     if (!WIPE_OK[trade]) beats = beats.filter(function (b) { return !/\b(before|antes)\b/i.test(b.en + " " + b.es); });
 
@@ -814,8 +858,18 @@
     html.push('<html lang="' + langDefault + '" data-skeleton="' + skeleton + '">');
     html.push("<head>");
     html.push('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');
-    html.push("<title>" + esc(name) + " · " + esc(kicker.en) + "</title>");
-    html.push('<meta name="description" content="' + esc(sub.en || headline.en) + '">');
+    /* Run 22 (Dec 20, 2026): the page <title> and description follow
+       the site's own default language. They were assembled from the
+       English variants unconditionally, so a Spanish-default site
+       (run 21 prompt 7) opened with the English tab title
+       "Experience the Glow" while the page itself was Spanish. The
+       title carries both variants as data attributes, like every
+       other bilingual string on the page, so the language switch
+       rewrites it too; the visible text starts in the site's
+       default language. */
+    var titleBi = { en: name + " · " + kicker.en, es: name + " · " + kicker.es };
+    html.push('<title data-en="' + esc(titleBi.en) + '" data-es="' + esc(titleBi.es) + '">' + esc(langDefault === "es" ? titleBi.es : titleBi.en) + "</title>");
+    html.push('<meta name="description" content="' + esc(langDefault === "es" ? (sub.es || headline.es) : (sub.en || headline.en)) + '">');
     html.push('<meta name="theme-color" content="' + theme.ink + '">');
     html.push('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
     html.push('<link rel="stylesheet" href="' + esc(fontHref) + '">');
@@ -855,8 +909,8 @@
     storyHtml = '<section class="' + storyCls + '" id="story" data-mode="' + mode + '"><div class="story-stage"><div class="story-head">' +
       (storyTitle.en ? t2(storyTitle, "h2", "h2") : "") + '<span class="story-count" aria-hidden="true" data-c="01 / 0' + Math.max(1, beats.length) + '"></span></div>' +
       '<div class="story-frame">' +
-      (mode === "wipe" ? (dullBase ? '<img class="story-base story-dull" src="' + esc(after.url) + '" alt="" aria-hidden="true" loading="eager" decoding="async">' : img(before, "story-base", false)) : '<img class="story-sketch story-base" src="' + esc(after.url) + '" alt="" aria-hidden="true" loading="eager" decoding="async" crossorigin="anonymous">') +
-      img(after, "story-real", false) + '<span class="story-seam" aria-hidden="true"></span><span class="story-bar" aria-hidden="true"><i></i></span>' +
+      (mode === "wipe" ? (dullBase ? '<img class="story-base story-dull" src="' + esc(after.url) + '" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async">' : img(before, "story-base", true, ' fetchpriority="high"')) : '<img class="story-sketch story-base" src="' + esc(after.url) + '" alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" crossorigin="anonymous">') +
+      img(after, "story-real", true, ' fetchpriority="high"') + '<span class="story-seam" aria-hidden="true"></span><span class="story-bar" aria-hidden="true"><i></i></span>' +
       '<div class="beats">' + beats.map(function (b, i) { return t2(b, "p", "beat" + (i === 0 ? " on" : "")); }).join("") + "</div></div></div></section>";
     }
     /* services — the section shell, the heading and the price line
@@ -1209,20 +1263,44 @@
          screen, the reveal runs by itself over ~1.4s. Scroll keeps
          its say through the max() in paint(), so a fast scroller
          sees the same motion and a still reader is never left
-         with the sketch. A photo that has not loaded yet keeps
-         its sketch (or its dull copy) — the effect still covers
-         exactly the wait it was made for. Shared by all three
-         skeletons: the story scene is one implementation. */
+         with the sketch. (Run 22 capped the load wait itself —
+         see the cap note at the reveal below.) Shared by all
+         three skeletons: the story scene is one implementation. */
       var real = story.querySelector(".story-real");
-      var imgReady = false, arrived = false, revealing = false, autoK = 0;
-      var reveal = function () {
-        if (revealing || !imgReady || !arrived) return;
+      var imgReady = false, arrived = false, revealing = false, autoK = 0, capTimer = null;
+      /* Run 22 (Dec 20, 2026): the load gate gets a hard cap. Run 21
+         measured the first slide still sketch/faded after 35-120+
+         seconds on five of seven sites, with the browser reporting
+         the story images still loading/pending the whole window —
+         the reveal logic was no longer the bottleneck, the load
+         itself was (the .story-real image shipped lazy, so the
+         browser deferred it, and door-served photos are heavy).
+         Two changes: the story images now ship eager with
+         fetchpriority="high" (see the story markup in assemble),
+         and the reveal no longer waits on the load past a hard cap:
+         once the scene has arrived on screen, a 2500ms timer starts
+         the same 1.4s tween whether or not the photo has finished.
+         The clip simply opens over whatever is there — the sketch
+         or dull base fades out on schedule and the real photo is
+         already fading in underneath it as it arrives, instead of
+         the sketch holding indefinitely on a slow connection. A
+         photo that loads before the cap still starts the reveal
+         the moment it lands, exactly as in run 21. */
+      var reveal = function (force) {
+        if (revealing || !arrived || (!imgReady && !force)) return;
         revealing = true;
+        if (capTimer) { clearTimeout(capTimer); capTimer = null; }
         tween(1400, function (k) { autoK = k; if (paint) paint(); });
       };
-      if (real) whenLoaded(real, function () { imgReady = true; reveal(); });
-      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { if (es[0].isIntersecting) { arrived = true; reveal(); } }, { threshold: .25 }).observe(frame);
-      else { arrived = true; reveal(); }
+      var arrive = function () {
+        if (arrived) return;
+        arrived = true;
+        if (!capTimer) capTimer = setTimeout(function () { reveal(true); }, 2500);
+        reveal(false);
+      };
+      if (real) whenLoaded(real, function () { imgReady = true; reveal(false); });
+      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { if (es[0].isIntersecting) arrive(); }, { threshold: .25 }).observe(frame);
+      else arrive();
       var ticking = false;
       var paint = function () {
         ticking = false;
