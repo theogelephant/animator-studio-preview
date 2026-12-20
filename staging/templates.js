@@ -1198,17 +1198,42 @@
         if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { if (es[0].isIntersecting && !drew) { drew = true; tween(1600, function (k) { drawK = k; if (paint) paint(); }); } }, { threshold: .25 }).observe(frame);
         else drawK = 1;
       }
+      /* Run 21 (Dec 19, 2026): the reveal is load-driven, the way
+         round 20 made the hero's. Run 20's slider sat as a sketch
+         (sketch mode) or a dull gray copy (wipe mode) for 6-16+
+         seconds on five of eight sites — on one it never resolved
+         while watched — because --r and --x moved only with
+         scroll: a visitor who stopped at the scene to read the
+         beats was left looking at the drawing. Now, once the
+         scene's own photo has loaded AND the scene has arrived on
+         screen, the reveal runs by itself over ~1.4s. Scroll keeps
+         its say through the max() in paint(), so a fast scroller
+         sees the same motion and a still reader is never left
+         with the sketch. A photo that has not loaded yet keeps
+         its sketch (or its dull copy) — the effect still covers
+         exactly the wait it was made for. Shared by all three
+         skeletons: the story scene is one implementation. */
+      var real = story.querySelector(".story-real");
+      var imgReady = false, arrived = false, revealing = false, autoK = 0;
+      var reveal = function () {
+        if (revealing || !imgReady || !arrived) return;
+        revealing = true;
+        tween(1400, function (k) { autoK = k; if (paint) paint(); });
+      };
+      if (real) whenLoaded(real, function () { imgReady = true; reveal(); });
+      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { if (es[0].isIntersecting) { arrived = true; reveal(); } }, { threshold: .25 }).observe(frame);
+      else { arrived = true; reveal(); }
       var ticking = false;
       var paint = function () {
         ticking = false;
         var r = story.getBoundingClientRect(), total = story.offsetHeight - innerHeight;
         var p = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
         frame.style.setProperty("--p", p.toFixed(3));
-        if (mode === "wipe") frame.style.setProperty("--x", (100 - Math.min(1, p / .85) * 100).toFixed(2) + "%");
+        if (mode === "wipe") frame.style.setProperty("--x", (100 - Math.max(Math.min(1, p / .85), autoK) * 100).toFixed(2) + "%");
         else {
-          var q = Math.min(1, Math.max(0, (p - .3) / .55));
+          var q = Math.max(Math.min(1, Math.max(0, (p - .3) / .55)), autoK);
           frame.style.setProperty("--r", (q * q * 78).toFixed(2) + "%");
-          if (sk && sk.style) sk.style.clipPath = "inset(0 " + (100 - Math.max(drawK, Math.min(1, p / .3)) * 100).toFixed(1) + "% 0 0)";
+          if (sk && sk.style) sk.style.clipPath = "inset(0 " + (100 - Math.max(drawK, Math.min(1, p / .3), autoK) * 100).toFixed(1) + "% 0 0)";
         }
         var n = beats.length ? Math.min(beats.length - 1, Math.floor(p * beats.length * .999)) : 0;
         beats.forEach(function (b, i) { b.classList.toggle("on", i === n); });

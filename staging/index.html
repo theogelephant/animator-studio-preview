@@ -5184,7 +5184,53 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     ["nails", ["nail", "nails", "manicure", "pedicure", "unas", "manicura", "pedicura"]],
     ["lashes", ["lash", "lashes", "eyelash", "eyelashes", "pestana", "pestanas"]],
     ["beard", ["beard", "shave", "shaving", "razor", "barba", "afeitado", "afeitada", "navaja"]],
-    ["hair", ["hair", "haircut", "haircuts", "cabello"]]
+    ["hair", ["hair", "haircut", "haircuts", "cabello"]],
+    /* Run 21 (Dec 19, 2026): the same clash class outside the
+       detailing/salon/barber vocabulary. Run 20 prompt 1 shipped
+       Graffiti Removal and Deck & Fence over driveway photos, and
+       prompt 6 shipped Hardscaping over a mower, Pruning & Tree
+       Care over cut grass and Mulching over a string trimmer: the
+       pressure and landscaping subjects were not in the sets, so
+       nothing could demote. The sets below are the subjects those
+       two libraries' captions actually distinguish (EN+ES, prefix
+       matching via hasWord, so stems are deliberate: "hardscap"
+       because "hardscaping" does not contain "hardscape"). Allied
+       subjects stay one set (roof+gutter is one service; paver
+       driveways and the patios they lead to are named together in
+       the captions). Three deliberate omissions: "poda" is NOT in
+       pruning — in Spanish it is also the mower word (podadora),
+       and the mower captions must clash FOR pruning, not read as
+       its own subject; "trimmer/trimming" is not either — the
+       string trimmer is lawn equipment in these captions, while
+       the pruning shots name the hedge itself. "cerca" is not in
+       fence: as a caption word it more often means "close-up"
+       (de cerca) than a fence. And the patio set carries only
+       "courtyard", not "patio": in the Spanish captions "patio"
+       is the ordinary word for a YARD, so it fired on the
+       landscaping list's one neutral work shot ("Yard being
+       cleared and planted" / "Patio limpiándose y sembrándose")
+       and left Hardscaping and Mulching with no non-clashing
+       candidate at all; the one true patio photo in the lists
+       names itself "courtyard" in English, so nothing real is
+       lost, and a patio-named service simply keeps the pre-round
+       ranking. Where a trade's library holds no on-subject photo
+       at all (graffiti, deck, fence in the pressure list), the
+       demotion can only rank the foreign subjects by the want
+       words — that residue is library depth, not code, and the
+       run-20 report says so per service. */
+    ["graffiti", ["graffiti"]],
+    ["deck", ["deck", "terraza"]],
+    ["fence", ["fence", "fencing", "valla"]],
+    ["roof", ["roof", "gutter", "techo", "canaleta"]],
+    ["driveway", ["driveway", "paver", "entrada", "adoquin"]],
+    ["patio", ["courtyard"]],
+    ["housewash", ["siding", "fachada"]],
+    ["hardscape", ["hardscap", "stone", "piedra"]],
+    ["mulch", ["mulch", "mantillo"]],
+    ["pruning", ["prun", "hedge", "seto"]],
+    ["tree", ["tree", "arbol", "trunk", "tronco"]],
+    ["garden", ["garden", "jardin", "flowerbed"]],
+    ["lawn", ["lawn", "grass", "mower", "mow", "cesped", "podadora"]]
   ];
   function svcSubjects(text) {
     var t = deacc(text), out = {};
@@ -5197,6 +5243,24 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var theirs = svcSubjects(altText), foreign = false, own = false;
     for (var k in theirs) { if (mine[k]) own = true; else foreign = true; }
     return foreign && !own;
+  }
+  /* Run 21 (Dec 19, 2026): the subject-monotony cap's lead word.
+     Run 20 prompt 8 shipped five mopping photos on one cleaning
+     site — no exact repeat, every photo distinct, but every
+     caption led with the same action. The lead that counts is the
+     caption's first content word, and only when it is an action
+     verb (an -ing word of five letters or more): subject-led
+     captions ("Barber trimming a beard", "Chef making pizza",
+     "Mower on a sunny lawn") carry no cap lead at all, so a trade
+     whose captions naturally lead with their subject can never
+     be capped away from its correct photos. */
+  function capLeadOf(altEn) {
+    var ws = deacc(String(altEn || "")).split(/[^a-z]+/);
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (w.length > 2 && !ALT_STOP[w]) return (w.length >= 5 && /ing$/.test(w)) ? w : null;
+    }
+    return null;
   }
   function tradeInfo(trade){
     var t = deacc(trade);
@@ -5469,7 +5533,12 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
            holder is the service object; hero, story and gallery
            holders carry no bilingual name) feeds the clash test. */
         var svcName = sl.k === "photo" && sl.h && sl.h.name ? ((sl.h.name.en || "") + " " + (sl.h.name.es || "")) : "";
-        var best = -1, bestScore = -1;
+        /* Run 21: action-lead counts over everything already placed
+           on this build (placedAlts was seeded with the fill's own
+           photos and grows slot by slot), for the monotony cap. */
+        var leadCounts = {};
+        placedAlts.forEach(function (pa) { var ld = capLeadOf(pa.en || pa.es || ""); if (ld) leadCounts[ld] = (leadCounts[ld] || 0) + 1; });
+        var cand = [];
         libList.forEach(function (e, ei) {
           if (used[photoKey(libUrl(e[0]))]) return;
           if (altTaken(e[2], e[3])) return; /* run 18: a near-identical caption is the same photo already placed */
@@ -5481,11 +5550,34 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
              service's subject (and none of this service's) ranks
              below every candidate that does not clash; it can
              still win when nothing else is left. */
-          if (svcName && svcClash(svcName, e[2] + " " + e[3])) sc -= 100;
-          if (sc > bestScore) { bestScore = sc; best = ei; }
+          var cl = !!(svcName && svcClash(svcName, e[2] + " " + e[3]));
+          if (cl) sc -= 100;
+          cand.push({ ei: ei, sc: sc, cl: cl, lead: capLeadOf(e[2]) });
         });
-        if (best < 0) return true;
-        var e = libList[best], u = libUrl(e[0]);
+        if (!cand.length) return true;
+        var pick = cand[0];
+        cand.forEach(function (c) { if (c.sc > pick.sc) pick = c; });
+        /* Run 21: the monotony cap. When the winning caption's
+           action lead already headlines two placed photos on this
+           build, the best same-class alternative whose own lead is
+           under the cap takes the slot instead — same class, so a
+           non-clashing winner is only ever replaced by another
+           non-clashing photo, and a clashed winner (nothing else
+           was left) only by the best other clashed one. Gallery
+           slots pass through here too, so they count and are
+           counted. When no such alternative exists the winner
+           stands: the cap never leaves a slot emptier or wronger
+           than the un-capped pick. */
+        if (pick.lead && (leadCounts[pick.lead] || 0) >= 2) {
+          var altPick = null;
+          cand.forEach(function (c) {
+            if (c === pick || c.cl !== pick.cl) return;
+            if (c.lead && (leadCounts[c.lead] || 0) >= 2) return;
+            if (!altPick || c.sc > altPick.sc) altPick = c;
+          });
+          if (altPick) pick = altPick;
+        }
+        var e = libList[pick.ei], u = libUrl(e[0]);
         used[photoKey(u)] = 1; pst.lib++; placedAlts.push({ en: e[2], es: e[3] });
         sl.h[sl.k] = { url: u, alt: { en: e[2], es: e[3] } };
         return false;
