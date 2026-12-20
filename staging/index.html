@@ -1971,12 +1971,66 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     return out.join("");
   }
+  /* Run 26 (Dec 20, 2026): the ack line speaks Seba's language.
+     The one prose line of a build reply that reaches the chat is
+     the model's building/estimate line, lifted by buildLead —
+     and the model does not always write it in the language Seba
+     wrote in: run 26 prompt 7 (Spanish) got "Building your nail
+     salon website now. Estimate: about 3 minutes." over a card
+     whose ready line was correctly Spanish. The app's own lines
+     (the ready line, the status lines) read the turn's language
+     from sebaLang() through tt(); the ack was the model's text,
+     so nothing held it to that detection. Now, when the lead
+     line is a building/estimate ack whose own language disagrees
+     with sebaLang()'s reading of Seba's prompt, the app replaces
+     it with its own ack in the prompt's language, naming the
+     trade Seba asked for (and the city, when the parse has one).
+     An ack already in the prompt's language — and any lead line
+     that is not a building/estimate ack — passes byte-untouched:
+     this is a language guard on the ack family, not a rewrite
+     of the model's words. */
+  var ACK_SUBJ = {
+    "pressure washing": ["pressure washing", "lavado a presión"],
+    "auto detailing": ["auto detailing", "detallado de autos"],
+    "landscaping": ["landscaping", "jardinería"],
+    "tree service": ["tree service", "servicio de árboles"],
+    "pool": ["pool", "piscina"],
+    "cleaning": ["house cleaning", "limpieza de casas"],
+    "mechanic": ["auto repair", "mecánica"],
+    "barber": ["barber shop", "barbería"],
+    "salon": ["nail salon", "salón de uñas"],
+    "bakery": ["bakery", "panadería"],
+    "restaurant": ["restaurant", "restaurante"],
+    "painting": ["painting", "pintura"],
+    "remodeling": ["remodeling", "remodelación"],
+    "roofing": ["roofing", "techado"],
+    "tile": ["tile", "losas"],
+    "hvac": ["HVAC", "aire acondicionado"],
+    "fencing": ["fencing", "cercas"]
+  };
+  function ackLangOf(line){
+    var t = " " + String(line || "").toLowerCase().replace(/[^a-z0-9ñáéíóúü ]+/g, " ") + " ";
+    var es = (t.match(/ (estoy|creando|construyendo|haciendo|tu|sitio|página|pagina|ahora|tiempo|estimado|unos|para|de|del|en|la|el|una|web) /g) || []).length;
+    var en = (t.match(/ (building|creating|making|your|website|site|now|estimate|about|minutes|the|for|in) /g) || []).length;
+    return es > en ? "es" : en > es ? "en" : "";
+  }
+  function appAck(lang){
+    var ti = tradeInfo(sebaSaid().said || ""), pair = ti && ACK_SUBJ[ti.key], city = parsedCity();
+    if (lang === "es") return "Estoy creando tu sitio web" + (pair ? " de " + pair[1] : "") + (city ? " en " + city : "") + " ahora. Tiempo estimado: unos 3 minutos.";
+    return "Building your " + (pair ? pair[0] + " " : "") + "website" + (city ? " for " + city : "") + " now. Estimate: about 3 minutes.";
+  }
+  function ackLang(line){
+    if (!/\b(building|creating|making|i'?ll build|i will build|estimate|estoy|creando|construyendo|voy a construir|estimado|aproximadamente)\b/i.test(line)) return line;
+    var want = sebaLang(), got = ackLangOf(line);
+    if (!got || got === want) return line;
+    return appAck(want);
+  }
   function buildLead(t){
     t = ("" + (t || "")).replace(/^\s+/, "");
     var line = t.split(/\n/)[0] || "";
     if (/^(\s*[-*\d]|#)/.test(line) || /complete build|full build|here is|aqu[ií] est[aá]/i.test(line)) return "";
     if (/publish it yet|some changes\?|publicar|algún cambio|^\s*[¡!]?\s*(done|listo|lista|fixed|arreglado|ready)\b/i.test(line)) return ""; /* the card asks it (Dec 18 batch) */
-    return line.slice(0, 220) + "\n";
+    return ackLang(line).slice(0, 220) + "\n";
   }
   function bubble(role, text){
     var d = document.createElement("div");
@@ -2791,6 +2845,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        build returns the cached result above without repeating
        the line. */
     if (r.ok && window.ANIMATOR_BATCH && as && as.skeleton) testNote("[test only] skeleton: " + as.skeleton);
+    /* Run 26 (Dec 20, 2026): the same treatment for the opening.
+       Run 26's top finding was the shared splash, and the round
+       that fixes it needs the dealt opening measurable from the
+       chat text the same way — so in batch mode only, print the
+       opening this build's splash layer was dealt, once per
+       build, under the same ANIMATOR_BATCH gate. */
+    if (r.ok && window.ANIMATOR_BATCH && as && as.opening) testNote("[test only] intro: " + as.opening);
     return r;
   }
   function extractHtml(text){

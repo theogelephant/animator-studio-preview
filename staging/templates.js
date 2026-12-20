@@ -568,6 +568,75 @@
     return list[idx];
   }
 
+  /* ---------------- opening variety (run 26, Dec 20, 2026) ----------------
+     Run 26 measured why the openings above never registered: every
+     build, whatever skeleton or intro treatment it was dealt,
+     opened with the SAME full-screen name reveal the page's
+     runtime builds (the .intro curtain: dark screen, the name's
+     letters arriving one by one, then the curtain lifts). The
+     dealt treatments and the trade flavors played behind that
+     shared splash, under it, so a visitor's first two seconds
+     were identical on all eight sites. The splash layer itself
+     is dealt now, in three treatments that differ in what a
+     visitor SEES in those first two seconds:
+       curtain:  the name reveal, as it was — dark screen,
+                 letters arriving one by one, tagline, lift.
+       photo:    no name screen at all — the hero photo fills
+                 the screen, the name rides small in the corner,
+                 then the photo panel wipes away into the hero.
+       together: no separate screen — a clear veil lifts in
+                 about a second while the name and the hero rise
+                 together underneath it.
+     The pick mirrors pickIntro's discipline exactly: a per-build
+     record in localStorage (animator_opening_v1) plus the last
+     opening dealt, so a re-assembly of a build keeps its
+     opening, a new build never repeats the previous build's
+     opening, and an explicit opts.opening bypasses storage for
+     tests. The trade's flavor rides the splash itself: the
+     runtime stamps it as data-flavor on the opening layer and
+     the opening CSS below gives each flavor its own way in and
+     out (a wash wipes sideways, a razor cuts diagonally, a
+     soften blurs away, a rise lifts, a sheen sweeps light
+     across, a focus pulls sharp), so the touch that matches the
+     trade is the first thing a visitor sees, not a detail
+     buried under a shared screen. The page stamps data-opening
+     beside data-skeleton, assemble returns it, and the app
+     prints it in batch mode as "[test only] intro: <opening>"
+     so a batch run can grade openings by name. */
+  var OPENING_IDS = ["curtain", "photo", "together"];
+  var OPENING_LS = "animator_opening_v1", OPENING_SEEN_MAX = 60;
+  var lastOpening = "", openingSeen = {}, openingLoaded = false;
+  function openingLoad() {
+    openingLoaded = true;
+    try {
+      var raw = globalThis.localStorage && globalThis.localStorage.getItem(OPENING_LS);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && typeof d === "object") {
+        if (typeof d.last === "string") lastOpening = d.last;
+        if (d.seen && typeof d.seen === "object") openingSeen = d.seen;
+      }
+    } catch (e) { /* storage off or corrupt: this session's memory still rotates */ }
+  }
+  function openingSave() {
+    try { if (globalThis.localStorage) globalThis.localStorage.setItem(OPENING_LS, JSON.stringify({ last: lastOpening, seen: openingSeen })); } catch (e) {}
+  }
+  function pickOpening(opts, key) {
+    if (opts && OPENING_IDS.indexOf(opts.opening) >= 0) return opts.opening;
+    if (!openingLoaded) openingLoad();
+    if (typeof openingSeen[key] === "string" && OPENING_IDS.indexOf(openingSeen[key]) >= 0) return openingSeen[key];
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    var idx = h % OPENING_IDS.length;
+    if (OPENING_IDS[idx] === lastOpening) idx = (idx + 1) % OPENING_IDS.length; /* never the previous build's opening */
+    openingSeen[key] = OPENING_IDS[idx];
+    lastOpening = OPENING_IDS[idx];
+    var keys = Object.keys(openingSeen);
+    if (keys.length > OPENING_SEEN_MAX) { var drop = {}; keys.slice(0, keys.length - OPENING_SEEN_MAX).forEach(function (k) { drop[k] = 1; }); var kept = {}; keys.forEach(function (k) { if (!drop[k]) kept[k] = openingSeen[k]; }); openingSeen = kept; }
+    openingSave();
+    return OPENING_IDS[idx];
+  }
+
   /* ---------------- assemble ---------------- */
   function assemble(fill, opts) {
     opts = opts || {};
@@ -811,6 +880,7 @@
 
     var skeleton = pickSkeleton(opts, name + "|" + trade + "|" + city);
     var intro = pickIntro(opts, name + "|" + trade + "|" + city, skeleton);
+    var opening = pickOpening(opts, name + "|" + trade + "|" + city);
     var flavor = FLAVOR_BY[trade] || "fade";
     var fontHref = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(fonts.display).replace(/%20/g, "+") + ":wght@" + fonts.dispW +
       "&family=Inter:wght@400;500;600" + (fonts.ital !== fonts.display ? "&family=" + encodeURIComponent(fonts.ital).replace(/%20/g, "+") + ":ital@0;1" : "") + "&display=swap";
@@ -951,8 +1021,8 @@
       ".story-frame img,.story-frame canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
       ".story-sketch{filter:grayscale(1) contrast(1.35) brightness(1.18)}",
       ".story-sketch.drawn{filter:none}",
-      ".story-real{clip-path:circle(var(--r,0%) at 50% 55%)}",
-      ".story-wipe .story-real{clip-path:inset(0 0 0 var(--x,100%))}",
+      ".story-real{clip-path:circle(var(--r,78%) at 50% 55%)}",
+      ".story-wipe .story-real{clip-path:inset(0 0 0 var(--x,0%))}",
       ".story-seam{position:absolute;top:0;bottom:0;left:var(--x,100%);width:2px;background:var(--acc);box-shadow:0 0 24px 4px color-mix(in srgb,var(--acc) 70%,transparent);display:none}",
       ".story-wipe .story-seam{display:block}",
       ".story-dull{filter:grayscale(.5) sepia(.65) hue-rotate(30deg) saturate(.65) brightness(.5) contrast(1.25)}",
@@ -1145,6 +1215,52 @@
       ".banner[data-flavor=\"focus\"]{animation:flfocus 1.6s ease both .2s}"
     ].join("\n");
 
+    /* The opening layer itself (run 26, Dec 20, 2026). The three
+       dealt openings live on the .intro splash the runtime builds,
+       and the trade's flavor — stamped on that layer as
+       data-flavor — shapes how the opening itself moves: its exit
+       for every treatment (a wash wipes sideways, a razor cuts
+       diagonally, a soften blurs away, a rise lifts off) and its
+       entrance on the layer's own pieces (a sheen sweeps light
+       across the name screen, a focus pulls the name sharp, and
+       on the photo opening the photo itself arrives in the
+       flavor's motion, reusing the hero flavor keyframes). The
+       photo opening carries no name screen: the hero photo fills
+       the layer and the name rides small in the corner. The
+       together opening is a clear veil: the name sits at nav size
+       over the page and is gone in about a second while the hero
+       rises underneath. */
+    css += "\n" + [
+      ".intro{transition:clip-path .9s cubic-bezier(.75,0,.2,1),transform .9s cubic-bezier(.75,0,.2,1),filter .7s ease,opacity .7s ease}",
+      ".intro[data-flavor=\"wash\"].out{clip-path:inset(0 0 0 100%)}",
+      ".intro[data-flavor=\"razor\"]{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}",
+      ".intro[data-flavor=\"razor\"].out{clip-path:polygon(115% 0,115% 0,115% 100%,15% 100%)}",
+      ".intro[data-flavor=\"soften\"].out{clip-path:none;filter:blur(16px);opacity:0}",
+      ".intro[data-flavor=\"rise\"].out{clip-path:none;transform:translateY(-100%)}",
+      ".intro[data-flavor=\"sheen\"]::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.28) 50%,transparent 62%);transform:translateX(-130%);animation:ipSheen 1.1s ease-in-out .25s both;pointer-events:none}",
+      "@keyframes ipSheen{to{transform:translateX(130%)}}",
+      ".intro[data-flavor=\"focus\"] .wm{animation:ipFocus 1s ease both}",
+      ".intro[data-flavor=\"focus\"] .ip-img{animation:ipFocus 1.2s ease both}",
+      "@keyframes ipFocus{from{filter:blur(12px)}to{filter:blur(0)}}",
+      ".intro-photo{background:var(--ink)}",
+      ".intro-photo .ip-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
+      ".intro-photo .ip-shade{position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.45))}",
+      ".intro-photo .ip-name{position:absolute;left:22px;bottom:22px;z-index:2}",
+      ".intro-photo .ip-name .wm{font-size:34px}",
+      ".intro-photo[data-flavor=\"wash\"] .ip-img{animation:ipWash 1.2s cubic-bezier(.7,0,.2,1) both}",
+      "@keyframes ipWash{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}",
+      ".intro-photo[data-flavor=\"razor\"] .ip-img{animation:flrazor 1.1s cubic-bezier(.7,0,.2,1) both}",
+      ".intro-photo[data-flavor=\"soften\"] .ip-img{animation:flsoft 1.4s ease both}",
+      ".intro-photo[data-flavor=\"rise\"] .ip-img{animation:ipRise 1.1s cubic-bezier(.2,.8,.2,1) both}",
+      "@keyframes ipRise{from{transform:translateY(46px);opacity:0}to{transform:none;opacity:1}}",
+      ".intro-photo[data-flavor=\"sheen\"] .ip-img{animation:flsheen 1.4s ease both}",
+      ".intro-together{background:transparent;color:var(--paper)}",
+      ".intro-together .wm{animation:ipUp .8s cubic-bezier(.2,.8,.2,1) both;text-shadow:0 2px 30px rgba(0,0,0,.4)}",
+      ".intro-together .tg{color:var(--paper);text-shadow:0 1px 18px rgba(0,0,0,.4)}",
+      "@keyframes ipUp{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}",
+      ".intro-together.out{clip-path:none;opacity:0}"
+    ].join("\n");
+
     /* ---- sections ---- */
     /* Run 25 (Dec 20, 2026): a headline carrying a long word
        (over 10 letters) gets the hl-long step-down — run 25
@@ -1173,7 +1289,7 @@
       (gallery.length ? t2(W.work, "a", "", ' href="#work"') : "") + (prices.length ? t2(W.prices, "a", "", ' href="#prices"') : "") + t2(W.contact, "a", "", ' href="#contact"') + "</nav>";
     var html = [];
     html.push("<!DOCTYPE html>");
-    html.push('<html lang="' + langDefault + '" data-skeleton="' + skeleton + '" data-intro="' + intro + '" data-flavor="' + flavor + '">');
+    html.push('<html lang="' + langDefault + '" data-skeleton="' + skeleton + '" data-intro="' + intro + '" data-flavor="' + flavor + '" data-opening="' + opening + '">');
     html.push("<head>");
     html.push('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');
     /* Run 22 (Dec 20, 2026): the page <title> and description follow
@@ -1349,9 +1465,9 @@
     /* phone bar */
     if (tel) html.push('<nav class="pbar" data-en-aria="Quick actions" data-es-aria="Acciones rápidas" aria-label="Quick actions"><a class="pa" href="' + tel + '" data-en="' + esc(W.callNow.en) + '" data-es="' + esc(W.callNow.es) + '">' + esc(W.callNow.en) + "</a>" +
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
-    html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail }) + ");\n<\/script>");
+    html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail, opening: opening, flavor: flavor, hero: heroPhoto.url }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */
@@ -1467,13 +1583,59 @@
     function tween(ms, fn, done) { var t0 = performance.now(); (function f(now) { var k = Math.min(1, (now - t0) / ms); fn(k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2); if (k < 1) requestAnimationFrame(f); else if (done) done(); })(t0); }
     var LIGHT = [239, 237, 232];
 
-    /* intro: the name fills the screen, the trade's letter lands last, then the curtain lifts (first visit of the session only) */
+    /* intro: the build's dealt opening (run 26, Dec 20, 2026).
+       Run 26 measured the failure this replaces: every build
+       opened with the same name reveal — letters one by one,
+       then the curtain lifts — whatever skeleton or hero intro
+       the build had been dealt, so the openings dealt in round
+       25 played behind a shared splash and never registered.
+       The opening is dealt per build now (templates'
+       pickOpening; cfg.opening carries it here) in three
+       treatments that differ in the first two seconds:
+         curtain:  the name reveal, as it was — dark screen,
+                   letters arriving one by one, tagline, lift.
+         photo:    no name screen — the hero photo fills the
+                   screen, the name rides small in the corner,
+                   then the photo wipes away into the hero.
+         together: no separate screen at all — a clear veil,
+                   the name set at nav size over the page, gone
+                   in about a second while the hero rises
+                   underneath it; name and site arrive together.
+       The trade's flavor (cfg.flavor) is stamped on the layer
+       itself, and the opening CSS gives each flavor its own way
+       in and out, so the first thing a visitor sees already
+       moves like the trade. First visit of the session only,
+       exactly as before; a tap, scroll, wheel or key anywhere
+       still dismisses any of them at once. */
     var introDone = function () {};
     var heroGo = [];
     var seenIntro = false; try { seenIntro = sessionStorage.getItem("intro-seen") === "1"; } catch (e) {}
     var mark = d.querySelector(".nav .wm");
     if (!R && mark && !seenIntro) {
-      var it = d.createElement("div"); it.className = "intro"; it.setAttribute("aria-hidden", "true");
+      var opening = cfg.opening || "curtain";
+      var it = d.createElement("div"); it.className = "intro intro-" + opening; it.setAttribute("aria-hidden", "true");
+      if (cfg.flavor) it.setAttribute("data-flavor", cfg.flavor);
+      var closed = false;
+      var dismissOn = ["pointerdown", "wheel", "touchstart", "keydown", "scroll"];
+      var close = function () { if (closed) return; closed = true; dismissOn.forEach(function (ev) { removeEventListener(ev, close); }); try { sessionStorage.setItem("intro-seen", "1"); } catch (e) {} it.classList.add("out"); setTimeout(function () { it.remove(); }, 950); setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 350); };
+      it.addEventListener("click", close);
+      dismissOn.forEach(function (ev) { addEventListener(ev, close, { passive: true }); });
+      if (opening === "photo" && cfg.hero) {
+        var pim = d.createElement("img"); pim.className = "ip-img"; pim.src = cfg.hero; pim.alt = ""; pim.setAttribute("aria-hidden", "true");
+        it.appendChild(pim);
+        var shade = d.createElement("span"); shade.className = "ip-shade"; shade.setAttribute("aria-hidden", "true"); it.appendChild(shade);
+        var chip = d.createElement("div"); chip.className = "ip-name";
+        var cmark = mark.cloneNode(true); cmark.removeAttribute("href"); cmark.removeAttribute("aria-label");
+        chip.appendChild(cmark); it.appendChild(chip);
+        d.body.appendChild(it);
+        setTimeout(close, 1600);
+      } else if (opening === "together") {
+        var tmark = mark.cloneNode(true); tmark.removeAttribute("href"); tmark.removeAttribute("aria-label");
+        it.appendChild(tmark);
+        var tg2 = d.createElement("p"); tg2.className = "tg"; tg2.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; tg2.style.setProperty("--td", "250ms"); it.appendChild(tg2);
+        d.body.appendChild(it);
+        setTimeout(close, 1050);
+      } else {
       var big = mark.cloneNode(true); big.removeAttribute("href"); big.removeAttribute("aria-label");
       var n = 0;
       [].slice.call(big.childNodes).forEach(function (nd) {
@@ -1500,12 +1662,8 @@
       d.body.appendChild(it);
       var fit = function () { big.style.setProperty("--fs", "100px"); var w = big.getBoundingClientRect().width || 1; big.style.setProperty("--fs", Math.min(innerHeight * .42, 100 * innerWidth * .8 / w) + "px"); };
       fit(); if (d.fonts && d.fonts.ready) d.fonts.ready.then(fit);
-      var closed = false;
-      var dismissOn = ["pointerdown", "wheel", "touchstart", "keydown", "scroll"];
-      var close = function () { if (closed) return; closed = true; dismissOn.forEach(function (ev) { removeEventListener(ev, close); }); try { sessionStorage.setItem("intro-seen", "1"); } catch (e) {} it.classList.add("out"); setTimeout(function () { it.remove(); }, 950); setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 350); };
-      it.addEventListener("click", close);
-      dismissOn.forEach(function (ev) { addEventListener(ev, close, { passive: true }); });
       setTimeout(close, Math.min(last * step + 1500, 2500));
+      }
     } else setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 450);
 
     /* hero signature: the photo starts as a drawing (or dull and gray, for cleaning trades) and a glowing seam turns it into the real finished photo */
@@ -1566,8 +1724,14 @@
       var mode = story.getAttribute("data-mode"), frame = story.querySelector(".story-frame");
       var beats = [].slice.call(story.querySelectorAll(".beat")), count = story.querySelector(".story-count");
       var sk = story.querySelector(".story-sketch");
-      /* sketch: the line drawing draws itself when the scene arrives, then scroll turns it into the photo */
-      var drawK = 0;
+      /* sketch: the line drawing draws itself when the scene arrives, then scroll turns it into the photo.
+         Run 26 (Dec 20, 2026): the drawing starts DRAWN (drawK 1) —
+         the first slide shows its photo in full colour the moment
+         the scene is built, and the sketch sits under the fully
+         revealed real photo, so the pale wash is never what a
+         visitor sees first. The draw-in re-arms when the story
+         steps past the first slide (see rearm below). */
+      var drawK = 1;
       if (sk) {
         var mk = function () {
           var bg = getComputedStyle(frame).backgroundColor.match(/\d+/g) || LIGHT;
@@ -1578,8 +1742,8 @@
         sk.loading = "eager";
         whenLoaded(sk, mk);
         var drew = false;
-        if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { if (es[0].isIntersecting && !drew) { drew = true; tween(1600, function (k) { drawK = k; if (paint) paint(); }); } }, { threshold: .25 }).observe(frame);
-        else drawK = 1;
+        var startDraw = function () { if (drew || firstSlide) return; drew = true; tween(1600, function (k) { drawK = k; if (paint) paint(); }); };
+        if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { if (es[0].isIntersecting) startDraw(); }, { threshold: .25 }).observe(frame);
       }
       /* Run 21 (Dec 19, 2026): the reveal is load-driven, the way
          round 20 made the hero's. Run 20's slider sat as a sketch
@@ -1596,7 +1760,18 @@
          see the cap note at the reveal below.) Shared by all
          three skeletons: the story scene is one implementation. */
       var real = story.querySelector(".story-real");
-      var imgReady = false, arrived = false, revealing = false, autoK = 0, capTimer = null, inView = false;
+      /* Run 26 (Dec 20, 2026): the first slide starts RESOLVED.
+         Runs 25-26 read slide 1 as a blank cream area at load on
+         several sites: the reveal state (autoK 0, the sketch
+         undrawn) covered the photo until the slider cycled. Now
+         autoK starts at 1 and firstSlide holds every reveal path
+         (the load tween, the cap timer, the draw-in) until the
+         story first steps to a later slide; rearm() then resets
+         the state once, so the wipe/sketch treatment plays from
+         the second slide onward exactly as it did before. The
+         stylesheet's --r/--x defaults carry the same resolved
+         state, so slide 1 is full colour before any script runs. */
+      var imgReady = false, arrived = false, revealing = false, autoK = 1, capTimer = null, inView = false, firstSlide = true;
       /* Run 22 (Dec 20, 2026): the load gate gets a hard cap. Run 21
          measured the first slide still sketch/faded after 35-120+
          seconds on five of seven sites, with the browser reporting
@@ -1616,7 +1791,7 @@
          photo that loads before the cap still starts the reveal
          the moment it lands, exactly as in run 21. */
       var reveal = function (force) {
-        if (revealing || !arrived || (!imgReady && !force)) return;
+        if (firstSlide || revealing || !arrived || (!imgReady && !force)) return;
         revealing = true;
         if (capTimer) { clearTimeout(capTimer); capTimer = null; }
         tween(1400, function (k) { autoK = k; if (paint) paint(); });
@@ -1654,7 +1829,27 @@
          still scroll progress. inView is set by the arrive
          observer above, which never disconnects. */
       var beatN = 0, scrollN = -1, beatTimer = null;
+      /* Run 26: the reveal re-arms the first time the story steps
+         past slide 1 — the state resets (autoK and drawK back to
+         0, any stale cap timer cleared), the sketch draw-in runs
+         if the scene is on screen, and the reveal replays through
+         the same gates as always. appliedOnce keeps the block's
+         own first paint (which may land on a later beat when the
+         browser restores a scrolled position) from counting as a
+         step: slide 1 is whichever slide the scene opens on. */
+      var rearm = function () {
+        if (!firstSlide) return;
+        firstSlide = false;
+        autoK = 0; drawK = 0; revealing = false;
+        if (capTimer) { clearTimeout(capTimer); capTimer = null; }
+        if (sk) startDraw();
+        if (arrived) { capTimer = setTimeout(function () { reveal(true); }, 2500); reveal(false); }
+        if (paint) paint();
+      };
+      var appliedOnce = false;
       var applyBeat = function (n) {
+        if (n !== 0 && appliedOnce) rearm();
+        appliedOnce = true;
         beats.forEach(function (b, i) { b.classList.toggle("on", i === n); });
         if (count) count.setAttribute("data-c", "0" + (n + 1) + " / 0" + Math.max(1, beats.length));
       };

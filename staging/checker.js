@@ -632,6 +632,71 @@
       "Add 3 to 5 example starting prices for the services (each marked as a starting price, 'From $…' / 'Desde $…'), the way a finished sample shows them. Keep the 'Sample design by Seba Sites' label on the page.",
       []);
 
+    /* 15. a location printed on the page contradicts the requested
+       city's state. Run 26 (Dec 20, 2026): prompt 2 asked for a
+       mobile detailing site in Miramar, and the fill's service
+       area shipped "Miramar, Mobile, AL" — the prompt's "mobile,
+       they come to you" read as Mobile, Alabama — while the
+       header correctly said Miramar, FL. How much of the prompt
+       reaches this checker: the app passes the city Seba asked
+       for as opts.city (parsed from his own words, the same value
+       rule 12 uses), never the prompt text itself — so this rule
+       anchors on the state the page ITSELF pairs with that city
+       and blocks when another city+state pair printed on the
+       page names a different state: the internal contradiction
+       is what fires, which is exactly the shipped shape. It
+       reads only "City, ST" and "City, State" pairs in the
+       page's visible text and data-en/data-es attributes, the
+       parts rule 12 reads. Narrow by construction: no requested
+       city, or the page never pairs it with a state, and the
+       rule does not run; several cities of the SAME state share
+       the anchor state and pass; a conflicting pair Seba himself
+       supplied in the facts is exempt (he named it, the same
+       exemption prepPlace's far-place rule uses); state codes
+       match uppercase after a comma, the shape addresses and
+       service-area lines actually print, so a lowercase word
+       that happens to be a code ("in", "or", "me") cannot fire
+       it. Stated limit: a business that genuinely serves two
+       states reads as a contradiction unless Seba's own facts
+       name the second state — his facts win, the page alone
+       does not get to invent a second state. */
+    (function () {
+      var want = norm(opts.city || "");
+      if (!want) return;
+      var STATES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", DC: "District of Columbia" };
+      var NAME2CODE = {};
+      Object.keys(STATES).forEach(function (cd) { NAME2CODE[STATES[cd].toLowerCase()] = cd; });
+      var parts = [tp.visible];
+      var bare = html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ");
+      var attrRe = /\bdata-e(?:n|s)\s*=\s*("([^"]*)"|'([^']*)')/gi, am;
+      while ((am = attrRe.exec(bare))) parts.push(norm(am[2] != null ? am[2] : am[3]));
+      var codeRe = /([A-Z][A-Za-zÀ-ÿ'’.-]+(?: [A-Z][A-Za-zÀ-ÿ'’.-]+){0,2}), ([A-Z]{2})\b/g;
+      /* state names match as an exact alternation, longest first,
+         so a word that is not a state ("Mobile", "Service") can
+         never be swallowed as half of a pair and hide the real
+         one behind it */
+      var nameAlt = Object.keys(STATES).map(function (cd) { return STATES[cd].replace(/ /g, "\\s"); }).sort(function (a, b) { return b.length - a.length; }).join("|");
+      var nameRe = new RegExp("([A-Z][A-Za-zÀ-ÿ'’.-]+(?: [A-Z][A-Za-zÀ-ÿ'’.-]+){0,2}), (" + nameAlt + ")\\b", "gi");
+      var pairs = [];
+      parts.forEach(function (part) {
+        var m;
+        codeRe.lastIndex = 0;
+        while ((m = codeRe.exec(part))) { if (STATES[m[2]]) pairs.push({ city: m[1], state: m[2], text: m[0] }); }
+        nameRe.lastIndex = 0;
+        while ((m = nameRe.exec(part))) { var cd = NAME2CODE[m[2].toLowerCase().replace(/\s+/g, " ")]; if (cd) pairs.push({ city: m[1], state: cd, text: m[0] }); }
+      });
+      var wantLow = want.toLowerCase(), anchor = null;
+      var namesCity = function (p) { var c = p.city.toLowerCase(); return c === wantLow || c.slice(-(wantLow.length + 1)) === " " + wantLow; };
+      pairs.forEach(function (p) { if (!anchor && namesCity(p)) anchor = p.state; });
+      if (!anchor) return;
+      var bad = pairs.filter(function (p) { return p.state !== anchor && facts.indexOf(p.text.toLowerCase()) < 0; });
+      if (bad.length) add(BLOCK, "state-conflict",
+        "A location on the page names a different state than " + want + ", " + anchor + ": \"" + bad[0].text + "\".",
+        "Un lugar en la página nombra un estado distinto al de " + want + ", " + anchor + ": \"" + bad[0].text + "\".",
+        "Fix the location text so every city named on the page sits in " + anchor + ", the state of " + want + " — the service area names cities in the same state, spelled the same way everywhere (hero, service area, contact).",
+        bad.map(function (p) { return p.text; }));
+    })();
+
     return { issues: issues, mode: mode };
   }
 
