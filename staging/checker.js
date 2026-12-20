@@ -143,6 +143,21 @@
        carries the same shapes. */
     { re: /\bde\s+la\s+abuela\b/gi, what: "grandmother's recipe (Spanish)" },
     { re: /\bgrandm(?:a|other)['’]s\s+(?:recipes?|touch)\b/gi, what: "grandmother's recipe" },
+    /* Run 24 (Dec 20, 2026): the family-recipes heritage shapes —
+       run 23 site 5's story caption "Family recipes shared
+       generations" shipped on a ready card. Recipes the family
+       has shared / passed / handed across generations state the
+       handed-down claim with no person attached and no "passed
+       down" for the family above to catch; the brain's own
+       wording dropped the "for", so the generations tail may
+       follow the verb directly. The ES twins pair recetas
+       familiares (or recetas) with compartidas / pasadas /
+       heredadas and a generaciones tail, plus the de generación
+       en generación form. A bare "family recipes" with no sharing
+       verb and no generations tail is not this claim and does
+       not fire. The neutralizer carries the same shapes. */
+    { re: /\bfamily\s+recipes?,?\s+(?:shared|passed|handed)(?:\s+down)?(?:\s+(?:for|through|over))?\s+generations?\b|\brecipes?,?\s+(?:shared|passed|handed)(?:\s+down)?\s+(?:for|through|over)\s+generations?\b/gi, what: "family recipes handed down" },
+    { re: /\brecetas\s+familiares\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b|\brecetas\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b|\brecetas\s+(?:familiares\s+)?de\s+generaci[oó]n\s+en\s+generaci[oó]n\b/gi, what: "family recipes handed down (Spanish)" },
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },

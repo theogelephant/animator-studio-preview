@@ -2775,10 +2775,22 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var src = siteJsonOf(text);
     if (src === null || !window.AnimatorTemplates) return null;
     if (tplCache[src]) return tplCache[src];
-    var r;
-    try { r = { ok: true, html: window.AnimatorTemplates.assemble(parseLoose(src), { web3formsKey: getW3Key() }).html }; }
+    var r, as;
+    try { as = window.AnimatorTemplates.assemble(parseLoose(src), { web3formsKey: getW3Key() }); r = { ok: true, html: as.html }; }
     catch (e) { r = { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
     tplCache[src] = r;
+    /* Run 24 (Dec 20, 2026): batch runs grade variety from the
+       chat text — the runner has no DOM access, so the page's
+       data-skeleton stamp never reached it and variety went
+       unmeasured for 23 runs. In batch mode only, print the
+       skeleton this build actually assembled with, next to the
+       other [test only] lines. The gate is the same one the
+       photos line uses: the live app never sets ANIMATOR_BATCH,
+       so this line cannot appear in Seba's real app, and no
+       visible behavior changes anywhere. A re-render of the same
+       build returns the cached result above without repeating
+       the line. */
+    if (r.ok && window.ANIMATOR_BATCH && as && as.skeleton) testNote("[test only] skeleton: " + as.skeleton);
     return r;
   }
   function extractHtml(text){
@@ -4576,6 +4588,25 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\bgrandm(?:a|other)['’]s\s+recipes\b/gi, "homemade recipes"],
       [/\bgrandm(?:a|other)['’]s\s+recipe\b/gi, "homemade recipe"],
       [/\bgrandm(?:a|other)['’]s\s+touch\b/gi, "homemade touch"],
+      /* Run 24 (Dec 20, 2026): the family-recipes heritage shapes —
+         run 23 site 5's story caption "Family recipes shared
+         generations" shipped on a ready card: the handed-down
+         claim told as recipes the family has shared across
+         generations, with no person attached and no "passed
+         down" for the families above to catch (and, as the brain
+         wrote it, no "for" before generations either). The shapes
+         pair family recipes — or recipes alone — with shared /
+         passed / handed and a generations tail, EN and ES, and
+         land as homemade recipes, the grandmother family's own
+         landing. A bare "family recipes" with no sharing verb
+         and no generations tail is a name-shaped phrase, not
+         this claim, and is left alone. The checker carries the
+         same shapes. */
+      [/\bfamily\s+recipes?,?\s+(?:shared|passed|handed)(?:\s+down)?(?:\s+(?:for|through|over))?\s+generations?\b/gi, "homemade recipes"],
+      [/\brecipes?,?\s+(?:shared|passed|handed)(?:\s+down)?\s+(?:for|through|over)\s+generations?\b/gi, "homemade recipes"],
+      [/\brecetas\s+familiares\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b/gi, "recetas caseras"],
+      [/\brecetas\s+(?:compartidas|pasadas|heredadas)\s+(?:por|durante)\s+generaciones\b/gi, "recetas caseras"],
+      [/\brecetas\s+(?:familiares\s+)?de\s+generaci[oó]n\s+en\s+generaci[oó]n\b/gi, "recetas caseras"],
       [/\b(?:5|five)[- ]star\b/gi, ""],
       [/\bde\s+cinco\s+estrellas\b/gi, ""],
       [/\bcinco\s+estrellas\b/gi, ""],
@@ -4623,6 +4654,26 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\b24\/7\b/g, "7 days a week"],
       [/\brated\s+\d(?:\.\d)?\b/gi, ""]
     ];
+    /* Run 24 (Dec 20, 2026): a deletion rule (the founding-year
+       family, the star rules) that opens a text node or an
+       attribute value leaves the punctuation that followed the
+       deleted phrase standing at the head — run 23 site 3's story
+       caption rendered as ", seguimos innovando", the tail of a
+       beat whose "Desde 1998, " head this pass had correctly
+       removed (the founding year is a claim; the comma is not).
+       dropOrphanHead takes a comma, semicolon or colon off the
+       head of a text node (at the segment's start or right after
+       a tag) and off the head of a quoted attribute value.
+       Prose never opens with those marks, and fill text reaches
+       this pass already escaped, so a literal ">" or quote here
+       is a boundary, not copy. Mid-sentence punctuation — a
+       closing quote followed by a comma included — is untouched:
+       the attribute shape requires the "=" of an assignment. */
+    function dropOrphanHead(seg){
+      return seg
+        .replace(/(^|>)\s*[,;:]\s*(?=[A-Za-zÀ-ÿ0-9])/g, "$1")
+        .replace(/=(["'])\s*[,;:]\s*(?=[A-Za-zÀ-ÿ0-9])/g, "=$1");
+    }
     function treat(seg, lite){
       var out = seg;
       /* Run 20 (Dec 19, 2026): a rule's replacement may be a function
@@ -4666,7 +4717,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
          selector. In a literal, a leftover double space is invisible;
          in code, a moved space is a bug. */
       if (lite) return out;
-      return out.replace(/\s{2,}/g, " ").replace(/\s+([.,!?;:])/g, "$1");
+      return dropOrphanHead(out.replace(/\s{2,}/g, " ").replace(/\s+([.,!?;:])/g, "$1"));
     }
     /* Run 10 (Dec 19, 2026): scripts are still never rewritten as code,
        but the checker reads prose string literals inside them — a claim

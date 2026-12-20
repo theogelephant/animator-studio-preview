@@ -276,6 +276,33 @@
     var m = /^\$(\d[\d,]*(?:\.\d{1,2})?)$/.exec(t);
     return !!m && amt !== null && parseFloat(m[1].replace(/,/g, "")) === amt;
   }
+  /* Run 24 (Dec 20, 2026): a prices note that only restates the
+     row's own unit is not a note either — run 23 site 8's fill
+     parked "per visit" in BOTH the note and the unit field, so
+     every row stated the unit twice ("Regular Cleaning — per
+     visit — From $120 per visit"). The unit has exactly one home,
+     the price line: stated in the unit field, or carried at the
+     cleaned price string's own tail ("$120 per visit" with an
+     empty unit field). unitTailOf reads that tail conservatively
+     (a per/por/al/a connector plus words, no amount, no digit), so
+     an amount can never be mistaken for a unit. The comparison is
+     per language and normalized (case, spacing, trailing
+     punctuation): a note that says anything more ("per visit,
+     supplies included") is real copy and stays, and when the row
+     renders no unit at all the note is the only statement of it
+     and stays. */
+  function unitTailOf(price) {
+    var m = /\b(?:per|por|al|a)\s+[\wáéíóúñü ]{1,26}$/i.exec(String(price || "").trim());
+    if (!m) return "";
+    return /\$|\d/.test(m[0]) ? "" : m[0];
+  }
+  function normUnitText(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").replace(/[\s.:]+$/, "").trim(); }
+  function noteIsUnit(note, unit, price) {
+    var n = normUnitText(note);
+    if (!n) return false;
+    var u = normUnitText(unit) || normUnitText(unitTailOf(price));
+    return !!u && n === u;
+  }
   function scrubBi(b) { return { en: scrubPriceHead(b.en), es: scrubPriceHead(b.es) }; }
   function photo(p) {
     if (!p) return null;
@@ -630,6 +657,11 @@
         var pAmt = amtOf(price);
         ["en", "es"].forEach(function (lg) { if (noteIsBareAmount(pnote[lg], pAmt)) pnote[lg] = ""; });
       }
+      /* Run 24: the unit dedupe (see noteIsUnit above) runs on
+         every row, marked or not — a duplicated unit is wrong on
+         an exact client price too. It runs after the scrubs above
+         so it compares the fields as they will actually render. */
+      ["en", "es"].forEach(function (lg) { if (noteIsUnit(pnote[lg], unit[lg], price)) pnote[lg] = ""; });
       return { name: pname, note: pnote, price: price, unit: unit, from: from };
     }).filter(function (x) { return x.name.en && /\d/.test(x.price); });
     var pricesTitle = bi(fill.prices_title, 70, "Straight prices.", "Precios claros.");
@@ -1315,7 +1347,7 @@
          see the cap note at the reveal below.) Shared by all
          three skeletons: the story scene is one implementation. */
       var real = story.querySelector(".story-real");
-      var imgReady = false, arrived = false, revealing = false, autoK = 0, capTimer = null;
+      var imgReady = false, arrived = false, revealing = false, autoK = 0, capTimer = null, inView = false;
       /* Run 22 (Dec 20, 2026): the load gate gets a hard cap. Run 21
          measured the first slide still sketch/faded after 35-120+
          seconds on five of seven sites, with the browser reporting
@@ -1347,8 +1379,37 @@
         reveal(false);
       };
       if (real) whenLoaded(real, function () { imgReady = true; reveal(false); });
-      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { if (es[0].isIntersecting) arrive(); }, { threshold: .25 }).observe(frame);
-      else arrive();
+      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { inView = !!es[0].isIntersecting; if (inView) arrive(); }, { threshold: .25 }).observe(frame);
+      else { inView = true; arrive(); }
+      /* Run 24 (Dec 20, 2026): the beats advance on their own.
+         Run 23 measured only one of seven story sliders past
+         slide 1 at 35-40s, and one that did not answer a tap:
+         the beats were a pure function of scroll position, with
+         no clock and no click handler anywhere, so a visitor who
+         stopped at the scene to read — the still reader the
+         run-21/22 reveal work was built for — never saw beats 2
+         and 3, and the one site that "advanced" had simply been
+         scrolled further than the others. Now a clock steps the
+         beat every 12s while the scene is on screen, cycling
+         back to the first beat after the last; a tap on the
+         frame steps the beat at once and restarts the clock;
+         and scrolling to a different beat hands control back to
+         the scroll (paint resyncs to it, below). The reveal and
+         the progress bar stay exactly as they were: the bar is
+         still scroll progress. inView is set by the arrive
+         observer above, which never disconnects. */
+      var beatN = 0, scrollN = -1, beatTimer = null;
+      var applyBeat = function (n) {
+        beats.forEach(function (b, i) { b.classList.toggle("on", i === n); });
+        if (count) count.setAttribute("data-c", "0" + (n + 1) + " / 0" + Math.max(1, beats.length));
+      };
+      var beatStep = function () { if (beats.length > 1) { beatN = (beatN + 1) % beats.length; applyBeat(beatN); } };
+      var beatClock = function () {
+        if (beatTimer) clearInterval(beatTimer);
+        beatTimer = setInterval(function () { if (inView) beatStep(); }, 12000);
+      };
+      if (frame) frame.addEventListener("click", function () { beatStep(); beatClock(); });
+      beatClock();
       var ticking = false;
       var paint = function () {
         ticking = false;
@@ -1362,8 +1423,13 @@
           if (sk && sk.style) sk.style.clipPath = "inset(0 " + (100 - Math.max(drawK, Math.min(1, p / .3), autoK) * 100).toFixed(1) + "% 0 0)";
         }
         var n = beats.length ? Math.min(beats.length - 1, Math.floor(p * beats.length * .999)) : 0;
-        beats.forEach(function (b, i) { b.classList.toggle("on", i === n); });
-        if (count) count.setAttribute("data-c", "0" + (n + 1) + " / 0" + Math.max(1, beats.length));
+        /* Run 24: scroll keeps the say it always had, but only
+           when the scroll-derived beat CHANGES — between scrolls
+           the beat is the clock's (or the tap's), and a paint
+           fired by the reveal tween or a resize must not stomp a
+           beat they already moved to. */
+        if (n !== scrollN) { scrollN = n; beatN = n; beatClock(); }
+        applyBeat(beatN);
       };
       addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
       addEventListener("resize", paint);
