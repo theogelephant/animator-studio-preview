@@ -2008,11 +2008,51 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     "hvac": ["HVAC", "aire acondicionado"],
     "fencing": ["fencing", "cercas"]
   };
-  function ackLangOf(line){
+  function ackCounts(line){
     var t = " " + String(line || "").toLowerCase().replace(/[^a-z0-9ñáéíóúü ]+/g, " ") + " ";
     var es = (t.match(/ (estoy|creando|construyendo|haciendo|tu|sitio|página|pagina|ahora|tiempo|estimado|unos|para|de|del|en|la|el|una|web) /g) || []).length;
     var en = (t.match(/ (building|creating|making|your|website|site|now|estimate|about|minutes|the|for|in) /g) || []).length;
-    return es > en ? "es" : en > es ? "en" : "";
+    return { es: es, en: en };
+  }
+  function ackLangOf(line){
+    var c = ackCounts(line);
+    return c.es > c.en ? "es" : c.en > c.es ? "en" : "";
+  }
+  /* Run 27 (Dec 20, 2026): the MIXED ack. Run 27 site 3's ack
+     came out "Building tu sitio web para la pizzeria en la
+     calle Ocho ahora. Estimado: unos 3 minutos." — an English
+     head on a Spanish body — and the round-19 guard passed it:
+     the body outscored the head nine markers to one, so the
+     line's majority language matched the prompt and the guard,
+     which only ever compared majorities, never looked at the
+     mix. ackMixed catches the two shapes a mixed ack takes,
+     judged against the language the line SHOULD be in: the
+     building head (the verb the ack opens with) is the other
+     language's while the body carries the prompt's markers;
+     or one whole clause of the line reads clearly in the
+     other language while the line as a whole carries the
+     prompt's. A line that mixes both languages is replaced
+     wholesale with the app-composed ack — a mixed line is
+     never partially repaired, because the seam is the defect.
+     One borrowed word is not a mix: a Spanish ack that says
+     "website" once keeps its line (no clause reads English),
+     and a clean one-language ack never trips either test. */
+  function ackMixed(line, want){
+    var s = String(line || ""), c = ackCounts(s);
+    if ((want === "es" ? c.es : c.en) < 2) return false;
+    var other = want === "es" ? "en" : "es";
+    var head = /^\W*(i'll build|i will build|building|creating|making)\b/i.test(s) ? "en"
+      : /^\W*(voy a construir|estoy|creando|construyendo)\b/i.test(s) ? "es" : "";
+    if (head && head === other) return true;
+    /* clauses split on sentence ends only — a colon belongs to
+       its sentence ("Tiempo estimado: unos 3 minutos." is one
+       Spanish clause, not two fragments of one marker each) */
+    var clauses = s.split(/[.;]\s+/);
+    for (var i = 0; i < clauses.length; i++) {
+      var cc = ackCounts(clauses[i]);
+      if ((other === "es" ? cc.es : cc.en) >= 2 && (other === "es" ? cc.es : cc.en) > (other === "es" ? cc.en : cc.es)) return true;
+    }
+    return false;
   }
   function appAck(lang){
     var ti = tradeInfo(sebaSaid().said || ""), pair = ti && ACK_SUBJ[ti.key], city = parsedCity();
@@ -2021,7 +2061,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   function ackLang(line){
     if (!/\b(building|creating|making|i'?ll build|i will build|estimate|estoy|creando|construyendo|voy a construir|estimado|aproximadamente)\b/i.test(line)) return line;
-    var want = sebaLang(), got = ackLangOf(line);
+    var want = sebaLang();
+    /* Run 27: a line carrying BOTH languages goes wholesale,
+       before the majority comparison that let one through. */
+    if (ackMixed(line, want)) return appAck(want);
+    var got = ackLangOf(line);
     if (!got || got === want) return line;
     return appAck(want);
   }
@@ -2075,6 +2119,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       entry.photos.forEach(function (u) { var im = document.createElement("img"); im.src = u; im.alt = ""; tw.appendChild(im); });
       b.appendChild(tw);
     }
+    ackLeadInto(b, entry); /* Run 27: a re-render restores the ack the settle saved on the entry */
     if (entry.role === "model") { var h = extractHtml(entry.text); if (h && !entry.incomplete && !entry.qcFailed && !entry.qcPending && replyBuildValid(entry.text)) { addBuildCard(b, h, entry.qc); collapseTurnPills(entry); } }
     return b;
   }
@@ -3347,7 +3392,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     setTimeout(function () {
       if (!activeStream) return;
       activeStream.queued = false;
-      if (activeStream.el) { activeStream.el.innerHTML = renderRich(turnIsChat ? activeStream.text : buildLead(activeStream.text.split("```")[0])); scrollDown(); }
+      if (activeStream.el) { var tx = turnIsChat ? activeStream.text : buildLead(activeStream.text.split("```")[0]); if (!turnIsChat && tx.trim()) turnAck = tx; activeStream.el.innerHTML = renderRich(tx); scrollDown(); }
     }, 40);
   }
   function dropStream(){
@@ -4484,6 +4529,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   /* Dec 18 batch: a build turn never ends quiet. If a fix round fails,
      the last checked build still lands as its card. */
   var turnLast = null, htmlAskedThisTurn = false, turnSerial = 0;
+  /* Run 27 (Dec 20, 2026): the turn's ack line, captured as it
+     streams (see keepAck below) so the ready settle can keep it
+     in the chat even when the final reply carries no lead. */
+  var turnAck = "";
   /* a normal business site build (not a game, a tool, or a layout Seba described) */
   function templateTurn0(){
     var said = sebaSaid().said || "";
@@ -4505,6 +4554,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     contState = null; contIdx = -1; contBubble = null; qcState = null; nudgeOn = false;
     if (!L.el || !L.el.parentNode) L.el = bubble("model", "");
     else msgsEl.appendChild(L.el); /* the card lands last, under the status lines */
+    keepAck(L.el, L.idx); /* Run 27: the not-ready settle keeps the ack too */
     addBuildCard(L.el, L.html, L.qc);
     /* Run 9 (Dec 19, 2026): this is the not-ready settle path — a fix
        round that errored, timed out, hit the cap or brought no usable
@@ -4947,6 +4997,45 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     sweepTurn(); /* Run 15: whatever the bookkeeping missed, the scope catches */
   }
 
+  /* Run 27 (Dec 20, 2026): the ack that vanishes at the card.
+     Run 27 site 3's ack showed while the site built, then was
+     gone when the ready card appeared. The ack lives only in
+     the model's prose head: the stream paints it (buildLead),
+     but every settle re-renders the card's bubble from the
+     FINAL reply — and on the paths a real build actually takes
+     (the photo pass rebuilding the reply, a continuation
+     assembly, a fix round emptying its bubble, a door job's
+     answer) that final text can carry no head at all, so the
+     re-render paints nothing where the ack had been and the
+     card lands in an empty bubble. The turn now keeps its own
+     copy: sinkText and onReply capture the lead as it passes
+     (turnAck), and keepAck runs at the card funnel — if the
+     bubble about to receive the card renders empty and no
+     bubble since Seba's request already shows the ack, the
+     captured line goes back in above the card and is saved on
+     the entry (ackLead), so a re-render of the chat restores
+     it too (ackLeadInto, in renderEntry). A bubble already
+     carrying text is never touched, and a turn whose ack is
+     already on screen never gets a second copy. */
+  function keepAck(bubbleEl, idx){
+    if (!bubbleEl || !turnAck) return;
+    if ((bubbleEl.textContent || "").trim()) return;
+    var kids = (typeof msgsEl !== "undefined" && msgsEl && msgsEl.children) || [];
+    for (var i = kids.length - 1; i >= 0; i--) {
+      var k = kids[i];
+      if (k === bubbleEl) continue;
+      if (/(^|\s)user(\s|$)/.test(k.className || "")) break;
+      if ((k.textContent || "").indexOf(turnAck.trim()) >= 0) return;
+    }
+    bubbleEl.innerHTML = esc(turnAck);
+    var e = (idx != null && idx >= 0) ? chatLog[idx] : null;
+    if (e && !e.ackLead) { e.ackLead = turnAck; saveChat(); }
+  }
+  function ackLeadInto(b, entry){
+    if (!b || !entry || !entry.ackLead) return;
+    if ((b.textContent || "").trim()) return;
+    b.innerHTML = esc(entry.ackLead);
+  }
   function afterBuild(bubbleEl, html, idx){
     var facts = [];
     for (var fi = 0; fi < chatLog.length; fi++) if (chatLog[fi].role === "user" && !chatLog[fi].kind) facts.push(chatLog[fi].text);
@@ -4960,7 +5049,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     /* Run 8 (Dec 19, 2026): neutralize invented claims before the
        checker runs (see neutralizeClaims above). */
     if (html) html = neutralizeClaims(html, facts.join("\n"));
-    if (!window.AnimatorChecker) { addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); return; }
+    if (!window.AnimatorChecker) { keepAck(bubbleEl, idx); addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); return; }
     setStage("stChecking");
     var epoch = chatEpoch, mySerial = turnSerial;
     window.AnimatorChecker.run(html, { facts: facts.join("\n"), city: parsedCity() }).then(function (rep) {
@@ -4971,6 +5060,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         var qc = { pass: rep.pass, live: rep.live, items: rep.blocking.map(function (b) { return { en: b.en, es: b.es }; }) };
         if (entry) { entry.qc = qc; saveChat(); }
         qcState = null;
+        keepAck(bubbleEl, idx);
         addBuildCard(bubbleEl, html, qc);
         collapseTurnPills(entry);
         scrollDown();
@@ -4989,7 +5079,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       scrollDown();
       setStage("stWorking");
       attemptChat(2); /* rounds >= 2: no photo-marker loop, no new turn budget */
-    }, function () { qcState = null; addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); });
+    }, function () { qcState = null; keepAck(bubbleEl, idx); addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); });
   }
   function splitHtmlBuild(text){
     if (!text) return null;
@@ -5847,6 +5937,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       return;
     }
     var reply = memTags(res.reply);
+    /* Run 27: capture this reply's lead as the turn's ack too —
+       a reply that never streamed (a door job's answer) still
+       leaves its ack on the turn before the settle runs. */
+    if (!turnIsChat && !fixTurn()) { var rLead = buildLead(reply.split("```")[0]); if (rLead.trim()) turnAck = rLead; }
     if (!turnIsChat && !overCap() && sitePhotoSearches(reply)) {
       /* Dec 18 run 3: the app picks the photos (one request per build, no repeats, no wrong subjects) */
       setStage("stPhotos");
@@ -6118,7 +6212,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     inputEl.value = ""; autoGrow();
     scrollDown();
     turnIsChat = fastLane(text);
-    qcState = null; nudgeOn = false; nudgedThisTurn = false; turnLast = null; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
+    qcState = null; nudgeOn = false; nudgedThisTurn = false; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     attemptChat(0);

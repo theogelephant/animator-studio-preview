@@ -335,6 +335,58 @@
     }
     return s;
   }
+  /* Run 27 (Dec 20, 2026): the row's own price stated inside
+     its NAME. Run 27 site 3's topping row shipped the name
+     "Topping Extra + $1.5 por topping" over a price line
+     reading "Desde $1.50 cada uno" — the amount twice, the
+     unit twice — and nothing caught it: scrubPriceHead only
+     strips a MARKER phrase (and only on marked cards), and
+     nameUnitDedupe compares whole shapes (a trailing
+     parenthetical equal to the unit, the unit's head noun
+     opening the name), never a price fragment parked mid-name.
+     priceHeadScrub is the name-side guard for the prices list:
+     a $ amount (or the dollars-word form) EQUAL to the row's
+     own amount comes out of the name, with any unit phrase
+     riding on it ("por topping" after "$1.5" is part of the
+     fragment, not of the name), and a trailing unit phrase
+     that restates the row's unit comes off the tail. What
+     survives is the service words. It runs on every row whose
+     price carries an amount, marked or not — the amount and
+     the unit have exactly one home, the price line, on an
+     exact client price too. Two things are NOT duplication
+     and stay: an amount that differs from the row's own (a
+     service literally named for another price, "The $5 Shave"
+     on a $25 row, is the name), and a unit phrase the row
+     does not state. If the scrub would empty the name, the
+     original stands — the row filter drops a nameless row,
+     and losing the row over a fragment would be worse. */
+  function unitTailStrip(s, u) {
+    var words = String(s || "").split(/\s+/);
+    var uw = u.split(" ");
+    for (var extra = 1; extra >= 0; extra--) {
+      var n = uw.length + extra;
+      if (words.length <= n) continue; /* keep at least one name word */
+      var tail = words.slice(words.length - n).map(function (w) { return w.toLowerCase().replace(/[^a-záéíóúñü0-9]/gi, ""); }).join(" ");
+      if (tail === u || (extra === 1 && tail.replace(/^(per|por|al|a) /, "") === u)) return words.slice(0, words.length - n).join(" ");
+    }
+    return s;
+  }
+  function priceHeadScrub(name, unit, price) {
+    var s = String(name || "");
+    if (!s || !priceHasAmount(price)) return s;
+    var out = s, rowAmt = amtOf(price);
+    if (rowAmt !== null) {
+      var frag = function (m, amt) { return parseFloat(String(amt).replace(/,/g, "")) === rowAmt ? " " : m; };
+      out = out.replace(/[\s+|:\-–—]*\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:dollars|dólares|dolares|usd)\b)?\s*((?:per|por|al|a)\s+[\wáéíóúñü]+(?:\s+[\wáéíóúñü]+)?)?(?=\s*(?:$|[|:\-–—]))/gi, frag);
+      out = out.replace(/[\s+|:\-–—]*\$\s*(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:dollars|dólares|dolares|usd)\b)?/gi, frag);
+      out = out.replace(/[\s+|:\-–—]*(\d[\d,]*(?:\.\d{1,2})?)\s+(?:dollars|dólares|dolares|usd)\b\s*((?:per|por|al|a)\s+[\wáéíóúñü]+(?:\s+[\wáéíóúñü]+)?)?(?=\s*(?:$|[|:\-–—]))/gi, frag);
+      out = out.replace(/[\s+|:\-–—]*(\d[\d,]*(?:\.\d{1,2})?)\s+(?:dollars|dólares|dolares|usd)\b/gi, frag);
+    }
+    var u = normUnitText(unit) || normUnitText(unitTailOf(price));
+    if (u) out = unitTailStrip(out, u);
+    out = out.replace(/\s{2,}/g, " ").replace(/^[\s+|:\-–—]+|[\s+|:\-–—]+$/g, "").trim();
+    return out || s;
+  }
   /* Run 25 (Dec 20, 2026): a page title never ends mid-phrase.
      Run 25 site 4's title was "Hialeah Barber Shop · Welcome to"
      — the fill's kicker was the fragment "Welcome to", and the
@@ -1096,6 +1148,13 @@
          from inside the name. The name side gives; the unit stays
          on the price line. */
       ["en", "es"].forEach(function (lg) { pname[lg] = nameUnitDedupe(pname[lg], unit[lg], price); });
+      /* Run 27: the price fragment inside the name (see
+         priceHeadScrub above) — run 27 site 3's topping row
+         carried "+ $1.5 por topping" in the name over its own
+         "Desde $1.50 cada uno" line, an amount and a unit the
+         whole-field dedupes never see. Runs after them, on the
+         fields as they will actually render. */
+      ["en", "es"].forEach(function (lg) { pname[lg] = priceHeadScrub(pname[lg], unit[lg], price); });
       return { name: pname, note: pnote, price: price, unit: unit, from: from };
     }).filter(function (x) { return x.name.en && /\d/.test(x.price); });
     var pricesTitle = bi(fill.prices_title, 70, "Straight prices.", "Precios claros.");
@@ -1886,8 +1945,23 @@
         }
       }
     })();
-    var saved = null; try { saved = localStorage.getItem("site-lang"); } catch (e) {}
-    if ((saved || cfg.lang) !== "en") setLang(saved || cfg.lang);
+    /* Run 27 (Dec 20, 2026): a site opens in its OWN language.
+       Run 27 site 7 was a Spanish build whose in-app preview was
+       Spanish, but its standalone private link opened in English
+       (the EN toggle lit, the nav, buttons, banner and footer all
+       English; only the title and headline, which the assembler
+       itself renders in the site's language, stayed Spanish).
+       The init read the viewer's stored "site-lang" toggle — one
+       key shared by every site served from the preview origin,
+       written by setLang itself on every toggle and every
+       non-English init — so the last site the viewer had opened
+       in English silently overrode this site's language, and a
+       Spanish view did the mirror image to the next English
+       build. The page now initializes from cfg.lang alone, the
+       language this build was dealt; the stored toggle is never
+       read at load. The header switch still flips the page for
+       the visit it is used in. */
+    if (cfg.lang !== "en") setLang(cfg.lang);
     /* line art: the photo redrawn as a pencil drawing (edge detection). null if the photo host blocks reading it. */
     function lineArt(im, bg) {
       try {
@@ -2238,7 +2312,65 @@
         if (beatTimer) clearInterval(beatTimer);
         beatTimer = setInterval(function () { if (inView) beatStep(); }, 12000);
       };
-      if (frame) frame.addEventListener("click", function () { beatStep(); beatClock(); });
+      /* Run 27 (Dec 20, 2026): a tap on the slider answers.
+         Run 27 site 1's slider auto-advanced on its clock but a
+         click on the photo did not step it. Two weaknesses in
+         the round-24 handler: it sat on the frame alone, so a
+         press the browser folded into the page's scroll — a tap
+         with a few pixels of travel in it, over a scene the
+         reader is actively scrolling through — could end
+         without a click the frame ever heard; and the step it
+         did take started from beatN as the last paint left it,
+         so the follow-up paint's scroll resync (which adopts
+         the scroll's beat whenever it differs) could land the
+         beat right back on the scroll's own beat, the step
+         eaten. Now the tap is heard three ways, all scoped to
+         the story section (the frame, the photo, the caption
+         overlay and the counter are inside it; the drag
+         galleries live in the work section, outside the story,
+         and keep their own behavior): a click on the frame or
+         anywhere in the section; a press that ends within a
+         few pixels and a half second of where it started
+         counts as a tap on pointerup, click or no click; and
+         every tap first adopts the scroll's CURRENT beat (the
+         same derivation paint runs), so the step is always one
+         past the beat on screen and the next paint has nothing
+         to stomp. One press steps once: a click is heard at
+         the frame and again at the section as it bubbles, so
+         the step marks the event itself and the second hearing
+         defers; and a tap stepped on pointerup leaves a stamp
+         so the click the browser synthesizes for that same
+         press defers too — while a fresh press, however soon
+         after, steps on its own pointerup or click. A drag —
+         the reader scrolling the scene — moves too far or
+         lasts too long to be a tap and never steps. */
+      var lastPtrTap = -1e9;
+      var syncScrollBeat = function () {
+        var r0 = story.getBoundingClientRect(), total0 = story.offsetHeight - innerHeight;
+        var p0 = Math.min(1, Math.max(0, -r0.top / Math.max(1, total0)));
+        var n0 = beats.length ? Math.min(beats.length - 1, Math.floor(p0 * beats.length * .999)) : 0;
+        if (n0 !== scrollN) { scrollN = n0; beatN = n0; }
+      };
+      var tapStep = function (e) {
+        if (e) { if (e.__animatorTap) return; e.__animatorTap = true; }
+        syncScrollBeat();
+        beatStep();
+        beatClock();
+      };
+      var pressAt = null;
+      story.addEventListener("pointerdown", function (e) { pressAt = { x: e.clientX || 0, y: e.clientY || 0, t: performance.now() }; });
+      story.addEventListener("pointerup", function (e) {
+        if (!pressAt) return;
+        var dx = (e.clientX || 0) - pressAt.x, dy = (e.clientY || 0) - pressAt.y, dt = performance.now() - pressAt.t;
+        pressAt = null;
+        if (dx * dx + dy * dy < 100 && dt < 500) { lastPtrTap = performance.now(); tapStep(); }
+      });
+      var clickStep = function (e) {
+        if (performance.now() - lastPtrTap < 600) return;
+        tapStep(e);
+      };
+      if (frame) frame.addEventListener("click", clickStep);
+      story.addEventListener("click", clickStep);
       beatClock();
       var ticking = false;
       var paint = function () {
