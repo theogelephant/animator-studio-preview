@@ -131,8 +131,12 @@
        marker), and a price can be only that wording ("Starting
        price" with no amount), which is not a price at all. The
        trailing phrase comes off here; a marker-only remainder
-       becomes "" so no layer prints it as a price. */
-    s = s.replace(/\s+(?:starting\s+price|precio\s+inicial)[\s.:]*$/i, "");
+       becomes "" so no layer prints it as a price.
+       Run 18 (Dec 19, 2026): the trailing strip covers the whole
+       marker phrase set, not just "starting price" — a price string
+       that ends "…$120 starting at" would otherwise print the marker
+       twice, once as the frame's From and once as its own tail. */
+    s = s.replace(/\s+(?:starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)[\s.:]*$/i, "");
     if (markerOnly(s)) return "";
     return str(s, max);
   }
@@ -178,6 +182,23 @@
        whatever follows it. Head only: a marker phrase mentioned
        mid-sentence is content, not a price marker, and stays. */
     out = out.replace(/^\s*(?:from|desde|starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s+/i, "");
+    /* Run 18 prompt 5 (Dec 19, 2026): the marker also arrives at the
+       END of a card heading ("Custom Cake Starting At" over a price
+       line reading "From $120") — every pattern above works at the
+       head or around an amount, so the trailing phrase survived. A
+       trailing marker phrase (the multi-word set, optionally after a
+       separator) comes off the same way. Only the multi-word phrases
+       strip at the tail: a bare trailing "from"/"desde" can be real
+       wording ("Fresh From The Oven" keeps its shape because the
+       phrase set needs the full marker), and a marker phrase followed
+       by an amount ("…starting at $45") is a price mention, not a
+       stray marker, and stays. A heading that is ONLY a marker
+       phrase was already reduced to "" by the markerOnly check at
+       the top; the callers keep the original name in that case (see
+       the prices and services normalize), so the card never loses
+       its heading — that shape is a fill-data problem, stated in the
+       round-18 fix report. */
+    out = out.replace(/\s*(?:\||[-–—:])?\s*(?:starting\s+at|starting\s+from|starting\s+price|a\s+partir\s+de|precio\s+inicial)\s*$/i, "");
     return out.replace(/\s{2,}/g, " ").trim();
   }
   /* Run 15 (Dec 19, 2026): prompt 7's salon shipped a second "Desde"
@@ -257,6 +278,49 @@
       '  "contact":{ "title":{"en":"","es":""}, "web3forms":true|false } }',
       'Rules: every text in both languages, natural Latin American Spanish. Photos real: the business\'s own first, then Pexels; https only. No invented facts. Words only from what Seba gave you or plain service descriptions.'
     ].join("\n");
+  }
+
+  /* ---------------- layout skeletons (run 18, Dec 19, 2026) ----------------
+     Seba: the sites look amazing but they are repeats of each other;
+     every site must be different. Three skeletons that differ in real
+     structure — hero treatment, section order, service presentation,
+     animation set — not color or font swaps:
+       showcase: split hero with the kinetic headline and the hero
+         signature, marquee, story, timed service showcase, flow-field
+         process, filmstrip, prices, contact.
+       poster:   full-bleed photo hero (ken burns, headline over the
+         photo), service photo cards, story, prices, flat process,
+         gallery grid, contact. No marquee, no showcase timer, no
+         flow field.
+       ledger:   editorial text hero with a wide photo banner under
+         it, story, timeline process, services as ledger rows with
+         small thumbs, filmstrip, prices, contact. No marquee, no
+         kinetic headline.
+     Every rule that grades a build (prices, claims, city, labels,
+     language) runs on the normalized fill BEFORE this choice or on
+     text and attributes AFTER it, and the section shells keep their
+     ids and the price line its exact markup, so the same fill checks
+     identically under all three.
+     The pick: a first build derives from its own inputs (name,
+     trade, city). A build whose identity differs from the previous
+     assemble in this page session steps to a DIFFERENT skeleton (by
+     one or two, hash-chosen), so consecutive builds never share one;
+     re-assembling the same build (a QC re-render of the same fill)
+     keeps its skeleton. The choice is stamped on the page as
+     data-skeleton so batch runs can grade variety. Honest limit:
+     the rotation memory lives in this page session — reload the app
+     between two builds and the pick falls back to the input hash
+     alone, which can repeat. */
+  var SKEL_IDS = ["showcase", "poster", "ledger"];
+  var lastSkelKey = null, lastSkelIdx = -1;
+  function pickSkeleton(opts, key) {
+    if (opts && SKEL_IDS.indexOf(opts.skeleton) >= 0) return opts.skeleton;
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    if (lastSkelIdx < 0) lastSkelIdx = h % 3;
+    else if (key !== lastSkelKey) lastSkelIdx = (lastSkelIdx + 1 + (h % 2)) % 3;
+    lastSkelKey = key;
+    return SKEL_IDS[lastSkelIdx];
   }
 
   /* ---------------- assemble ---------------- */
@@ -433,6 +497,7 @@
     var w3 = C.web3forms === true && opts.web3formsKey ? String(opts.web3formsKey).replace(/[^a-zA-Z0-9-]/g, "") : "";
     var contactTitle = bi(C.title, 80, "Tell us about the job.", "Cuéntanos del trabajo.");
 
+    var skeleton = pickSkeleton(opts, name + "|" + trade + "|" + city);
     var fontHref = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(fonts.display).replace(/%20/g, "+") + ":wght@" + fonts.dispW +
       "&family=Inter:wght@400;500;600" + (fonts.ital !== fonts.display ? "&family=" + encodeURIComponent(fonts.ital).replace(/%20/g, "+") + ":ital@0;1" : "") + "&display=swap";
 
@@ -636,6 +701,58 @@
       ".js .rv{opacity:0;transform:translateY(26px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}.js .rv.in{opacity:1;transform:none}",
       "@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}.story{height:auto}.story-stage{position:relative;height:auto}.story-frame{aspect-ratio:4/3}.story-real{clip-path:none!important}.story-sketch{display:none}.beats{position:relative;background:none;color:var(--ink);padding:16px 0;min-height:0;display:grid;gap:10px}.beat{position:static;opacity:1;transform:none}.story-bar,.story-seam{display:none!important}.proc canvas{display:none}.hero-sig,.hero-seam,.hero-tag{display:none}.marq-in{flex-wrap:wrap;width:auto}.marq-in [aria-hidden]{display:none}.js .rvc{clip-path:none}.js .rvc img{transform:none}}"
     ].join("\n");
+    /* run 18: skeleton-only presentation (poster + ledger). The
+       shared block above never styles these classes, and these blocks
+       never restyle the shared ones, so the three skeletons cannot
+       leak into each other. */
+    var d8 = (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0) ? "800" : "400";
+    if (skeleton === "poster") css += "\n" + [
+      ".hero-p{position:relative;min-height:min(92vh,880px);display:flex;align-items:flex-end;overflow:hidden;background:var(--ink2)}",
+      ".hero-p .hp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb2 26s ease-in-out infinite alternate}",
+      "@keyframes kb2{from{transform:scale(1.02)}to{transform:scale(1.12) translate(-1.6%,-1.2%)}}",
+      ".hero-p::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,12,.34),rgba(10,10,12,.08) 42%,rgba(10,10,12,.78));pointer-events:none}",
+      ".hero-p .hp-copy{position:relative;z-index:1;padding:110px var(--pad) 52px;max-width:940px;color:#fff}",
+      ".hero-p .kick{display:inline-block;background:rgba(0,0,0,.45);padding:7px 13px;border-radius:999px;color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}",
+      ".hero-p h1{font:" + d8 + " clamp(44px,8.6vw,118px)/.96 var(--disp);letter-spacing:-.04em;margin:0;text-wrap:balance}",
+      ".hero-p .lede{color:rgba(255,255,255,.88);margin-top:20px}",
+      "@media(max-width:899px){.hero-p{min-height:84vh}.hero-p .hp-copy{padding-top:84px}}",
+      ".cards{display:grid;gap:20px;margin-top:36px}",
+      ".card{border:1px solid color-mix(in srgb,var(--paper) 12%,transparent);border-radius:20px;overflow:hidden;background:var(--ink2)}",
+      ".card img{width:100%;aspect-ratio:16/10;object-fit:cover}",
+      ".card .cb{padding:20px 22px 24px}",
+      ".card h3{font:" + d8 + " clamp(22px,2.2vw,28px)/1.15 var(--disp);letter-spacing:-.02em;margin:0 0 8px}",
+      ".card p{margin:0 0 12px;color:color-mix(in srgb,var(--paper) 72%,transparent)}",
+      ".card .pr{color:var(--acc);font-size:15px}",
+      "@media(min-width:900px){.cards{grid-template-columns:repeat(3,1fr)}}",
+      ".gx{display:grid;gap:16px;padding:8px var(--pad) 22px;grid-template-columns:1fr 1fr}",
+      ".gx figure{margin:0;border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:var(--light2)}",
+      ".gx img{width:100%;height:100%;object-fit:cover}",
+      "@media(min-width:900px){.gx{grid-template-columns:repeat(3,1fr)}}"
+    ].join("\n");
+    if (skeleton === "ledger") css += "\n" + [
+      ".hero-l{padding:44px 0 28px}",
+      ".hero-l h1{font:" + d8 + " clamp(46px,9.6vw,128px)/.95 var(--disp);letter-spacing:-.04em;margin:0;text-wrap:balance}",
+      ".hl-cols{display:grid;gap:20px;margin-top:22px;align-items:start}",
+      ".hero-l .ctas{margin-top:0}",
+      "@media(min-width:900px){.hl-cols{grid-template-columns:1.2fr .8fr}.hero-l .ctas{justify-content:flex-end}}",
+      ".banner{margin:4px var(--pad) 0;border-radius:22px;overflow:hidden;aspect-ratio:16/10;background:var(--ink2)}",
+      ".banner img{width:100%;height:100%;object-fit:cover}",
+      "@media(min-width:900px){.banner{aspect-ratio:21/9}}",
+      ".srows{list-style:none;margin:36px 0 0;padding:0}",
+      ".srow{display:grid;grid-template-columns:84px 1fr auto;gap:18px;align-items:center;padding:18px 0;border-top:1px solid color-mix(in srgb,var(--paper) 12%,transparent)}",
+      ".srow .sth{width:84px;height:84px;border-radius:14px;object-fit:cover}",
+      ".srow .sth-n{background:var(--ink2);display:block}",
+      ".srow .sb{display:grid;gap:4px}",
+      ".srow .nm{font:" + d8 + " clamp(22px,2.4vw,30px)/1.15 var(--disp);letter-spacing:-.02em}",
+      ".srow .tx{color:color-mix(in srgb,var(--paper) 70%,transparent);font-size:16px}",
+      ".srow .pr{color:var(--acc);font-size:15px;white-space:nowrap}",
+      "@media(max-width:899px){.srow{grid-template-columns:64px 1fr}.srow .sth{width:64px;height:64px}.srow .pr{grid-column:2}}",
+      ".tsteps{display:grid;margin-top:36px;counter-reset:ts}",
+      ".tstep{position:relative;padding:2px 0 30px 42px;border-left:2px solid color-mix(in srgb,var(--acc) 45%,transparent)}",
+      ".tstep:last-child{padding-bottom:4px}",
+      ".tstep::before{counter-increment:ts;content:'0' counter(ts);position:absolute;left:-17px;top:-4px;width:32px;height:32px;border-radius:50%;background:var(--ink2);border:2px solid var(--acc);color:var(--acc);font:600 13px/29px var(--body);text-align:center}",
+      ".tstep h3{font:600 21px/1.25 var(--body);margin:0 0 6px}.tstep p{margin:0;color:color-mix(in srgb,var(--paper) 72%,transparent);max-width:34em}"
+    ].join("\n");
 
     /* ---- sections ---- */
     function words(b) { /* kinetic headline: each word rises from its own mask */
@@ -646,7 +763,7 @@
       (gallery.length ? t2(W.work, "a", "", ' href="#work"') : "") + (prices.length ? t2(W.prices, "a", "", ' href="#prices"') : "") + t2(W.contact, "a", "", ' href="#contact"') + "</nav>";
     var html = [];
     html.push("<!DOCTYPE html>");
-    html.push('<html lang="' + langDefault + '">');
+    html.push('<html lang="' + langDefault + '" data-skeleton="' + skeleton + '">');
     html.push("<head>");
     html.push('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');
     html.push("<title>" + esc(name) + " · " + esc(kicker.en) + "</title>");
@@ -663,25 +780,40 @@
       '<div class="navr"><div class="lang" role="group" data-en-aria="Language" data-es-aria="Idioma" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="es" aria-pressed="false">ES</button></div>' +
       (tel ? '<a class="navcall" href="' + tel + '" data-en="' + esc(W.call.en + " " + phone) + '" data-es="' + esc(W.call.es + " " + phone) + '">' + esc(W.call.en + " " + phone) + "</a>" : "") + "</div></header>");
     html.push('<main id="top">');
-    /* hero */
-    html.push('<section class="hero">' + (fxBg !== "none" ? '<div class="hero-bg" data-bg="' + fxBg + '" aria-hidden="true"></div>' : "") + '<div class="hero-copy">' + t2(kicker, "p", "kick") + words(headline) + (sub.en ? t2(sub, "p", "lede") : "") +
-      '<div class="ctas">' + t2(W.estimate, "a", "btn btn-a", ' href="#contact"') +
-      (tel ? '<a class="btn btn-g" href="' + tel + '" data-en="' + esc(W.call.en + " " + phone) + '" data-es="' + esc(W.call.es + " " + phone) + '">' + esc(W.call.en + " " + phone) + "</a>" : "") +
-      "</div></div><div class=\"hero-media\" data-mode=\"" + mode + "\">" + img(heroPhoto, "hero-photo", true, ' fetchpriority="high"') + "</div></section>");
-    /* moving band: the services, big, never still */
+    /* hero — one treatment per skeleton (run 18 variety). The CTAs
+       are the same in all three: the estimate button and the call
+       button are rules, not decoration. */
+    var ctasHtml = '<div class="ctas">' + t2(W.estimate, "a", "btn btn-a", ' href="#contact"') +
+      (tel ? '<a class="btn btn-g" href="' + tel + '" data-en="' + esc(W.call.en + " " + phone) + '" data-es="' + esc(W.call.es + " " + phone) + '">' + esc(W.call.en + " " + phone) + "</a>" : "") + "</div>";
+    var heroHtml;
+    if (skeleton === "poster") {
+      heroHtml = '<section class="hero-p">' + img(heroPhoto, "hp-img", true, ' fetchpriority="high"') + '<div class="hp-copy">' + t2(kicker, "p", "kick") + t2(headline, "h1") + (sub.en ? t2(sub, "p", "lede") : "") + ctasHtml + "</div></section>";
+    } else if (skeleton === "ledger") {
+      heroHtml = '<section class="hero-l"><div class="wrap">' + t2(kicker, "p", "kick") + t2(headline, "h1") +
+        '<div class="hl-cols">' + (sub.en ? t2(sub, "p", "lede") : "<span></span>") + ctasHtml + "</div></div></section>" +
+        '<div class="banner rvc">' + img(heroPhoto, "", true, ' fetchpriority="high"') + "</div>";
+    } else {
+      heroHtml = '<section class="hero">' + (fxBg !== "none" ? '<div class="hero-bg" data-bg="' + fxBg + '" aria-hidden="true"></div>' : "") + '<div class="hero-copy">' + t2(kicker, "p", "kick") + words(headline) + (sub.en ? t2(sub, "p", "lede") : "") + ctasHtml +
+        "</div><div class=\"hero-media\" data-mode=\"" + mode + "\">" + img(heroPhoto, "hero-photo", true, ' fetchpriority="high"') + "</div></section>";
+    }
+    /* moving band: the services, big, never still (showcase only) */
     var mq = services.map(function (s, i) { return t2(s.name, "span", i % 2 ? "ol" : "") + "<b aria-hidden=\"true\">/</b>"; }).join("");
-    html.push('<div class="marq" role="presentation"><div class="marq-in">' + mq + mq.replace(/<span /g, '<span aria-hidden="true" ') + "</div></div>");
-    /* story */
+    var marqHtml = skeleton === "showcase" ? '<div class="marq" role="presentation"><div class="marq-in">' + mq + mq.replace(/<span /g, '<span aria-hidden="true" ') + "</div></div>" : "";
+    /* story (shared by all three skeletons; only its place in the
+       order moves) */
+    var storyHtml = "";
     if (!noStory) {
     var storyCls = "story" + (mode === "wipe" ? " story-wipe" : " story-sketchmode");
-    html.push('<section class="' + storyCls + '" id="story" data-mode="' + mode + '"><div class="story-stage"><div class="story-head">' +
+    storyHtml = '<section class="' + storyCls + '" id="story" data-mode="' + mode + '"><div class="story-stage"><div class="story-head">' +
       (storyTitle.en ? t2(storyTitle, "h2", "h2") : "") + '<span class="story-count" aria-hidden="true" data-c="01 / 0' + Math.max(1, beats.length) + '"></span></div>' +
       '<div class="story-frame">' +
       (mode === "wipe" ? (dullBase ? '<img class="story-base story-dull" src="' + esc(after.url) + '" alt="" aria-hidden="true" loading="eager" decoding="async">' : img(before, "story-base", false)) : '<img class="story-sketch story-base" src="' + esc(after.url) + '" alt="" aria-hidden="true" loading="eager" decoding="async" crossorigin="anonymous">') +
       img(after, "story-real", false) + '<span class="story-seam" aria-hidden="true"></span><span class="story-bar" aria-hidden="true"><i></i></span>' +
-      '<div class="beats">' + beats.map(function (b, i) { return t2(b, "p", "beat" + (i === 0 ? " on" : "")); }).join("") + "</div></div></div></section>");
+      '<div class="beats">' + beats.map(function (b, i) { return t2(b, "p", "beat" + (i === 0 ? " on" : "")); }).join("") + "</div></div></div></section>";
     }
-    /* services */
+    /* services — the section shell, the heading and the price line
+       are identical in every skeleton; the presentation is not
+       (run 18 variety) */
     var svcTitle = bi(fill.services_title, 70, "What we do.", "Lo que hacemos.");
     /* Run 16 prompt 3 (Dec 19, 2026): the example-prices label lived
        only inside the prices section, so a sample build whose prices
@@ -693,26 +825,55 @@
        prices anywhere gets no label, and client builds are
        unchanged: their label stays in the prices section. */
     var svcExLabel = (sample && !prices.length && services.some(function (s) { return !!s.price; })) ? t2(W.pricesEx, "p", "kick") : "";
-    html.push('<section class="svc" id="services"><div class="wrap">' + t2(W.services, "p", "kick") + t2(svcTitle, "h2", "h2 rv") + svcExLabel +
-      '<div class="svc-grid"><div class="svc-media rvc">' + services.map(function (s, i) { return s.photo ? img(s.photo, i === 0 ? "on" : "", i === 0) : t2(s.name, "div", "svc-ph" + (i === 0 ? " on" : ""), ' aria-hidden="true"'); }).join("") + "</div>" +
+    /* Run 13: the From/Desde marker only goes on a real amount;
+       a words-only price ("Call for quote") renders bare. One
+       builder for the price line (run 18) so every skeleton prints
+       it byte-identically. */
+    function svcPriceSpan(s) {
+      if (!s.price) return "";
+      var pr = priceHasAmount(s.price) ? { en: W.from.en + " " + s.price, es: W.from.es + " " + s.price } : { en: s.price, es: s.price };
+      return '<span class="pr" data-en="' + esc(pr.en) + '" data-es="' + esc(pr.es) + '">' + esc(pr.en) + "</span>";
+    }
+    var svcInner;
+    if (skeleton === "poster") {
+      svcInner = '<div class="cards">' + services.map(function (s, i) {
+        return '<article class="card rv" style="transition-delay:' + (i % 3) * 70 + 'ms">' + (s.photo ? img(s.photo) : "") + '<div class="cb">' + t2(s.name, "h3") + (s.text.en ? t2(s.text, "p") : "") + svcPriceSpan(s) + "</div></article>";
+      }).join("") + "</div>";
+    } else if (skeleton === "ledger") {
+      svcInner = '<ul class="srows">' + services.map(function (s) {
+        return '<li class="srow rv">' + (s.photo ? img(s.photo, "sth") : '<span class="sth sth-n" aria-hidden="true"></span>') + '<div class="sb">' + t2(s.name, "span", "nm") + (s.text.en ? t2(s.text, "span", "tx") : "") + "</div>" + svcPriceSpan(s) + "</li>";
+      }).join("") + "</ul>";
+    } else {
+      svcInner = '<div class="svc-grid"><div class="svc-media rvc">' + services.map(function (s, i) { return s.photo ? img(s.photo, i === 0 ? "on" : "", i === 0) : t2(s.name, "div", "svc-ph" + (i === 0 ? " on" : ""), ' aria-hidden="true"'); }).join("") + "</div>" +
       '<ul class="svc-list">' + services.map(function (s, i) {
-        /* Run 13: the From/Desde marker only goes on a real amount;
-           a words-only price ("Call for quote") renders bare. */
-        var pr = s.price ? (priceHasAmount(s.price) ? { en: W.from.en + " " + s.price, es: W.from.es + " " + s.price } : { en: s.price, es: s.price }) : null;
         return '<li class="svc-item' + (i === 0 ? " on" : "") + '"><button type="button" aria-pressed="' + (i === 0) + '">' + t2(s.name, "span", "nm") + t2(s.text, "span", "tx") +
-          (pr ? '<span class="pr" data-en="' + esc(pr.en) + '" data-es="' + esc(pr.es) + '">' + esc(pr.en) + "</span>" : "") +
+          svcPriceSpan(s) +
           '<span class="pg" aria-hidden="true"><i></i></span></button></li>';
-      }).join("") + "</ul></div></div></section>");
+      }).join("") + "</ul></div>";
+    }
+    var svcHtml = '<section class="svc" id="services"><div class="wrap">' + t2(W.services, "p", "kick") + t2(svcTitle, "h2", "h2 rv") + svcExLabel + svcInner + "</div></section>";
     /* process */
-    if (process.length === 3) html.push('<section class="proc" id="process"><canvas class="flow" aria-hidden="true"></canvas><div class="wrap">' + t2(W.process, "p", "kick") +
-      '<div class="steps">' + process.map(function (p) { return '<div class="step rv">' + t2(p.title, "h3") + t2(p.text, "p") + "</div>"; }).join("") + "</div></div></section>");
+    var procHtml = "";
+    if (process.length === 3) {
+      var stepsHtml = '<div class="steps">' + process.map(function (p) { return '<div class="step rv">' + t2(p.title, "h3") + t2(p.text, "p") + "</div>"; }).join("") + "</div>";
+      if (skeleton === "ledger") procHtml = '<section class="proc" id="process"><div class="wrap">' + t2(W.process, "p", "kick") +
+        '<div class="tsteps">' + process.map(function (p) { return '<div class="tstep rv">' + t2(p.title, "h3") + t2(p.text, "p") + "</div>"; }).join("") + "</div></div></section>";
+      else if (skeleton === "poster") procHtml = '<section class="proc" id="process"><div class="wrap">' + t2(W.process, "p", "kick") + stepsHtml + "</div></section>";
+      else procHtml = '<section class="proc" id="process"><canvas class="flow" aria-hidden="true"></canvas><div class="wrap">' + t2(W.process, "p", "kick") + stepsHtml + "</div></section>";
+    }
     else warnings.push("process needs exactly 3 steps; section left out");
     /* gallery */
-    if (gallery.length) html.push('<section class="work" id="work"><div class="wrap">' + t2(W.work, "p", "kick") + "</div>" +
+    var workHtml = "";
+    if (gallery.length) {
+      if (skeleton === "poster") workHtml = '<section class="work" id="work"><div class="wrap">' + t2(W.work, "p", "kick") + "</div>" +
+        '<div class="gx">' + gallery.map(function (g) { return '<figure class="rvc">' + img(g) + "</figure>"; }).join("") + "</div></section>";
+      else workHtml = '<section class="work" id="work"><div class="wrap">' + t2(W.work, "p", "kick") + "</div>" +
       '<div class="strip-x" tabindex="0" role="region" data-en-aria="Photo gallery" data-es-aria="Galería de fotos" aria-label="Photo gallery">' + gallery.map(function (g) { return '<figure class="rvc">' + img(g) + "</figure>"; }).join("") + "</div>" +
-      '<div class="strip-prog" aria-hidden="true"><i></i></div>' + t2(W.drag, "p", "strip-hint") + "</section>");
+      '<div class="strip-prog" aria-hidden="true"><i></i></div>' + t2(W.drag, "p", "strip-hint") + "</section>";
+    }
     /* prices, near the bottom */
-    if (prices.length) html.push('<section class="prices" id="prices"><div class="wrap">' + t2(sample ? W.pricesEx : W.prices, "p", "kick") + t2(pricesTitle, "h2", "h2 rv") + '<ul class="pl">' +
+    var pricesHtml = "";
+    if (prices.length) pricesHtml = '<section class="prices" id="prices"><div class="wrap">' + t2(sample ? W.pricesEx : W.prices, "p", "kick") + t2(pricesTitle, "h2", "h2 rv") + '<ul class="pl">' +
       prices.map(function (x, i) {
         return '<li class="rv" style="transition-delay:' + (i % 4) * 70 + 'ms"><div>' + t2(x.name, "h3") + (x.note.en ? t2(x.note, "p") : "") + '</div><div class="pv">' +
           /* Run 14: in a sample build every listed price is an example
@@ -721,7 +882,7 @@
              prompt 5 shipped "$14 each" bare). Client builds keep the
              fill's own from flag, as before. */
           ((x.from || sample) && priceHasAmount(x.price) ? t2(W.from, "span", "pf") : "") + '<span class="pn" translate="no">' + esc(x.price) + "</span>" + (x.unit.en ? t2(x.unit, "span", "pu") : "") + "</div></li>";
-      }).join("") + "</ul></div></section>");
+      }).join("") + "</ul></div></section>";
     /* contact */
     var form = "";
     if (w3) {
@@ -733,13 +894,21 @@
         t2(W.msg, "label", "", ' for="cf-m"') + '<textarea id="cf-m" name="message"></textarea>' +
         t2(W.send, "button", "btn btn-a", ' type="submit"') + t2(W.sent, "p", "cf-ok", " hidden") + "</form>";
     }
-    html.push('<section class="contact" id="contact"><div class="wrap">' + t2(W.contact, "p", "kick") + t2(contactTitle, "h2", "h2 rv") + '<div class="c-grid"><div class="facts">' +
+    var contactHtml = '<section class="contact" id="contact"><div class="wrap">' + t2(W.contact, "p", "kick") + t2(contactTitle, "h2", "h2 rv") + '<div class="c-grid"><div class="facts">' +
       (tel ? "<div>" + t2(W.orCall, "p", "lb") + '<a class="big" href="' + tel + '">' + esc(phone) + "</a></div>" : "") +
       (wa ? '<div><a class="btn btn-g" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a></div>' : "") +
       (hours.en ? "<div>" + t2(W.hours, "p", "lb") + t2(hours, "p") + "</div>" : "") +
       (area.en ? "<div>" + t2(W.area, "p", "lb") + t2(area, "p") + "</div>" : "") +
       (!form && tel ? '<div><a class="btn btn-a" href="' + tel + '" data-en="' + esc(W.callNow.en) + '" data-es="' + esc(W.callNow.es) + '">' + esc(W.callNow.en) + "</a></div>" : "") +
-      "</div>" + (form || (contactPhoto ? '<div class="c-photo rvc">' + img(contactPhoto) + "</div>" : "")) + "</div></div></section>");
+      "</div>" + (form || (contactPhoto ? '<div class="c-photo rvc">' + img(contactPhoto) + "</div>" : "")) + "</div></div></section>";
+    /* run 18 variety: the section ORDER is part of the skeleton.
+       showcase keeps the original flow; poster leads with the
+       services and puts prices before the process; ledger reads
+       story, timeline, services, then the rest. Absent sections are
+       empty strings and simply leave no trace. */
+    if (skeleton === "poster") html.push(heroHtml, svcHtml, storyHtml, pricesHtml, procHtml, workHtml, contactHtml);
+    else if (skeleton === "ledger") html.push(heroHtml, storyHtml, procHtml, svcHtml, workHtml, pricesHtml, contactHtml);
+    else html.push(heroHtml, marqHtml, storyHtml, svcHtml, procHtml, workHtml, pricesHtml, contactHtml);
     html.push("</main>");
     /* footer */
     html.push('<footer><div class="wrap"><div class="f-grid"><div><a class="wm" href="#top" translate="no" aria-label="' + esc(name) + '">' + wordmark(name, T.mark, look.mark_letter) + "</a>" +
@@ -751,7 +920,7 @@
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(W.estimate, "a", "", ' href="#contact"')) + "</nav>");
     html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */

@@ -390,7 +390,21 @@
        that language) while the other variant carries fewer. A name
        identical in both languages — a proper noun, a brand, a
        loanword like "Pastelitos" — scores the same on both sides
-       and can never fire; a single stray marker cannot fire either. */
+       and can never fire; a single stray marker cannot fire either.
+       Run 18 (Dec 19, 2026): the identical-pair exemption had one
+       hole — prompt 4 shipped "Estilo de Cabello y Secado con Aire
+       Caliente" in BOTH slots of an English site, and equal scores
+       meant no fire. A full descriptive phrase is not a proper-noun
+       shape: proper nouns and brands do not carry several function
+       words of the other language AND one of its trade words ("De
+       La Cruz Lawn Care" has the function words de/la but no Spanish
+       trade word; "El Paso" has one function word; "Pastelitos"
+       has none). So an identical pair now fires when the string
+       itself carries at least two DISTINCT function words of the
+       other language plus at least one of its trade words. Pairs
+       that merely score equal without being identical (the model
+       wrote two different Spanish names) stay unflagged: that is
+       still the precision-over-recall call from run 17. */
     (function () {
       var lm = /<html lang="(en|es)"/.exec(html);
       var siteLang = lm ? lm[1] : "";
@@ -417,6 +431,22 @@
       function dec(s) {
         return String(s || "").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
       }
+      /* Run 18: raw counts for the identical-pair branch — score()
+         caps each family, which is right for the comparison test but
+         hides the difference between "De La Cruz" (two function
+         words, no trade word) and a full descriptive phrase. */
+      function fnDistinct(s, fn) {
+        var t = " " + String(s || "").toLowerCase().replace(/\s+/g, " ") + " ";
+        var n = 0;
+        for (var i = 0; i < fn.length; i++) if (t.indexOf(" " + fn[i] + " ") >= 0) n++;
+        return n;
+      }
+      function twHits(s, tw) {
+        var t = " " + String(s || "").toLowerCase().replace(/\s+/g, " ") + " ";
+        var n = 0;
+        for (var i = 0; i < tw.length; i++) if (t.indexOf(" " + tw[i] + " ") >= 0) n++;
+        return n;
+      }
       var re = /data-en="([^"]*)"\s+data-es="([^"]*)"/g, mm, seen = {};
       while ((mm = re.exec(sec))) {
         var en = dec(mm[1]), es = dec(mm[2]), key = en + "||" + es, bad = null;
@@ -428,6 +458,18 @@
         } else {
           var esEn = score(es, EN_FN, EN_TW, false);
           if (esEn >= 2 && esEn > score(en, EN_FN, EN_TW, false)) bad = es;
+        }
+        if (!bad) {
+          /* Run 18: the identical-pair branch. The comparison above
+             can never fire when both slots carry the same string;
+             a descriptive phrase of the other language sitting in
+             both slots is the defect, told apart from a proper noun
+             by its function words plus a trade word. */
+          var samePair = en.replace(/\s+/g, " ").trim().toLowerCase() === es.replace(/\s+/g, " ").trim().toLowerCase();
+          if (samePair) {
+            if (siteLang === "en") { if (fnDistinct(en, ES_FN) >= 2 && twHits(en, ES_TW) >= 1) bad = en; }
+            else if (fnDistinct(es, EN_FN) >= 2 && twHits(es, EN_TW) >= 1) bad = es;
+          }
         }
         if (bad) add(BLOCK, "service-name-language",
           "A service name is written in the wrong language for this site: \"" + bad + "\".",

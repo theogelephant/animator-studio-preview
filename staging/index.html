@@ -5005,10 +5005,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      language, uses it. */
   var LIB_ACTION_SRC = ["washing", "cleaning", "polishing", "mowing", "trimming", "cutting", "edging", "painting", "installing", "applying", "applied", "shaping", "filing", "baking", "making", "spraying", "wiping", "mopping", "rinsing", "repairing", "fixing", "checking", "testing", "climbing", "laying", "setting", "placing", "rolling", "working", "using",
     "lavando", "limpiando", "puliendo", "recortando", "cortando", "pintando", "colocando", "instalando", "aplicando", "aplicadas", "limando", "amasando", "afeitando", "arreglando", "reparando", "trabajando", "revisando", "probando", "rociando", "trapeando", "enjuagando", "subiendo", "preparando", "horneandose", "usando", "pasando"];
+  /* The kept verb list, exposed (run 18): the hero tier test below
+     builds its verb-first test from the same words, so the two rules
+     can never drift apart. */
+  var LIB_VERBS_KEPT = [];
   var LIB_ACTION_RE = (function () {
     var all = "";
     Object.keys(PHOTO_LIB).forEach(function (k) { PHOTO_LIB[k].forEach(function (e) { all += " " + deacc(e[2]) + " " + deacc(e[3]); }); });
     var kept = LIB_ACTION_SRC.filter(function (v) { return new RegExp("(?:^|[^a-z])" + v + "(?:[^a-z]|$)").test(all); });
+    LIB_VERBS_KEPT = kept;
     return kept.length ? new RegExp("(?:^|[^a-z])(?:" + kept.join("|") + ")(?:[^a-z]|$)") : null;
   })();
   function libIsAction(e) { return !!LIB_ACTION_RE && (LIB_ACTION_RE.test(deacc(e[2])) || LIB_ACTION_RE.test(deacc(e[3]))); }
@@ -5022,6 +5027,112 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      by their own captions too. */
   function altIsAction(alt) { return !!LIB_ACTION_RE && LIB_ACTION_RE.test(deacc(alt)); }
   function photoAltAction(p) { return !!p && !!p.alt && (altIsAction(p.alt.en || "") || altIsAction(p.alt.es || "")); }
+  /* Run 18 (Dec 19, 2026): the hero needs a person, not just a verb.
+     Run 18 prompt 6 put "Mower cutting bright green grass" — a mower
+     alone, no worker anywhere — in the hero slot: the verb test
+     passed it and the round-8 preference ranked it with the real
+     action shots. But a hard person-word gate would be wrong too:
+     the library's strongest action captions carry no person word at
+     all ("Pressure washing stone stairs", "Washing the siding of a
+     house") and must still beat result shots. So the hero test is a
+     RANKING in tiers, not a gate:
+       tier 3 — an action verb AND a person word (worker, hands,
+         technician, barber, crew, man, woman, person + the ES
+         equivalents): the trade being done by someone.
+       tier 2 — the caption OPENS with the action verb: the activity
+         itself is the subject ("Pressure washing stone stairs",
+         "Washing the siding of a house", "Spraying and wiping a
+         kitchen counter"). Still the trade at work.
+       tier 1 — a verb is present but a machine or object leads the
+         caption ("Mower cutting bright green grass", "Chainsaw
+         cutting logs"): something is happening, but no one is doing
+         the trade.
+       tier 0 — no verb: a result shot.
+     The hero is picked from the highest tier actually present among
+     the candidates, so a tier-1 machine shot only ever headlines
+     when nothing better exists, and a result shot still headlines
+     when the trade has no action photo at all — the preference
+     never becomes a gate. Person words use whole-word matching on
+     purpose: "hands" counts, bare "hand" does not ("by hand" is an
+     idiom, not a person), and "man" must not fire inside
+     "Manicure". The tier of a photo is the best tier across its EN
+     and ES captions. */
+  var HERO_PERSON_SRC = ["worker", "workers", "hands", "technician", "technicians", "barber", "barbers", "cleaner", "cleaners", "crew", "man", "woman", "women", "men", "person", "people", "stylist", "stylists", "baker", "bakers", "chef", "chefs", "detailer", "detailers", "gardener", "gardeners", "landscaper", "landscapers", "groomer", "groomers", "painter", "painters", "plumber", "plumbers", "electrician", "electricians", "mechanic", "mechanics", "masseuse", "therapist", "owner", "employee", "employees", "staff", "team", "professional", "professionals", "specialist", "specialists", "artist", "artists", "cook", "cooks", "server", "servers", "waiter", "waitress", "handyman", "carpenter", "carpenters", "mujer", "hombre", "persona", "personas", "trabajador", "trabajadora", "trabajadores", "equipo", "empleado", "empleada", "empleados", "tecnico", "tecnica", "tecnicos", "barbero", "peluquera", "peluquero", "estilista", "cocinero", "cocinera", "panadero", "panadera", "jardinero", "jardinera", "limpiador", "limpiadora", "pintor", "pintora", "mecanico", "mecanica", "plomero", "electricista", "profesional", "profesionales", "especialista", "especialistas", "dueno", "duena", "manos"];
+  var HERO_PERSON_RE = new RegExp("(?:^|[^a-z])(?:" + HERO_PERSON_SRC.join("|") + ")(?:[^a-z]|$)");
+  /* Verb-first allows one leading activity modifier: "Pressure
+     washing stone stairs" and "Deep cleaning a kitchen" open with
+     how the work is done, then the verb — the activity is still the
+     subject. The modifier set is closed and names methods, never
+     things, so a machine subject ("Mower cutting...") cannot borrow
+     it. */
+  var HERO_VERB_FIRST_RE = LIB_VERBS_KEPT.length ? new RegExp("^(?:a |an |the |el |la |un |una )?(?:(?:pressure|power|deep|steam) )?(?:" + LIB_VERBS_KEPT.map(function (v) { return v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")(?:[^a-z]|$)") : null;
+  function heroTierOf(en, es) {
+    var caps = [en || "", es || ""], best = 0;
+    for (var i = 0; i < caps.length; i++) {
+      var a = deacc(caps[i]);
+      if (!a || !LIB_ACTION_RE || !LIB_ACTION_RE.test(a)) continue;
+      var t = 1;
+      if (HERO_VERB_FIRST_RE && HERO_VERB_FIRST_RE.test(a)) t = 2;
+      if (HERO_PERSON_RE.test(a)) t = 3;
+      if (t > best) best = t;
+    }
+    return best;
+  }
+  function libHeroTier(e) { return heroTierOf(e[2], e[3]); }
+  function photoHeroTier(p) { return p && p.alt ? heroTierOf(p.alt.en || "", p.alt.es || "") : 0; }
+  /* Run 18 (Dec 19, 2026): photo identity. Until now a photo was
+     "used" only under its exact URL string, and the same picture
+     reaches a build under several different strings: the library
+     builds its URL from the photo id with fixed parameters, while
+     the door hands back the same Pexels photo with different size
+     parameters (or as a plain upload path). Two strings, one
+     picture, two slots — run 18 prompt 5 put the same display-case
+     photo in two slots under two different alts that way. Identity
+     is now canonical: a Pexels photo is its photo id, a Wikimedia
+     thumbnail is the file it thumbs, anything else is the URL with
+     its query string off. Every used-check and every placement in
+     resolveSitePhotos goes through photoKey. */
+  function photoKey(url) {
+    var u = String(url || "");
+    if (!u) return "";
+    var m = u.match(/images\.pexels\.com\/photos\/(\d+)/i);
+    if (m) return "px:" + m[1];
+    if (/upload\.wikimedia\.org/i.test(u) && /\/thumb\//i.test(u)) {
+      var parts = u.split("/thumb/")[1].split("/");
+      parts.pop();
+      return "wm:" + parts.join("/").toLowerCase();
+    }
+    return "u:" + u.split("?")[0].toLowerCase();
+  }
+  /* Run 18: near-identical captions are the same photo for slotting.
+     Prompt 1's library holds two entries whose captions differ by
+     one word ("Clean paver driveway with palms" / "Clean paver
+     driveway") — different ids, effectively the same shot, and the
+     exact-URL dedupe slotted both. Two captions count as the same
+     picture when the smaller one's words (stopwords and fragments
+     dropped) all appear in the larger, or when they overlap almost
+     completely (Jaccard at least 0.75 over at least four words).
+     Checked per language: a pair must collide in EN or in ES. The
+     bar is deliberately high — captions that merely share a subject
+     ("Barber cutting a client's hair" / "Barber trimming a beard")
+     stay distinct. */
+  var ALT_STOP = { "a": 1, "an": 1, "the": 1, "of": 1, "with": 1, "and": 1, "in": 1, "on": 1, "at": 1, "to": 1, "for": 1, "el": 1, "la": 1, "los": 1, "las": 1, "de": 1, "del": 1, "con": 1, "y": 1, "en": 1, "un": 1, "una": 1, "su": 1, "al": 1 };
+  function altTokens(s) {
+    var out = {}, list = deacc(s).split(/[^a-z0-9]+/);
+    for (var i = 0; i < list.length; i++) { var w = list[i]; if (w.length > 2 && !ALT_STOP[w]) out[w] = 1; }
+    return out;
+  }
+  function altNearDup(a, b) {
+    if (!a || !b) return false;
+    var A = altTokens(a), B = altTokens(b), ka = Object.keys(A), kb = Object.keys(B);
+    if (!ka.length || !kb.length) return false;
+    var small = ka.length <= kb.length ? A : B, big = ka.length <= kb.length ? B : A, sk = Math.min(ka.length, kb.length);
+    var inBoth = 0;
+    for (var w in small) if (big[w]) inBoth++;
+    if (sk >= 3 && inBoth === sk) return true;
+    var union = ka.length + kb.length - inBoth;
+    return union >= 4 && inBoth / union >= 0.75;
+  }
   function tradeInfo(trade){
     var t = deacc(trade);
     if (!t) return null;
@@ -5032,7 +5143,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function tradeWords(trade){ var ti = tradeInfo(trade); return ti ? ti.words : null; }
   function hasWord(alt, w){ return new RegExp("(^|[^a-z])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(alt); }
   var PHOTO_BAD = ["illustration", "drawing", "vector", "logo", "cartoon", "poster", "sign", "signage", "text", "lettering", "map", "figurine", "toy",
-    "abstract", "rust", "rusty", "corroded", "billboard", "advert", "banner", "brand", "branded", "price", "menu board", "watermark", "graphic", "render", "3d", "screenshot", "collage", "meme", "quote"];
+    "abstract", "rust", "rusty", "corroded", "billboard", "advert", "banner", "brand", "branded", "price", "menu board", "watermark", "graphic", "render", "3d", "screenshot", "collage", "meme", "quote",
+    /* run 18: prompt 6's off-subject door photo was a sketch; the word
+       was not on the bad list (photoFits is door-only, so library
+       captions are unaffected) */
+    "sketch"];
   function photoFits(alt, words, bad){
     alt = deacc(alt);
     if (!alt) return false; /* run 5: an empty description let anything in */
@@ -5143,8 +5258,23 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     prepFacts(fill);
     prepPhotos(fill);
     fill.prepared = true;
-    var B = fill.business || {}, ti = askT || tradeInfo(B.trade), words = ti ? ti.words : null, bad = ti ? ti.bad : [], slots = photoSlots(fill), used = {}, bname = B.name || "";
-    JSON.stringify(fill).replace(/"url"\s*:\s*"([^"]+)"/g, function (m, u) { used[u] = 1; return m; });
+    var B = fill.business || {}, ti = askT || tradeInfo(B.trade), words = ti ? ti.words : null, bad = ti ? ti.bad : [], slots = photoSlots(fill), used = {}, placedAlts = [], bname = B.name || "";
+    /* Run 18: identity is canonical (photoKey) — the same picture
+       under a different URL string is still the same picture. */
+    JSON.stringify(fill).replace(/"url"\s*:\s*"([^"]+)"/g, function (m, u) { used[photoKey(u)] = 1; return m; });
+    /* Run 18: the identity captions of the photos the fill itself
+       already carries, so a library or door candidate showing the
+       same picture under a near-identical caption counts as a repeat
+       too (altNearDup). */
+    (function seedAlts(o) {
+      if (!o || typeof o !== "object") return;
+      if (typeof o.url === "string" && o.alt && typeof o.alt === "object") placedAlts.push({ en: o.alt.en || "", es: o.alt.es || "" });
+      Object.keys(o).forEach(function (k) { if (k !== "alt") seedAlts(o[k]); });
+    })(fill);
+    function altTaken(en, es) {
+      for (var pa = 0; pa < placedAlts.length; pa++) if (altNearDup(en, placedAlts[pa].en) || altNearDup(es, placedAlts[pa].es)) return true;
+      return false;
+    }
     var LEADS = { "pressure washing": "pressure washing", "auto detailing": "car", "landscaping": "landscaping", "tree service": "tree", "pool": "pool", "cleaning": "house cleaning", "mechanic": "mechanic", "barber": "barber", "salon": "salon", "bakery": "bakery", "restaurant": "food", "remodeling": "home", "painting": "painting", "roofing": "roof", "tile": "tile", "fencing": "fence", "hvac": "air conditioner" };
     var pst = { asked: 0, got: 0, dup: 0, credit: 0, off: 0, offAlts: [], doorFail: 0, src: {}, placed: 0, lib: 0 };
     /* Run 15: tag the hero slot (photoSlots always puts it first:
@@ -5176,7 +5306,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
             var rs = (d && d.results) || [];
             if (!(d && d.results)) pst.doorFail++;
             part.forEach(function (sl, j) {
-              var r = rs[j] || {}, cands = [r].concat(Array.isArray(r.more) ? r.more : []), pick = null;
+              var r = rs[j] || {}, cands = [r].concat(Array.isArray(r.more) ? r.more : []), pick = null, pickTier = -1;
               pst.asked++;
               if (r.source) pst.src[r.source] = (pst.src[r.source] || 0) + 1;
               for (var c = 0; c < cands.length; c++) {
@@ -5185,23 +5315,36 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
                 var notPx = !/^https:\/\/images\.pexels\.com\//.test(x.url || "");
                 var oldish = notPx && (/(^|[^0-9])(1[6-9][0-9]{2})([^0-9]|$)/.test(String(x.alt || "")) || /(^|[^a-z])(vintage|antique|historic|museum|postcard|engraving|lithograph|cafe|bar|hotel|street|church|exhibition|portrait|oil on|statue|monument|archive|old)([^a-z]|$)/.test(deacc(x.alt)) || (ti && ti.key !== "painting" && /(^|[^a-z])painting([^a-z]|$)/.test(deacc(x.alt))));
                 var okAlt = !oldish && photoFits(x.alt, words, bad) || (pass > 1 && !String(x.alt || "").trim() && /^https:\/\/images\.pexels\.com\//.test(x.url));
-                if (x.url) { pst.got++; if (used[x.url]) pst.dup++; else if (x.credit) pst.credit++; else if (!okAlt) { pst.off++; if (pst.offAlts.length < 4) pst.offAlts.push(String(x.alt || "(no description)").slice(0, 50)); } }
+                /* Run 18: when the checked library covers this trade,
+                   the non-Pexels sources (Commons and friends) are
+                   the last resort: passes 1 and 2 take Pexels only,
+                   so a library-covered build is not diluted by door
+                   photos — prompt 6's off-subject sketch arrived
+                   through this mix, under a caption that lied about
+                   the picture. (libList is filled before ask() runs;
+                   the var is hoisted.) */
+                if (notPx && libList.length && pass < 3) okAlt = false;
+                if (x.url) { pst.got++; if (used[photoKey(x.url)]) pst.dup++; else if (x.credit) pst.credit++; else if (!okAlt) { pst.off++; if (pst.offAlts.length < 4) pst.offAlts.push(String(x.alt || "(no description)").slice(0, 50)); } }
                 /* a photo that needs a credit line is skipped: the page has no place to credit it */
-                if (x.url && !used[x.url] && !x.credit && okAlt) {
-                  if (!sl.isHero) { pick = x; break; }
-                  /* Run 15: the hero ranks the door's candidates by
-                     their own captions, the same rule the library
-                     pass applies to its entries — the first
-                     acceptable candidate stays as the fallback, but
-                     an alternate that shows the trade in action
-                     (altIsAction on the candidate's own alt) wins
-                     the hero. */
-                  if (altIsAction(x.alt)) { pick = x; break; }
-                  if (!pick) pick = x;
+                if (x.url && !used[photoKey(x.url)] && !x.credit && okAlt) {
+                  /* Run 18: the same picture under a near-identical
+                     caption is a repeat, whichever route it took */
+                  if (altTaken(x.alt || "", x.alt || "")) { pst.dup++; }
+                  else if (!sl.isHero) { pick = x; break; }
+                  /* Run 18: the hero ranks the door's candidates by
+                     tier (heroTierOf on the candidate's own caption)
+                     — the first acceptable candidate stays as the
+                     fallback, a higher tier replaces it, and a
+                     tier-3 worker shot ends the search. */
+                  else {
+                    var xt = heroTierOf(x.alt || "", "");
+                    if (!pick || xt > pickTier) { pick = x; pickTier = xt; }
+                    if (xt >= 3) break;
+                  }
                 }
               }
               if (pick) {
-                used[pick.url] = 1;
+                used[photoKey(pick.url)] = 1; placedAlts.push({ en: pick.alt || "", es: pick.alt || "" });
                 var alt = sl.p.alt && typeof sl.p.alt === "object" && sl.p.alt.en && sl.p.alt.es ? sl.p.alt : (sl.alt && typeof sl.alt === "object" && sl.alt.en ? { en: sl.alt.en, es: sl.alt.es || sl.alt.en } : { en: bname, es: bname });
                 sl.h[sl.k] = { url: pick.url, alt: alt };
               } else miss.push(sl);
@@ -5222,14 +5365,21 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       var off = hsh % libList.length; libList = libList.slice(off).concat(libList.slice(0, off)); /* different builds start at different photos */
       /* Run 14: if the library holds an action shot for this trade,
          the hero slot (slot 0) picks among the action shots only;
-         every other slot keeps the plain scoring below. */
-      var heroAct = libList.some(function (e) { return !used[libUrl(e[0])] && libIsAction(e); });
+         every other slot keeps the plain scoring below.
+         Run 18: the restriction is now the top hero TIER present
+         (heroTierOf), not just any action: a tier-1 machine shot no
+         longer ties with a worker shot or a verb-first shot, so the
+         mower-alone caption can only headline when nothing better
+         exists in the library. */
+      var heroTop = 0;
+      libList.forEach(function (e) { if (!used[photoKey(libUrl(e[0]))]) { var lt = libHeroTier(e); if (lt > heroTop) heroTop = lt; } });
       slots = slots.filter(function (sl, si) {
         var want = deacc(sl.p.search + " " + altWords(sl.p)).split(/[^a-z]+/).filter(function (w) { return w.length > 3; });
         var best = -1, bestScore = -1;
         libList.forEach(function (e, ei) {
-          if (used[libUrl(e[0])]) return;
-          if (si === 0 && heroAct && !libIsAction(e)) return; /* hero prefers the trade in action */
+          if (used[photoKey(libUrl(e[0]))]) return;
+          if (altTaken(e[2], e[3])) return; /* run 18: a near-identical caption is the same photo already placed */
+          if (si === 0 && libHeroTier(e) < heroTop) return; /* hero takes the best tier present */
           var a = deacc(e[2]), sc = 0;
           want.forEach(function (w) { if (a.indexOf(w.slice(0, 5)) >= 0) sc += 2; });
           if (si === 0 && e[1]) sc += 3; /* the hero wants a wide photo */
@@ -5237,7 +5387,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         });
         if (best < 0) return true;
         var e = libList[best], u = libUrl(e[0]);
-        used[u] = 1; pst.lib++;
+        used[photoKey(u)] = 1; pst.lib++; placedAlts.push({ en: e[2], es: e[3] });
         sl.h[sl.k] = { url: u, alt: { en: e[2], es: e[3] } };
         return false;
       });
@@ -5264,12 +5414,14 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
              block (the door's own alt is read at pick time, in ask
              above, and is not retained on the placed photo). */
           if (fill.gallery && fill.gallery.length) {
-            var gi2 = -1;
-            for (var gg = 0; gg < fill.gallery.length; gg++) if (photoAltAction(fill.gallery[gg])) { gi2 = gg; break; }
+            var gi2 = -1, gTop = 0;
+            fill.gallery.forEach(function (gp) { var gt = photoHeroTier(gp); if (gt > gTop) gTop = gt; });
+            if (gTop > 0) for (var gg = 0; gg < fill.gallery.length; gg++) if (photoHeroTier(fill.gallery[gg]) >= gTop) { gi2 = gg; break; }
             moved = gi2 >= 0 ? fill.gallery.splice(gi2, 1)[0] : fill.gallery.shift();
           }
           if (!moved && fill.story && fill.story.after && fill.story.after.url) { moved = fill.story.after; fill.story.after = null; }
-          if (!moved) (fill.services || []).some(function (sv) { if (sv && sv.photo && sv.photo.url && photoAltAction(sv.photo)) { moved = sv.photo; sv.photo = null; return true; } return false; });
+          if (!moved) { var sTop = 0; (fill.services || []).forEach(function (sv) { if (sv && sv.photo && sv.photo.url) { var st = photoHeroTier(sv.photo); if (st > sTop) sTop = st; } });
+            if (sTop > 0) (fill.services || []).some(function (sv) { if (sv && sv.photo && sv.photo.url && photoHeroTier(sv.photo) >= sTop) { moved = sv.photo; sv.photo = null; return true; } return false; }); }
           if (!moved) (fill.services || []).some(function (sv) { if (sv && sv.photo && sv.photo.url) { moved = sv.photo; sv.photo = null; return true; } return false; });
           fill.hero.photo = moved;
         }
