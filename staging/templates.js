@@ -130,6 +130,8 @@
   function capComplete(s) {
     s = String(s == null ? "" : s);
     if (!s) return s;
+    s = dangleTrim(s); /* R32: the function-word cut heals here too — beats and alts enter through this function */
+    if (!s) return s;
     var m = /^(.*?)(\S+)([.!?…]*)$/.exec(s.trim());
     if (!m) return s;
     var bare = m[2].replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, "");
@@ -141,6 +143,48 @@
     return /[.!?…]$/.test(head) ? head : head + ".";
   }
   /* R30-END capfix */
+  /* R32-BEGIN dangleheal: Run 39 (Dec 21, 2026) — the mid-phrase
+     stop is still alive (pressure cleaning, bakery twice): prose
+     arrives cut at a function word ("Fast, hassle-free service
+     with." was run 33's shape). The checker BLOCKs the shape
+     (dangling-end), but assembly had no heal for it: the caption
+     completer above covers only the stray-single-letter cut, and the R30
+     hero heal trims a dangling lede only at three words or fewer.
+     A longer truncated line therefore blocked, the model failed
+     to repair it inside two QC rounds, and the card landed
+     not-ready. dangleTrim is the assembly heal, mirroring the
+     checker's own word set and exemptions: trailing function
+     words come off at any length, the remainder is closed as the
+     finished line it now is (a period for prose; headlines and
+     titles take no terminal period), a short imperative keeps
+     its tail exactly as the checker's FRAG_VERB exemption keeps
+     it, and a line that is nothing but function words becomes
+     empty. Applied where prose enters: hero headline and lede,
+     service and process text, price notes, the section titles,
+     and — through the caption completer — the story beats and photo alts.
+     Service NAMES are never touched (a name is a label, and the
+     checker exempts it the same way). */
+  var DANGLE_HEAL = { with: 1, the: 1, a: 1, an: 1, and: 1, or: 1, for: 1, to: 1, of: 1, in: 1, on: 1, at: 1, by: 1, from: 1,
+                      de: 1, con: 1, y: 1, o: 1, en: 1, para: 1, por: 1, el: 1, la: 1, los: 1, las: 1, un: 1, una: 1, al: 1, del: 1 };
+  var FRAG_VERB_HEAL = { book: 1, call: 1, get: 1, try: 1, taste: 1, see: 1, visit: 1, order: 1, reserva: 1, llama: 1, pide: 1, prueba: 1, ven: 1, descubre: 1, conoce: 1 };
+  function dangleBare(t) { return String(t || "").replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, "").toLowerCase(); }
+  function dangleTrim(s, noPeriod) {
+    s = String(s == null ? "" : s);
+    var t = s.trim();
+    if (!t) return s;
+    var toks = t.split(/\s+/);
+    if (toks.length < 2) return s;
+    if (!DANGLE_HEAL[dangleBare(toks[toks.length - 1])]) return s;
+    if (toks.length <= 3 && FRAG_VERB_HEAL[dangleBare(toks[0])]) return s;
+    while (toks.length && DANGLE_HEAL[dangleBare(toks[toks.length - 1])]) toks.pop();
+    if (!toks.length) return "";
+    var joined = toks.join(" ");
+    if (noPeriod) return joined.replace(/[.!?…]+$/, "");
+    return /[.!?…]$/.test(joined) ? joined : joined + ".";
+  }
+  function healBi(pair) { if (!pair) return pair; pair.en = dangleTrim(pair.en); pair.es = dangleTrim(pair.es); return pair; }
+  function healBiTitle(pair) { if (!pair) return pair; pair.en = dangleTrim(pair.en, true); pair.es = dangleTrim(pair.es, true); return pair; }
+  /* R32-END dangleheal */
   function url(u) {
     u = String(u || "").trim();
     if (!/^https:\/\/[^\s"'<>]+$/i.test(u)) return "";
@@ -517,7 +561,10 @@
   }
 
   /* ---------------- wordmark: one letter becomes the trade's object ---------------- */
-  function wordmark(name, mark, idx) {
+  function wordmark(name, mark, idx, plain) {
+    /* R32: plain = the accent letter would not read against the
+       surface (see wmcontrast); the name renders as clean text. */
+    if (plain) return esc(name);
     var letters = Array.from(name);
     if (typeof idx !== "number" || idx < 0 || idx >= letters.length || /\s/.test(letters[idx])) {
       idx = -1;
@@ -895,6 +942,23 @@
     var n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
     return Math.max(r, g, b) - Math.min(r, g, b);
   }
+  /* R32-BEGIN wmcontrast: the wordmark's accent letter against
+     the surface it stands on (see the wmPlain decision in
+     assemble). Relative luminance and the WCAG contrast ratio
+     between two #rrggbb colors; unparseable colors read as no
+     contrast, so a bad accent falls back to the plain mark. */
+  function lumOf(hexv) {
+    var m = /^#([0-9a-f]{6})$/i.exec(String(hexv || ""));
+    if (!m) return 0;
+    var n = parseInt(m[1], 16);
+    function ch(c) { c = c / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+    return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+  }
+  function contrastOf(a, b) {
+    var la = lumOf(a), lb = lumOf(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  /* R32-END wmcontrast */
   function pickPalette(opts, key, trade) {
     if (opts && PALETTE_BY_NAME[opts.palette]) return PALETTE_BY_NAME[opts.palette];
     if (!paletteLoaded) paletteLoad();
@@ -1161,6 +1225,15 @@
             sub[lg] = joined;
           }
         }
+        /* R32: the same dangling tail at ANY length — the R30 heal
+           above only reaches a three-word lede, and run 39's cuts
+           rode in longer lines. See dangleheal. A headline is
+           never emptied by the trim (an all-function-word
+           headline is the checker's problem, not a blank hero). */
+        var hd32 = dangleTrim(headline[lg], true);
+        if (hd32 && hd32 !== headline[lg]) { warnings.push("headline dangling tail trimmed: " + headline[lg] + " -> " + hd32); headline[lg] = hd32; }
+        var sd32 = dangleTrim(sub[lg]);
+        if (sd32 !== sub[lg]) { warnings.push("hero subhead dangling tail trimmed: " + sub[lg] + " -> " + (sd32 || "(dropped)")); sub[lg] = sd32; }
       });
     })();
     /* R30-END heroheal */
@@ -1201,7 +1274,7 @@
     var shownUrls = {}; shownUrls[heroPhoto.url] = 1; shownUrls[after.url] = 1;
     var contactPhoto = null;
     if (dullBase) warnings.push("no real before photo: the wipe starts from the finished photo dulled down");
-    var storyTitle = bi(S.title, 90);
+    var storyTitle = healBiTitle(bi(S.title, 90));
     if (!WIPE_OK[trade] && /\b(before|after|antes|despu[eé]s)\b/i.test(storyTitle.en + " " + storyTitle.es)) storyTitle = { en: "", es: "" };
     /* Run 22 (Dec 20, 2026): the story title's two language variants
        must each be fully in their own language. Run 21's Spanish
@@ -1251,7 +1324,7 @@
     if (!WIPE_OK[trade]) beats = beats.filter(function (b) { return !/\b(before|antes)\b/i.test(b.en + " " + b.es); });
 
     var services = (Array.isArray(fill.services) ? fill.services : []).slice(0, 5).map(function (s) {
-      return { name: bi(s && s.name, 50), text: bi(s && s.text, 220), photo: photo(s && s.photo), price: cleanPrice(s && s.price, 24) };
+      return { name: bi(s && s.name, 50), text: healBi(bi(s && s.text, 220)), photo: photo(s && s.photo), price: cleanPrice(s && s.price, 24) };
     }).filter(function (s) { return s.name.en; });
     /* Run 14: the same service listed twice under the identical name
        (either language, case-insensitive, trimmed) renders once; the
@@ -1323,7 +1396,7 @@
     services.forEach(function (s) { if (s.photo && taken[pkey(s.photo)]) s.photo = null; if (s.photo) taken[pkey(s.photo)] = 1; });
     services.forEach(function (s) { if (!s.photo) { s.photo = spare(); if (!s.photo) warnings.push("service \"" + s.name.en + "\" has no photo: a name panel shows instead"); } });
 
-    var process = (Array.isArray(fill.process) ? fill.process : []).slice(0, 3).map(function (p) { return { title: bi(p && p.title, 50), text: bi(p && p.text, 180) }; }).filter(function (p) { return p.title.en; });
+    var process = (Array.isArray(fill.process) ? fill.process : []).slice(0, 3).map(function (p) { return { title: healBiTitle(bi(p && p.title, 50)), text: healBi(bi(p && p.text, 180)) }; }).filter(function (p) { return p.title.en; });
     var gallery = galleryIn.filter(function (g0) { if (taken[pkey(g0)]) return false; taken[pkey(g0)] = 1; return true; }).slice(0, 6);
     if (gallery.length && gallery.length < 3) { galleryIn = gallery.concat(galleryIn); gallery.forEach(function (g1) { delete taken[pkey(g1)]; }); gallery = []; }
     /* run 5: the contact block only gets a photo nothing else on the page shows */
@@ -1520,10 +1593,19 @@
       /* R31-END price11 */
     })();
     /* R29-END heal */
-    var pricesTitle = bi(fill.prices_title, 70, "Straight prices.", "Precios claros.");
+    /* R32-BEGIN danglepass: the claim and price scrubs above can
+       themselves leave a line ending on a function word (a claim
+       phrase lifted out from behind "with" or "con"), so the
+       dangle heal runs once more here, last, over every prose
+       field the scrubs touched. See dangleheal. */
+    services.forEach(function (s) { s.text = healBi(s.text); });
+    process.forEach(function (p) { p.title = healBiTitle(p.title); p.text = healBi(p.text); });
+    prices.forEach(function (x) { if (x.note) x.note = healBi(x.note); });
+    /* R32-END danglepass */
+    var pricesTitle = healBiTitle(bi(fill.prices_title, 70, "Straight prices.", "Precios claros."));
     var C = fill.contact || {};
     var w3 = C.web3forms === true && opts.web3formsKey ? String(opts.web3formsKey).replace(/[^a-zA-Z0-9-]/g, "") : "";
-    var contactTitle = bi(C.title, 80, "Tell us about the job.", "Cuéntanos del trabajo.");
+    var contactTitle = healBiTitle(bi(C.title, 80, "Tell us about the job.", "Cuéntanos del trabajo."));
 
     var skeleton = pickSkeleton(opts, name + "|" + trade + "|" + city);
     var intro = pickIntro(opts, name + "|" + trade + "|" + city, skeleton);
@@ -1548,6 +1630,22 @@
       warnings.push("the dealt palette's accent read as a neutral; the trade's home palette took over");
     }
     accent = palette.acc; accent2 = palette.acc2;
+    /* R32-BEGIN wmplain: Run 39 (Dec 21, 2026): the bakery's
+       logo letter rendered as an unreadable pale blob in the
+       header and the footer. The deal was the silver palette
+       (accent #8fb4c7, a pale blue-grey) on the plaster theme,
+       whose nav surface is cream — the accent letter carries a
+       filled shape behind it (drop, dot, bar, leaf, ring), so at
+       ~1.9:1 against the surface the letter and its shape merge
+       into one pale smudge. When the dealt accent cannot hold
+       ~3:1 against the theme's surface color, the wordmark
+       renders as plain text — the name in the theme's own ink,
+       always legible — in the header, the footer and (by
+       cloning) the openings. Palettes that read keep their
+       mark exactly as before. */
+    var wmPlain = contrastOf(accent, theme.ink) < 3;
+    if (wmPlain) warnings.push("accent " + accent + " cannot read as the wordmark letter on this theme; plain text wordmark used");
+    /* R32-END wmplain */
     var bgtreat = pickBgTreat(opts, name + "|" + trade + "|" + city, trade);
     var flavor = FLAVOR_BY[trade] || "fade";
     /* Run 27 (Dec 20, 2026): the no-repeat guarantee, enforced
@@ -1733,6 +1831,23 @@
       ".lang button[aria-pressed=true]{background:var(--paper);color:var(--ink)}",
       ".navcall{display:none;text-decoration:none;font:600 14px/1 var(--body);padding:12px 18px;border-radius:999px;background:var(--acc);color:var(--ink)}",
       "@media(min-width:900px){.links{display:flex}.navr{margin-left:28px}.navcall{display:inline-flex}}",
+      /* R32-BEGIN navnowrap: Run 39 (Dec 21, 2026): on every
+         inspected desktop header the nav links wrapped over two to
+         four lines and the call pill crushed into a tall circle —
+         worst in Spanish, whose link labels run long ("Cómo
+         funciona", "Nuestro trabajo"). Nothing in the header
+         forbade wrapping: .links a and .navcall carried no nowrap,
+         and at 900-1240px the wordmark, three links, the language
+         toggle and the call pill simply did not fit at full size,
+         so each item folded instead of the row shrinking. Nav items
+         now never wrap, and the mid band (900-1240px) tightens
+         gaps, type and the pill so the whole row fits on one line;
+         the full-size row returns above 1240px. Look, fonts and
+         colors unchanged. */
+      ".links a{white-space:nowrap}",
+      ".navcall{white-space:nowrap;flex:0 0 auto;align-items:center}",
+      "@media(min-width:900px) and (max-width:1240px){.nav{gap:14px}.links{gap:16px}.links a{font-size:14px}.navr{margin-left:14px;gap:8px}.lang button{padding:7px 9px;min-width:40px}.navcall{padding:11px 14px;font-size:13px}.wm{font-size:" + Math.max(19, Math.min(27, Math.floor(300 / Math.max(1, String(name || "").length) * 0.56))) + "px}}",
+      /* R32-END navnowrap */
       /* hero */
       ".hero{position:relative;padding:28px var(--pad) 56px;display:grid;gap:28px}",
       ".hero h1{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "800" : "400") + " clamp(46px,11vw,150px)/.92 var(--disp);letter-spacing:-.045em;margin:0;text-wrap:balance}",
@@ -1986,6 +2101,29 @@
          in. And a solo facts block spreads across the width as
          a finished band instead of a column in an empty field. */
       "@media(min-width:900px){.c-grid{grid-template-columns:1fr;gap:80px}.c-grid:has(form.cf),.c-grid:has(.c-photo.ld){grid-template-columns:.9fr 1.1fr}.c-grid.solo{grid-template-columns:1fr}.c-grid.solo .facts{display:flex;flex-wrap:wrap;gap:22px 64px;align-items:flex-start}.c-grid{align-items:start}.c-grid .facts{align-self:center}}",
+      /* R32-BEGIN sectionfill: Run 39 (Dec 21, 2026): the ready
+         landscaping site's contact section stood with its facts
+         hugging the left and the whole right half empty. The
+         two-column grid only existed once the contact photo had
+         LOADED (.c-photo.ld in the :has rule above) — a slow or
+         late photo left the one-column default standing, facts
+         narrow at the left of a full-width section. The build
+         now decides at assembly: a contact block with a form or
+         a photo is a duo from the first frame (the duo class,
+         emitted in the contact markup), the photo cell reserves
+         its aspect while it loads, and the photo itself loads
+         eager so the settled layout is the first layout. The
+         runtime's dead-photo path still adds .solo, and duo.solo
+         collapses back to one column — a photo that never
+         arrives leaves no reserved hole. The timeline process
+         heals the same way: its step text capped at 34em inside
+         a full-width section read as a half-empty band on
+         desktop, so at desktop width the three steps stand
+         across the section instead of down its left edge. */
+      "@media(min-width:900px){.c-grid.duo{grid-template-columns:.9fr 1.1fr}.c-grid.duo.solo{grid-template-columns:1fr}.tsteps{grid-template-columns:repeat(3,1fr);gap:0 34px}.tstep p{max-width:none}}",
+      ".c-grid.duo .c-photo{height:auto;aspect-ratio:4/3;background:var(--ink2)}",
+      ".c-grid.duo .c-photo img{width:100%;height:100%;object-fit:cover}",
+      /* R32-END sectionfill */
       /* Run 34 (Dec 20, 2026): the two-column grid no longer
          STRETCHES its children. align-items:start (the last rule
          in the media block above) ends the facts box at its own
@@ -2183,7 +2321,7 @@
          them in as the opening leaves. The curtain and photo
          layers are opaque and covered the header anyway; the
          rule holds for all three so no opening can leak it. */
-      "html.opening .nav,html.opening .pbar{opacity:0;pointer-events:none}",
+      "html.opening .nav{opacity:0;pointer-events:none}",
       /* Run 33 (Dec 20, 2026): while the mark is on, the
          header's disappearance is INSTANT — no transition.
          Run 33's sites 1 and 8 (and run 32's P5) showed the
@@ -2216,7 +2354,23 @@
          opening on it at all — ordinary load, not an opening
          leaking its header — and no runtime rule can reach
          it without hiding the page from no-JS readers. */
-      "html.opening .nav,html.opening .pbar{transition:none}"
+      "html.opening .nav{transition:none}",
+      /* R32 (Dec 21, 2026): the mobile call bar (.pbar) leaves
+         the opening hide. Run 39's pressure-cleaning build and
+         the bakery retry both failed the sticky-call check
+         while other builds passed: the bar's markup is emitted
+         whenever the build has a phone number, but this rule
+         held it at opacity 0 for the opening's whole life, and
+         whether the probe found it visible came down to a race
+         between the opening's settle and the probe's timing.
+         The run-30 reason for hiding never applied to the bar:
+         it carries no business name, so it cannot ghost the
+         veil's name. The opaque curtain and photo layers
+         (z-index 100) still cover it visually while they play;
+         under the transparent veil it simply stands at the
+         bottom of the screen, a call bar doing its job. The
+         nav keeps both rules exactly as rounds 30/33 left
+         them. */
     ].join("\n");
 
     /* Opening variation (run 27, Dec 20, 2026): the dealt
@@ -2386,7 +2540,7 @@
     html.push("</head>");
     html.push("<body>");
     if (sample) html.push(t2(W.sampleStrip, "p", "strip"));
-    html.push('<header class="nav"><a class="wm" href="#top" aria-label="' + esc(name) + '" translate="no">' + wordmark(name, T.mark, look.mark_letter) + "</a>" + navLinks +
+    html.push('<header class="nav"><a class="wm" href="#top" aria-label="' + esc(name) + '" translate="no">' + wordmark(name, T.mark, look.mark_letter, wmPlain) + "</a>" + navLinks +
       '<div class="navr"><div class="lang" role="group" data-en-aria="Language" data-es-aria="Idioma" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="es" aria-pressed="false">ES</button></div>' +
       (tel ? '<a class="navcall" href="' + tel + '" data-en="' + esc(W.call.en + " " + phone) + '" data-es="' + esc(W.call.es + " " + phone) + '">' + esc(W.call.en + " " + phone) + "</a>" : "") + "</div></header>");
     html.push('<main id="top">');
@@ -2430,7 +2584,7 @@
     /* services — the section shell, the heading and the price line
        are identical in every skeleton; the presentation is not
        (run 18 variety) */
-    var svcTitle = bi(fill.services_title, 70, "What we do.", "Lo que hacemos.");
+    var svcTitle = healBiTitle(bi(fill.services_title, 70, "What we do.", "Lo que hacemos."));
     /* Run 16 prompt 3 (Dec 19, 2026): the example-prices label lived
        only inside the prices section, so a sample build whose prices
        ride on the services alone (no prices list in the fill, or every
@@ -2510,13 +2664,13 @@
         t2(W.msg, "label", "", ' for="cf-m"') + '<textarea id="cf-m" name="message"></textarea>' +
         t2(W.send, "button", "btn btn-a", ' type="submit"') + t2(W.sent, "p", "cf-ok", " hidden") + "</form>";
     }
-    var contactHtml = '<section class="contact" id="contact"><div class="wrap">' + t2(W.contact, "p", "kick") + t2(contactTitle, "h2", "h2 rv") + '<div class="c-grid' + ((form || contactPhoto) ? "" : " solo") + '"><div class="facts">' +
+    var contactHtml = '<section class="contact" id="contact"><div class="wrap">' + t2(W.contact, "p", "kick") + t2(contactTitle, "h2", "h2 rv") + '<div class="c-grid' + ((form || contactPhoto) ? " duo" : " solo") + '"><div class="facts">' +
       (tel ? "<div>" + t2(W.orCall, "p", "lb") + '<a class="big" href="' + tel + '">' + esc(phone) + "</a></div>" : "") +
       (wa ? '<div><a class="btn btn-g" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a></div>' : "") +
       (hours.en ? "<div>" + t2(W.hours, "p", "lb") + t2(hours, "p") + "</div>" : "") +
       (area.en ? "<div>" + t2(W.area, "p", "lb") + t2(area, "p") + "</div>" : "") +
       (!form && tel ? '<div><a class="btn btn-a" href="' + tel + '" data-en="' + esc(W.callNow.en) + '" data-es="' + esc(W.callNow.es) + '">' + esc(W.callNow.en) + "</a></div>" : "") +
-      "</div>" + (form || (contactPhoto ? '<div class="c-photo rvc">' + img(contactPhoto) + "</div>" : "")) + "</div></div></section>";
+      "</div>" + (form || (contactPhoto ? '<div class="c-photo rvc">' + img(contactPhoto, "", true) + "</div>" : "")) + "</div></div></section>";
     /* run 18 variety: the section ORDER is part of the skeleton.
        showcase keeps the original flow; poster leads with the
        services and puts prices before the process; ledger reads
@@ -2527,7 +2681,7 @@
     else html.push(heroHtml, marqHtml, storyHtml, svcHtml, procHtml, workHtml, pricesHtml, contactHtml);
     html.push("</main>");
     /* footer */
-    html.push('<footer><div class="wrap"><div class="f-grid"><div><a class="wm" href="#top" translate="no" aria-label="' + esc(name) + '">' + wordmark(name, T.mark, look.mark_letter) + "</a>" +
+    html.push('<footer><div class="wrap"><div class="f-grid"><div><a class="wm" href="#top" translate="no" aria-label="' + esc(name) + '">' + wordmark(name, T.mark, look.mark_letter, wmPlain) + "</a>" +
       (sample ? t2(W.sampleNote, "p") : "") + '</div><div class="legal-links">' + t2(W.privacy, "a", "", ' href="#privacy"') + t2(W.terms, "a", "", ' href="#terms"') +
       '<span><span data-en="' + esc(W.by.en) + '" data-es="' + esc(W.by.es) + '">' + esc(W.by.en) + '</span> <a href="https://sebasites.com" translate="no">Seba Sites</a></span></div></div>' +
       '<div class="legal"><div id="privacy">' + t2(W.privacy, "h3") + t2(form ? W.privacyText : W.privacyTextNoForm, "p") + '</div><div id="terms">' + t2(W.terms, "h3") + t2(W.termsText, "p") + "</div></div></div></footer>");
@@ -2536,7 +2690,7 @@
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
     html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail, opening: opening, ovariant: openingVar, flavor: flavor, hero: heroPhoto.url }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r31" /* R29-END stamp */ };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r32" /* R29-END stamp */ };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */
@@ -2805,7 +2959,15 @@
            the data-en/data-es pair at creation, like every
            other bilingual string the frame ships, so the
            switcher owns it from the first frame. */
-        var tg2 = d.createElement("p"); tg2.className = "tg"; tg2.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; if (cfg.tag) { tg2.setAttribute("data-en", cfg.tag.en || ""); tg2.setAttribute("data-es", cfg.tag.es || ""); } tg2.style.setProperty("--td", "250ms"); it.appendChild(tg2);
+        /* R32 (Dec 21, 2026): no tagline on the veil. cfg.tag IS
+           the hero kicker (see the runtime call in assemble), and
+           the veil is transparent — run 39's landscaping site
+           showed the kicker twice at once, the veil's copy
+           standing faintly behind the hero's own while the intro
+           played. The veil now carries the name alone; the kicker
+           waits in the hero where it belongs. The curtain below
+           keeps its tagline: its layer is opaque, the hero is
+           hidden behind it, and nothing duplicates. */
         d.body.appendChild(it);
         /* Run 27 (Dec 20, 2026): the veil's name is scaled to
            fit the screen — the fix for run 27's overflow, where
@@ -3396,7 +3558,23 @@
       var show = function (i) {
         cur = i; t0 = performance.now();
         items.forEach(function (it, j) { it.classList.toggle("on", j === i); it.querySelector("button").setAttribute("aria-pressed", j === i ? "true" : "false"); var g = it.querySelector(".pg i"); if (g) g.style.width = "0"; });
-        pics.forEach(function (p, j) { p.classList.toggle("on", j === i); });
+        /* R32 (Dec 21, 2026): the incoming photo fades in OVER a
+           solid outgoing one. Both photos used to fade at once —
+           the old out, the new in — so mid-change the two
+           half-transparent photos blended over the dark media
+           background and the picture visibly DARKENED, exactly
+           what run 39's bakery click showed. Now the outgoing
+           photo keeps its .on (fully opaque, underneath) until
+           the incoming one has finished fading in on top of it,
+           then loses .on and fades away where nothing can see
+           it. The change reads as one clean fade-in, never a
+           dark blend. */
+        var old32 = null;
+        pics.forEach(function (p, j) {
+          if (j === i) { p.classList.add("on"); p.style.zIndex = "2"; }
+          else if (p.classList.contains("on")) { old32 = p; p.style.zIndex = ""; }
+        });
+        if (old32) setTimeout(function () { if (pics[cur] !== old32) old32.classList.remove("on"); }, 950);
       };
       items.forEach(function (it, i) {
         var b = it.querySelector("button");

@@ -1331,6 +1331,70 @@
     })();
     /* R30-END tradematch */
 
+    /* R32-BEGIN headlineorder */
+    /* Run 39 (Dec 21, 2026): the one READY site's hero headline
+       read "team Lawn Care & Design" — the closing word of the
+       phrase stood first, and no rule judged word ORDER inside
+       the headline (trade-match judges which trade is named,
+       never the sequence). Two shapes block now, in both
+       language copies of every H1:
+       (a) the tail-word opener: the headline opens on a word
+       that belongs at the END of a business phrase (team, crew,
+       company, studio, group, shop, store, equipo, grupo,
+       compañía, tienda) and what follows names a trade — the
+       phrase's own tail picked up and set down in front;
+       (b) the scrambled name: every word of the business name
+       (from the page title's first segment) appears in the
+       headline, but not as one in-order run — the name's words
+       shuffled is the same damage in longer form.
+       A headline that merely OPENS with a collective word and
+       names no trade after it ("Team up for cleaner lawns")
+       is a sentence, not a scramble, and stands. */
+    (function () {
+      var tre9 = /<title[^>]*data-en="([^"]*)"\s+data-es="([^"]*)"/i;
+      var tm9 = tre9.exec(html);
+      if (!tm9) return;
+      function wordsOf(s) {
+        return norm(decodeEntities(String(s || ""))).toLowerCase().replace(/[^a-záéíóúüñ0-9\s]/g, " ").split(/\s+/).filter(function (w) { return !!w; });
+      }
+      var nameWords = {};
+      [tm9[1], tm9[2]].forEach(function (t0) {
+        var seg = String(t0 || "").split("·")[0];
+        var w = wordsOf(seg);
+        if (w.length >= 3) nameWords[w.join(" ")] = w;
+      });
+      var TAILW = { team: 1, crew: 1, company: 1, studio: 1, group: 1, shop: 1, store: 1, equipo: 1, grupo: 1, "compañía": 1, compania: 1, tienda: 1 };
+      var TRADEW = /lawn\s+care|landscap|detailing|barber|bakery|panader|pasteler|cleaning|limpieza|pizza|pizzer|nail|uñas|salon|salón|pressure|power\s*wash|roofing|plumb|painting|pintura|remodel|moving|mudanza|pool|piscina|jardiner|paisaj/i;
+      var hoHits = [], hoSeen = {};
+      var hre9 = /<h1[^>]*data-en="([^"]*)"\s+data-es="([^"]*)"/gi, hm9;
+      while ((hm9 = hre9.exec(html))) {
+        [hm9[1], hm9[2]].forEach(function (h0) {
+          var hw = wordsOf(h0);
+          if (hw.length < 2 || hoSeen[h0]) return;
+          var bad = false;
+          if (TAILW[hw[0]] && TRADEW.test(hw.slice(1).join(" "))) bad = true;
+          if (!bad) Object.keys(nameWords).forEach(function (nk) {
+            if (bad) return;
+            var nw = nameWords[nk];
+            var allIn = nw.every(function (w) { return hw.indexOf(w) >= 0; });
+            if (!allIn) return;
+            var inOrder = false;
+            for (var st = 0; st + nw.length <= hw.length && !inOrder; st++) {
+              inOrder = nw.every(function (w, i) { return hw[st + i] === w; });
+            }
+            if (!inOrder) bad = true;
+          });
+          if (bad) { hoSeen[h0] = 1; hoHits.push(h0); }
+        });
+      }
+      if (hoHits.length) add(BLOCK, "headline-order",
+        "The hero headline's words are out of order (a closing word stands first, or the business name's words are shuffled).",
+        "Las palabras del titular principal están desordenadas (una palabra de cierre va primero, o el nombre del negocio está mezclado).",
+        "Rewrite the headline with its words in their natural order — the phrase reads front to back exactly as the business would say it ('Lawn Care & Design Team', never 'team Lawn Care & Design'), in both languages.",
+        uniq(hoHits));
+    })();
+    /* R32-END headlineorder */
+
     /* 5. legal: forms need a real privacy link; Terms/Privacy must be links */
     var hasForm = /<form\b|<input\b(?![^>]*type=["']?(hidden|range)\b)|<textarea\b|<select\b/i.test(html);
     var anchors = [], are = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi, am;
@@ -1691,7 +1755,7 @@
       "es son está esta este estos hacemos nosotros cotiza cotizar estimado nombre teléfono telefono correo mensaje enviar ver").split(" ");
     var SPANGLISH = ["wipe", "booking", "book", "click", "free", "quote", "deal", "drag", "now", "today", "call", "estimate", "schedule"];
     var out = { vw: innerWidth, errors: [], font: [], untranslated: [], spanglish: [], desde: [], edge: [], overflow: 0,
-      photos: 0, heroPhoto: false, brokenImgs: [], stickyCall: false, sideBySide: 0, toggle: false, langAttr: "" };
+      photos: 0, heroPhoto: false, brokenImgs: [], stickyCall: false, sideBySide: 0, toggle: false, langAttr: "", sectionVoids: [] };
 
     function vis(el) {
       if (!el || !el.getClientRects || !el.getClientRects().length) return false;
@@ -1816,6 +1880,64 @@
         var r0 = kids[0].getBoundingClientRect(), r1 = kids[1].getBoundingClientRect();
         if (Math.abs(r0.top - r1.top) < 6 && Math.abs(r0.left - r1.left) > 100) out.sideBySide++;
       });
+      /* R32-BEGIN sectionvoid: Run 39 (Dec 21, 2026): the ready
+         landscaping site carried two sections whose content
+         hugged the left while the rest of the section's width
+         stood empty — a contact grid waiting on a photo that
+         had not loaded, a timeline whose text capped at 34em.
+         No measure judged a section's FILL. At desktop width,
+         for each wide, tall section, the union span of what
+         the reader actually sees — TEXT extents (line boxes,
+         not element boxes: a full-width block whose text is
+         capped at 34em still hugs the left) plus media, form
+         and figure boxes — is compared with the section's own
+         width: content covering under ~55% of the width AND
+         hugging the left edge (a centered narrow column is a
+         design, not a void, and is not judged) is a void. The
+         contact photo counts once it has actually loaded (the
+         .ld mark or a settled img), never while it is still
+         in flight — an in-flight photo is the oversized-hole
+         rules' business, not this one's. */
+      if (vw >= 900) {
+        document.querySelectorAll("section").forEach(function (sec) {
+          var sr = sec.getBoundingClientRect();
+          if (sr.width < 700 || sr.height < 240) return;
+          var minL = Infinity, maxR = -Infinity, leaves = 0;
+          var grow = function (r) {
+            if (r.width < 30 || r.height < 6) return;
+            if (r.left < minL) minL = r.left;
+            if (r.right > maxR) maxR = r.right;
+            leaves++;
+          };
+          var tw = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, null), tn;
+          while ((tn = tw.nextNode())) {
+            if (!tn.nodeValue.trim()) continue;
+            var pel = tn.parentElement;
+            if (!pel || !vis(pel)) continue;
+            var rg = document.createRange(); rg.selectNodeContents(tn);
+            grow(rg.getBoundingClientRect());
+          }
+          sec.querySelectorAll("img,figure,form,video").forEach(function (el) {
+            if (!vis(el)) return;
+            grow(el.getBoundingClientRect());
+          });
+          sec.querySelectorAll(".c-photo").forEach(function (cp) {
+            var im = cp.querySelector("img");
+            var loaded = cp.classList.contains("ld") || (im && im.complete && im.naturalWidth > 0);
+            if (!loaded || !vis(cp)) return;
+            grow(cp.getBoundingClientRect());
+          });
+          /* a void is a section with SUBSTANTIAL content all
+             hugging one side — at least six visible pieces.
+             A short list (one price row in a two-column grid)
+             is a short list, not a void, and is never judged. */
+          if (leaves < 6 || minL === Infinity) return;
+          if ((maxR - minL) < sr.width * 0.55 && (minL - sr.left) < sr.width * 0.12) {
+            out.sectionVoids.push((sec.id || (typeof sec.className === "string" && sec.className) || "section") + " (" + Math.round((maxR - minL) / sr.width * 100) + "% filled)");
+          }
+        });
+      }
+      /* R32-END sectionvoid */
     }
     function stickyCallCheck() {
       var els = document.querySelectorAll("body *");
@@ -1968,6 +2090,10 @@
     if (phone && !phone.stickyCall) add(BLOCK, "sticky-call",
       "On a phone there is no call button that stays on screen.", "En el teléfono no hay botón de llamar que se quede en pantalla.",
       "Add a sticky bottom bar on phones (max-width 820px) with Call (tel:) and Book or WhatsApp, always visible while scrolling.", []);
+    var voids = [].concat(phone ? phone.sectionVoids : [], desk ? desk.sectionVoids : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (voids.length) add(BLOCK, "section-void",
+      "A section's content hugs one side with the rest of its width empty.", "El contenido de una sección se pega a un lado y el resto de su ancho queda vacío.",
+      "Lay the section out across its full width (columns or a grid that spans the section), so no wide section stands half empty:", voids);
     if (desk && desk.sideBySide < 2) add(BLOCK, "stretched",
       "The desktop version is just the phone layout stretched wide.", "La versión de computadora es el diseño del teléfono estirado.",
       "Make a real desktop layout at 1280px: hero split into columns, side-by-side cards and media, wider grid. Different from the phone layout.", []);

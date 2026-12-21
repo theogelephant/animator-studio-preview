@@ -4748,6 +4748,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      a build reply carries no site and no photo markers, the app asks
      once more, payload-only, for the file itself. */
   var nudgeOn = false, nudgedThisTurn = false;
+  /* R32 (Dec 21, 2026): full internal build retries per turn — see
+     the buildretry block in onReply. Reset with the other per-turn
+     flags in sendMessage. */
+  var buildRetries = 0;
   function announceOnly(reply){
     if (!reply || reply.length > 900) return false;
     if (reply.indexOf("```") >= 0 || /<html|<!DOCTYPE/i.test(reply)) return false;
@@ -6745,6 +6749,34 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       return;
     }
     if (showLast(rIdx, target)) return; /* a fix round that brought no usable build: the checked build's card */
+    /* R32-BEGIN buildretry: Run 39 (Dec 21, 2026) graded F — five of
+       eight builds ended at the two exits below with no card at all.
+       Reproduced end-to-end in the local harness (repro39_e2e): the
+       engine answered BOTH the first job and the nudge job for those
+       prompts with a one-line announcement and no site-json block,
+       and this fall-through was the whole failure — one nudge, then
+       the turn died. A build turn that still has no usable block
+       after the nudge (words only, or a ``` block the QC loop could
+       not use) now retries the whole build internally, up to twice:
+       the original ask goes back as a qc-kind user turn — Seba's own
+       words and the collected facts stay untouched, qc turns never
+       enter sebaSaid — with the instruction stated as
+       send-the-block-or-nothing, and the turn stays alive across the
+       retries. Only a third failure reaches the exits below. */
+    if (!turnIsChat && !overCap() && buildRetries < 2 && ((nudgedThisTurn && buildNoBlock(reply)) || reply.indexOf("```") >= 0)) {
+      buildRetries++;
+      chatLog[rIdx].hide = true; saveChat();
+      if (target && target.parentNode) target.parentNode.removeChild(target);
+      var retryAsk = (typeof pendingText === "string" && pendingText) ? pendingText : (sebaSaid().said || "");
+      chatLog.push({ role: "user", kind: "qc", n: 1, id: newMsgId(), text: "The build still has no usable site-json block, so nothing could be built. This is the original request again: " + retryAsk + " Reply with the complete site-json block for it now — the ```site-json fenced block with name, city, headline, sub, services, process, prices and contact — and nothing else. No announcement, no summary, no promise: the block itself." });
+      saveChat();
+      renderEntry(chatLog[chatLog.length - 1]);
+      scrollDown();
+      setStage("stWorking");
+      attemptChat(rounds + 1);
+      return;
+    }
+    /* R32-END buildretry */
     if (nudgedThisTurn && buildNoBlock(reply)) {
       /* asked twice, still only words: say so plainly, never leave a plan list as the answer */
       if (target && target.parentNode) target.parentNode.removeChild(target);
@@ -6795,7 +6827,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     inputEl.value = ""; autoGrow();
     scrollDown();
     turnIsChat = fastLane(text);
-    qcState = null; nudgeOn = false; nudgedThisTurn = false; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
+    qcState = null; nudgeOn = false; nudgedThisTurn = false; buildRetries = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     attemptChat(0);
