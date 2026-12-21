@@ -1481,6 +1481,43 @@
           }
         });
       });
+      /* R31-BEGIN price11 */
+      /* Run 38 (Dec 21, 2026): the 1:1 positional heal. The
+         fill keeps inventing price CATEGORY headings that
+         relate to no service at all — a pizzeria's "Pizzas
+         Básicas" over its named pizzas, a bakery's "Small
+         Cakes", one cleaning card headed literally "Option".
+         No damaged-copy relation can see those; they are not
+         copies of anything. But when the prices list has
+         exactly as many rows as the services list, the rows
+         ARE the services priced, in order — that is the only
+         shape the list is ever written in — so a heading that
+         is not already an exact service name takes the name
+         of the service at its own position, per language,
+         and the swap is recorded in the warnings. A heading
+         that already IS an exact service name (any service)
+         stands as written. When the counts differ the rows
+         may be sizes or bundles that price no single
+         service: nothing is guessed, the headings stand,
+         and the checker's price-name-mismatch warning
+         remains the record. */
+      if (prices.length && prices.length === services.length) {
+        prices.forEach(function (x, xi) {
+          ["en", "es"].forEach(function (lg) {
+            var heading = x.name[lg];
+            if (!heading) return;
+            var hw = headingWords(heading).join(" ");
+            if (!hw) return;
+            var exact = services.some(function (s) { return headingWords(s.name[lg]).join(" ") === hw; });
+            if (exact) return;
+            var target = services[xi] && services[xi].name[lg];
+            if (!target || headingWords(target).join(" ") === hw) return;
+            warnings.push("price heading set from the service at the same position: " + heading + " -> " + target);
+            x.name[lg] = target;
+          });
+        });
+      }
+      /* R31-END price11 */
     })();
     /* R29-END heal */
     var pricesTitle = bi(fill.prices_title, 70, "Straight prices.", "Precios claros.");
@@ -2499,7 +2536,7 @@
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
     html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail, opening: opening, ovariant: openingVar, flavor: flavor, hero: heroPhoto.url }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r30" /* R29-END stamp */ };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r31" /* R29-END stamp */ };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */

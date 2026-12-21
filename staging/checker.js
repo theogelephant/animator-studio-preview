@@ -1253,26 +1253,50 @@
        not-ready card — never a silent ready. */
     (function () {
       if (!facts) return;
-      var TRADES_TM = [
-        ["pressure washing", /pressure\s+(?:wash\w*|clean\w*)|power\s+wash\w*|lavado\s+a\s+presi[oó]n|hidrolavado/i],
-        ["auto detailing", /auto\s+detailing|car\s+detailing|detallado\s+de\s+autos|\bdetailing\b/i],
-        ["barber", /barber\w*|barber[ií]a/i],
-        ["salon", /nail\w*|u[nñ]as|manicur\w*|lash\w*|pesta[ñn]as|sal[oó]n\s+de\s+belleza|beauty\s+salon/i],
-        ["bakery", /bakery|panader[ií]a|pasteler[ií]a|reposter[ií]a/i],
-        ["restaurant", /pizzer[ií]a|\bpizza\b|restaur\w*|taquer[ií]a/i],
-        ["landscaping", /landscap\w*|paisaj\w*|lawn\s+care|jardiner[ií]a/i],
-        ["cleaning", /cleaning|limpieza|maid\s+service|housekeeping/i],
-        ["painting", /\bpainter\w*|\bpintor\w*|house\s+painting|pintura\s+de\s+casas/i],
-        ["roofing", /roofing|roofer|techado/i],
-        ["plumbing", /plumb\w*|plomer\w*|fontaner\w*/i],
-        ["hvac", /hvac|air\s+conditioning|aire\s+acondicionado/i],
-        ["pool", /\bpool\b|piscina/i],
-        ["mechanic", /mechanic\w*|mec[aá]nic\w*|auto\s+repair/i],
-        ["remodeling", /remodel\w*|renovation|remodelaci[oó]n|renovaci[oó]n/i],
-        ["moving", /\bmovers?\b|moving\s+(?:company|services|help)|mudanza\w*/i],
-        ["tree service", /tree\s+service|arborist|poda\s+de\s+[aá]rboles/i],
-        ["fencing", /fencing|fence\s+company|instalaci[oó]n\s+de\s+cercas/i]
+      /* R31-BEGIN tmgroups */
+      /* Run 38 (Dec 21, 2026): the table is now same-trade
+         VARIANT GROUPS. Each trade is a list of the names that
+         trade goes by (EN+ES); a segment naming ANY variant of
+         the asked group is the asked trade, full stop. Round
+         30's flat table false-fired on prompt 1: Seba asked
+         for "pressure cleaning", the site said "Pressure
+         Washing" — and identity segments carrying the trade's
+         own cleaning-word phrases ("Exterior Cleaning",
+         "House washing and driveway cleaning", "Limpieza
+         exterior") named the bare cleaning group instead, so
+         the guard blocked its own trade. The pressure group
+         therefore also carries the surface phrases that trade
+         names itself by — while the house-cleaning group's
+         own phrases (house/home cleaning, limpieza de casas)
+         stay in the cleaning group, so a cleaning bleed onto
+         a pressure ask (or the reverse) still blocks. Every
+         other group carries round 30's patterns unchanged,
+         plus the brief's variants (powerwash as one word,
+         detallado). Group order is load-bearing exactly as
+         before: pressure is tested before cleaning, since
+         its phrases contain cleaning words. */
+      var TM_VARIANTS = [
+        ["pressure washing", ["pressure\\s+(?:wash\\w*|clean\\w*)", "power\\s+wash\\w*", "powerwash\\w*", "lavado\\s+a\\s+presi[oó]n", "hidrolavado", "exterior\\s+cleaning", "driveway\\s+cleaning", "house\\s+wash\\w*", "soft\\s+wash\\w*", "roof\\s+cleaning", "surface\\s+cleaning", "limpieza\\s+exterior", "lavado\\s+de\\s+casas"]],
+        ["auto detailing", ["auto\\s+detailing", "car\\s+detailing", "detallado\\s+de\\s+autos", "\\bdetailing\\b", "detallado"]],
+        ["barber", ["barber\\w*", "barber[ií]a"]],
+        ["salon", ["nail\\w*", "u[nñ]as", "manicur\\w*", "lash\\w*", "pesta[ñn]as", "sal[oó]n\\s+de\\s+belleza", "beauty\\s+salon"]],
+        ["bakery", ["bakery", "panader[ií]a", "pasteler[ií]a", "reposter[ií]a"]],
+        ["restaurant", ["pizzer[ií]a", "\\bpizza\\b", "restaur\\w*", "taquer[ií]a"]],
+        ["landscaping", ["landscap\\w*", "paisaj\\w*", "lawn\\s+care", "jardiner[ií]a"]],
+        ["cleaning", ["cleaning", "limpieza", "maid\\s+service", "housekeeping"]],
+        ["painting", ["\\bpainter\\w*", "\\bpintor\\w*", "house\\s+painting", "pintura\\s+de\\s+casas"]],
+        ["roofing", ["roofing", "roofer", "techado"]],
+        ["plumbing", ["plumb\\w*", "plomer\\w*", "fontaner\\w*"]],
+        ["hvac", ["hvac", "air\\s+conditioning", "aire\\s+acondicionado"]],
+        ["pool", ["\\bpool\\b", "piscina"]],
+        ["mechanic", ["mechanic\\w*", "mec[aá]nic\\w*", "auto\\s+repair"]],
+        ["remodeling", ["remodel\\w*", "renovation", "remodelaci[oó]n", "renovaci[oó]n"]],
+        ["moving", ["\\bmovers?\\b", "moving\\s+(?:company|services|help)", "mudanza\\w*"]],
+        ["tree service", ["tree\\s+service", "arborist", "poda\\s+de\\s+[aá]rboles"]],
+        ["fencing", ["fencing", "fence\\s+company", "instalaci[oó]n\\s+de\\s+cercas"]]
       ];
+      var TRADES_TM = TM_VARIANTS.map(function (g) { return [g[0], new RegExp(g[1].join("|"), "i")]; });
+      /* R31-END tmgroups */
       var asked = null, ti2;
       for (ti2 = 0; ti2 < TRADES_TM.length; ti2++) if (TRADES_TM[ti2][1].test(facts)) { asked = TRADES_TM[ti2]; break; }
       if (!asked) return;
