@@ -65,7 +65,51 @@
         if (/\s/.test(lit) && !/[{};=]|=>|\bfunction\b/.test(lit)) scripts.push(norm(lit));
       }
     }
-    return { visible: visible, attrs: attrs, scripts: scripts, all: [visible].concat(attrs, scripts).join("\n") };
+    return { visible: visible, attrs: attrs, scripts: scripts, segments: visibleSegments(html), all: [visible].concat(attrs, scripts).join("\n") };
+  }
+
+  /* Run 32 (Dec 20, 2026): the visible text as BLOCK-LEVEL
+     segments — one string per block element's own text, in
+     document order. tp.visible flattens the whole page into a
+     single string, so the last word of one element and the
+     first word of the next sit side by side in it even though
+     no reader ever sees them adjacent; a check that cares
+     about adjacency (the dup-word flag) must work on segments
+     instead. Decorative subtrees — anything aria-hidden="true"
+     or role="presentation" (the scrolling marquee, the opening
+     layers, the background art) — are excised whole: their text
+     is repetition by design, not copy. The excision walks tags
+     with a small depth counter so a hidden subtree's nested
+     elements never leak back in. Inline elements (span, em,
+     strong…) do not break a segment; block elements (p, div,
+     section, headings, li, a, button…) do. */
+  function visibleSegments(html) {
+    var noScript = html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+      .replace(/<!--[\s\S]*?-->/g, " ");
+    var BLOCK = { p: 1, div: 1, section: 1, article: 1, header: 1, footer: 1, nav: 1, main: 1, aside: 1, h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1, li: 1, ul: 1, ol: 1, dl: 1, dt: 1, dd: 1, table: 1, tr: 1, td: 1, th: 1, blockquote: 1, figure: 1, figcaption: 1, form: 1, button: 1, a: 1, label: 1 };
+    var VOID = { br: 1, hr: 1, img: 1, input: 1, meta: 1, link: 1, source: 1, wbr: 1 };
+    var segs = [], cur = "", stack = [];
+    var re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g, m;
+    while ((m = re.exec(noScript))) {
+      if (m[5] != null) { if (!stack.length) cur += m[5]; continue; }
+      var closing = m[1] === "/", tag = m[2].toLowerCase(), attrs = m[3] || "";
+      var selfClose = m[4] === "/" || !!VOID[tag];
+      if (stack.length) {
+        if (!selfClose) {
+          if (closing) { if (stack[stack.length - 1] === tag) stack.pop(); }
+          else stack.push(tag);
+        }
+        continue;
+      }
+      if (!closing && !selfClose && (/aria-hidden\s*=\s*("true"|'true'|true\b)/i.test(attrs) || /role\s*=\s*("presentation"|'presentation')/i.test(attrs))) {
+        stack = [tag];
+        if (BLOCK[tag]) { segs.push(cur); cur = ""; }
+        continue;
+      }
+      if (BLOCK[tag]) { segs.push(cur); cur = ""; }
+    }
+    segs.push(cur);
+    return segs.map(function (s) { return norm(s); }).filter(function (s) { return !!s; });
   }
 
   function findAll(re, text, max) {
@@ -306,6 +350,67 @@
     { re: /\b(?:horno|cocina|proceso|m[eé]todo|manera|estilo|recetas?|masa|pan|t[eé]cnica|oficio|arte|elaboraci[oó]n|horneado)\s+tradicional(?:es)?\b|\btraditional\s+(?:[\w-]+\s+)?(?:oven|bread|dough|craft)\b/gi, what: "traditional (object or process)" },
     { re: /\bto\s+perfection\b|\ba\s+la\s+perfecci[oó]n\b|\bhasta\s+la\s+perfecci[oó]n\b/gi, what: "to perfection (results claim)" },
     /* Run 30 claims:end */
+    /* Run 32 claims:start */
+    /* Run 32 (Dec 20, 2026): the cousins run 32 shipped past
+       the run-30 table — every shape below is a run-32 verbatim.
+       (a) The secret recipe (site 3's "salsa especial secreta"):
+       secret sauce/recipe/ingredient, salsa … secreta, receta
+       secreta. A secret formula is a claim about the product
+       nobody supplied.
+       (b) The guarantee as a VERB (site 3's "para garantizar
+       calidad y sabor"): garantizar and its conjugations, "we
+       guarantee", "to guarantee". The noun-phrase entries above
+       never saw the verb form.
+       (c) Artesanal / artisanal (site 3's "Masa artesanal"):
+       the handcrafted-grade adjective itself. "Artesano", the
+       person, is a job title and stays out on purpose.
+       (d) Traditional wearing a NATIONALITY or a food noun
+       (site 3's "Pizza tradicional italiana", site 5's kin,
+       site 4's "Traditional straight razor shave"): the
+       run-25–30 entries tied traditional to recipes, process
+       and objects; the nationality pairing and the razor/shave
+       pairing slipped through. A bare "traditional" with none
+       of these partners still does not fire here, and a
+       business's own given name keeps the facts exemption.
+       (e) Family recipes wearing a heritage tail (site 5's
+       "Family recipes brought to life with love"): the BARE
+       phrase stays safe, exactly as rounds 24–31 pinned — what
+       fires is the phrase plus a love/heritage tail in the same
+       breath, and the mangled ES order "familiar recetas"
+       (site 3's "Inspiración familiar recetas frescas").
+       (f) Generations of techniques (site 5's "Mastering
+       generations of pastry techniques"): run 20's duration
+       entry ties the duration word to tradition/experience
+       nouns; techniques/técnicas is the same claim wearing a
+       craft noun.
+       (g) Local farms (site 5's "the finest ingredients from
+       local farms"): the locally-sourced family at the farm
+       gate — granjas locales, local farm(s). "Local" alone,
+       the business's own city, stays safe.
+       (h) Finest and top-notch (site 4's "MIAMI'S FINEST CUT",
+       site 8's "Top-Notch House Cleaning"): superlative grades
+       the best/#1 entries never named.
+       (i) Satisfaction as a promise (site 1's "re-clean if
+       needed for your satisfaction"): "for your satisfaction"
+       and "para su satisfacción" — deliberately narrower than
+       the bare words, because the neutralizer's own 100%-
+       satisfaction landing ("ensure your satisfaction") is
+       pinned safe in round 23 and must not become claim-shaped.
+       (j) Authentic / auténtico (site 3's "Sabores auténticos",
+       site 5's "Authentic Cakes and Pastelitos"): a genuineness
+       grade nobody supplied.
+       The neutralizer carries every one of these shapes. */
+    { re: /\bsecret\s+(?:sauce|recipe|recipes|ingredient|ingredients|blend|formula)\b|\bsalsa\s+(?:\w+\s+)?secreta\b|\breceta\s+secreta\b/gi, what: "a secret recipe or sauce" },
+    { re: /\bgarantizar\b|\bgarantizamos\b|\bgarantizo\b|\bgarantizan\b|\b(?:we|i)\s+guarantee\b|\bto\s+guarantee\b/gi, what: "guarantee as a verb (garantizar)" },
+    { re: /\bartesanal(?:es)?\b|\bartisanal\b/gi, what: "artesanal / artisanal" },
+    { re: /\btradicional\s+(?:italiana|mexicana|cubana|americana|española|venezolana|colombiana|peruana|argentina|china|japonesa|francesa|alemana|griega|india|tailandesa|coreana|brasileña|dominicana|puertorriqueña)\b|\btraditional\s+(?:italian|mexican|cuban|american|spanish|venezuelan|colombian|peruvian|argentine|chinese|japanese|french|german|greek|indian|thai|korean|brazilian|dominican)\b|\b(?:pizza|comida)\s+tradicional(?:es)?\b|\btraditional\s+(?:[\w-]+\s+)?(?:razor|shave)\b/gi, what: "traditional + nationality or food (pizza tradicional italiana)" },
+    { re: /\bfamily\s+recipes?\s+(?:brought\s+to\s+life(?:\s+with\s+love)?|made\s+with\s+love|with\s+love)\b|\bfamiliar(?:es)?\s+recetas\b/gi, what: "family recipes with a heritage tail" },
+    { re: /\b(?:decades?|years?|generations?)\s+of\s+(?:[\w-]+\s+)?techniques?\b|\b(?:décadas?|años|generaciones)\s+de\s+(?:[\wáéíóúñü-]+\s+)?técnicas?\b/gi, what: "generations of techniques" },
+    { re: /\blocal\s+farms?\b|\bgranjas\s+locales\b/gi, what: "local farms (locally sourced)" },
+    { re: /\bfinest\b|\btop[-\s]notch\b/gi, what: "finest / top-notch" },
+    { re: /\bfor\s+your\s+satisfaction\b|\bpara\s+su\s+satisfacci[oó]n\b/gi, what: "satisfaction as a promise (for your satisfaction)" },
+    { re: /\baut[eé]ntic[oa]s?\b|\bauthentic\b/gi, what: "authentic / auténtico" },
+    /* Run 32 claims:end */
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
@@ -412,7 +517,7 @@
     if (claimHits.length) add(BLOCK, "claims",
       "It makes claims nobody gave us (like licensed and insured, years in business, time promises, ratings or reviews).",
       "Tiene afirmaciones que nadie nos dio (licencia y seguro, años, promesas de tiempo, estrellas o reseñas).",
-      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1 and other superlatives (la mejor, a place's favorite, most), years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties (including satisfaction guaranteed and 100% satisfaction), star ratings, reviews or testimonials, eco/safety claims, traditional-process claims, imported-origin claims and invented process times, heritage and recipe claims (family recipes or recipes shared/passed across generations, family traditions), locally-sourced claims, handmade claims (hecha a mano, handmade), a satisfaction guarantee or any guarantee stated as a noun phrase, favorite used as a popularity title (a favorite, la favorita), traditional attached to an object, tool or process (horno tradicional, a traditional oven), and 'to perfection' result claims. Replace them with plain descriptions of the services. Do this in English and Spanish.",
+      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1 and other superlatives (la mejor, a place's favorite, most), years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties (including satisfaction guaranteed and 100% satisfaction), star ratings, reviews or testimonials, eco/safety claims, traditional-process claims, imported-origin claims and invented process times, heritage and recipe claims (family recipes or recipes shared/passed across generations, family traditions), locally-sourced claims, handmade claims (hecha a mano, handmade), a satisfaction guarantee or any guarantee stated as a noun phrase, favorite used as a popularity title (a favorite, la favorita), traditional attached to an object, tool or process (horno tradicional, a traditional oven), and 'to perfection' result claims, secret recipes or sauces (secret sauce, salsa secreta), guarantees stated as a verb (garantizar, to guarantee), artesanal or artisanal as a grade, traditional attached to a nationality or a food (pizza tradicional italiana, a traditional razor shave), family recipes wearing a heritage tail (brought to life, with love), generations of techniques or another duration tied to a craft noun, local farms or granjas locales, finest and top-notch grades, satisfaction stated as a promise (for your satisfaction, para su satisfacción), and authentic or auténtico grades. Replace them with plain descriptions of the services. Do this in English and Spanish.",
       claimHits);
 
     /* 2a-bis. a word doubled on the spot (Run 30, Dec 20,
@@ -431,7 +536,26 @@
        deleting a word is an edit, not a landing. */
     var DUP_OK = { "that": 1, "very": 1, "bien": 1, "poco": 1, "casi": 1, "como": 1 };
     var dupHits = [], dupSeen = {};
-    claimParts.forEach(function (part) {
+    /* Run 32 (Dec 20, 2026): the scan ground is prose parts
+       only. Round 24 ran this over claimParts — visible +
+       attrs + SCRIPTS — and run 32 blocked all six finished
+       builds with a pair no reader could find: the runtime's
+       own class assignment 'it.className = "intro intro-" +
+       opening' carries the literal "intro intro-", whose
+       trailing hyphen hands the regex a word boundary, so the
+       code word "intro" read as a doubled prose word on every
+       page the frame assembles. Two more false grounds went
+       with it: tp.visible flattens the page into one string, so
+       words from different elements could pair across a
+       boundary, and decorative repetition (the marquee's
+       by-design repeats) is not copy. The scan now reads
+       tp.segments (block-level visible prose, decorative
+       aria-hidden subtrees excised) plus each attribute value
+       as its own part. Scripts are code, not copy, and are out
+       — the claims scan above keeps them, unchanged. A genuine
+       stutter inside one paragraph ("frescos frescos") still
+       fires, exactly as round 24 pinned. */
+    tp.segments.concat(tp.attrs).forEach(function (part) {
       if (protectedNames[norm(part).toLowerCase()]) return; /* a service name, not prose */
       findAll(/\b([a-záéíóúñü]{4,})\s+\1\b/gi, part).forEach(function (h) {
         var w = h.hit.split(/\s+/)[0].toLowerCase();

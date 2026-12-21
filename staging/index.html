@@ -2988,6 +2988,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        treatment, and the variation is the unit the next run
        has to measure openings by. */
     if (r.ok && window.ANIMATOR_BATCH && as && as.opening) testNote("[test only] intro: " + as.opening + (as.openingVar ? "/" + as.openingVar : ""));
+    /* Run 32 (Dec 20, 2026): the same treatment for the palette.
+       Runs 28-32 graded palettes by eye from screenshots (pink
+       landscaping twice, a monochrome barber), because the dealt
+       palette's NAME never reached the chat text. In batch mode
+       only, print the palette this build was dealt, once per
+       build, under the same ANIMATOR_BATCH gate as the skeleton
+       and intro lines above, so the next run grades the deal
+       from text like everything else. */
+    if (r.ok && window.ANIMATOR_BATCH && as && as.palette) testNote("[test only] palette: " + as.palette);
     return r;
   }
   function extractHtml(text){
@@ -5004,6 +5013,74 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\bto\s+perfection\b/gi, ""],
       [/\ba\s+la\s+perfecci[oó]n\b/gi, ""],
       [/\bhasta\s+la\s+perfecci[oó]n\b/gi, ""],
+      /* Run 32 (Dec 20, 2026): the run-32 cousins, in the
+         checker's own shapes.
+         (a) Secret sauce lands on house sauce; salsa …
+         secreta keeps the salsa and drops secreta; receta
+         secreta lands on receta.
+         (b) The guarantee VERB lands on the offer verb:
+         para garantizar → para ofrecer, garantizamos →
+         ofrecemos, garantizar → ofrecer, garantizo →
+         ofrezco, garantizan → ofrecen; "to guarantee" →
+         "to deliver", "we guarantee" → "we deliver".
+         (c) Artesanal / artisanal drops — the adjective goes,
+         the noun stays ("Masa artesanal" lands on "Masa"),
+         the same landing the traditional-object rules use,
+         with no gender to guess.
+         (d) Traditional before a nationality drops just the
+         adjective and keeps the nationality; (pizza|comida)
+         tradicional keeps the food noun; traditional …
+         razor/shave keeps the service noun.
+         (e) Family recipes plus a heritage tail lands on the
+         bare phrase — which is pinned SAFE (rounds 24–31), so
+         the landing can never re-fire; the mangled ES order
+         "familiar recetas" lands on "recetas". The bare
+         phrase itself is never touched here.
+         (f) Generations/decades/years of techniques drops the
+         duration and keeps the craft noun ("generations of
+         pastry techniques" lands on "pastry techniques").
+         (g) Local farms drops "local" and keeps the farms;
+         granjas locales keeps granjas.
+         (h) Finest and top-notch drop.
+         (i) "For your satisfaction" lands on "for you";
+         "para su satisfacción" on "para usted" — narrower
+         than the bare words on purpose, so this pass never
+         eats its own 100%-satisfaction landing ("ensure
+         your satisfaction", pinned in round 23).
+         (j) Authentic / auténtico drops.
+         A business's OWN given text using any of these
+         phrases survives through keep(), as with every rule
+         here. The checker carries every one of these
+         shapes. */
+      [/\bsecret\s+(sauce|recipe|recipes|ingredient|ingredients|blend|formula)\b/gi, function (m, g) { return (m.charAt(0) === "S" ? "House " : "house ") + g; }],
+      [/\b(salsa)\s+(?:(\w+)\s+)?secreta\b/gi, function (m, g1, g2) { return g2 ? g1 + " " + g2 : g1; }],
+      [/\breceta\s+secreta\b/gi, function (m) { return m.charAt(0) === "R" ? "Receta" : "receta"; }],
+      [/\bpara\s+garantizar\b/gi, function (m) { return m.charAt(0) === "P" ? "Para ofrecer" : "para ofrecer"; }],
+      [/\bgarantizamos\b/gi, "ofrecemos"],
+      [/\bgarantizar\b/gi, "ofrecer"],
+      [/\bgarantizo\b/gi, "ofrezco"],
+      [/\bgarantizan\b/gi, "ofrecen"],
+      [/\bto\s+guarantee\b/gi, "to deliver"],
+      [/\bwe\s+guarantee\b/gi, function (m) { return m.charAt(0) === "W" ? "We deliver" : "we deliver"; }],
+      [/\bi\s+guarantee\b/gi, "I deliver"],
+      [/\bartesanal(?:es)?\b/gi, ""],
+      [/\bartisanal\b/gi, ""],
+      [/\btradicional\s+(?=(?:italiana|mexicana|cubana|americana|española|venezolana|colombiana|peruana|argentina|china|japonesa|francesa|alemana|griega|india|tailandesa|coreana|brasileña|dominicana|puertorriqueña)\b)/gi, ""],
+      [/\btraditional\s+(?=(?:italian|mexican|cuban|american|spanish|venezuelan|colombian|peruvian|argentine|chinese|japanese|french|german|greek|indian|thai|korean|brazilian|dominican)\b)/gi, ""],
+      [/\b(pizza|comida)\s+tradicional(?:es)?\b/gi, function (m, g) { return g; }],
+      [/\btraditional\s+(?=(?:[\w-]+\s+)?(?:razor|shave)\b)/gi, ""],
+      [/\bfamily\s+recipes?\s+(?:brought\s+to\s+life(?:\s+with\s+love)?|made\s+with\s+love|with\s+love)\b/gi, function (m) { return m.charAt(0) === "F" ? "Family recipes" : "family recipes"; }],
+      [/\bfamiliar(?:es)?\s+recetas\b/gi, "recetas"],
+      [/\b(?:decades?|years?|generations?)\s+of\s+(?=(?:[\w-]+\s+)?techniques?\b)/gi, ""],
+      [/\b(?:décadas?|años|generaciones)\s+de\s+(?=(?:[\wáéíóúñü-]+\s+)?técnicas?\b)/gi, ""],
+      [/\blocal\s+(farms?)\b/gi, function (m, g) { return g; }],
+      [/\b(granjas)\s+locales\b/gi, function (m, g) { return g; }],
+      [/\bfinest\b/gi, ""],
+      [/\btop[-\s]notch\b/gi, ""],
+      [/\bfor\s+your\s+satisfaction\b/gi, "for you"],
+      [/\bpara\s+su\s+satisfacci[oó]n\b/gi, "para usted"],
+      [/\baut[eé]ntic[oa]s?\b/gi, ""],
+      [/\bauthentic\b/gi, ""],
       /* Run 10 (Dec 19, 2026): the families the checker blocks on that
          this backstop never covered — certified, awards, #1/best, time
          promises, same-day/24-7, certification-grade eco, rated N.

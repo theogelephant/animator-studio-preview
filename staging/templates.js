@@ -312,8 +312,9 @@
      the name and once on the price line where it belongs. The
      name side gives: a trailing parenthetical that is exactly the
      row's unit comes off, and a leading word that is exactly the
-     unit's head noun (dozen/docena, service/servicio) comes off,
-     with a Spanish "de" after it ("Docena de Pastelitos"). The
+     unit's head noun comes off, with a Spanish "de" after it
+     ("Docena de Pastelitos"). (Run 32 narrowed the leading-word
+     strip to dozen/docena only — see the note inside.) The
      comparison is the row's rendered unit (the unit field, or the
      price string's own tail, as in noteIsUnit), per language and
      normalized. A name whose unit-like word matches no unit on
@@ -324,8 +325,22 @@
     if (!u || !s) return s;
     var par = /\s*\(([^()]*)\)\s*$/.exec(s);
     if (par && normUnitText(par[1]) === u) return s.slice(0, par.index).replace(/\s+$/, "");
+    /* Run 32 (Dec 20, 2026): the leading-word strip is closed
+       to the quantity words it was pinned for. Run 32 P1's price
+       row "Roof Cleaning — From $299 per roof" rendered the name
+       as just "Cleaning": the unit's head noun ("roof", off
+       "per roof") matched the name's first word and the strip
+       ate a word that belongs to the service itself. The strip
+       was proven only for a dozen-style quantity restated as the
+       name's first word ("Dozen Cuban Pastelitos" at "per
+       dozen"), so only dozen/docena (either language, singular
+       or plural) may strip now. Any other unit's head noun —
+       roof, service, visit — is part of the name until the
+       business says otherwise: "Roof Cleaning" keeps its roof.
+       The trailing-parenthetical rule above is unchanged: it
+       fires only on the unit stated exactly, in brackets. */
     var head = u.split(" ").pop();
-    if (head && head.length > 2) {
+    if (head && /^(dozen|dozens|docena|docenas)$/.test(head)) {
       var words = s.split(/\s+/);
       if (words.length > 1 && words[0].toLowerCase().replace(/[^a-záéíóúñü]/gi, "") === head) {
         words.shift();
@@ -704,7 +719,7 @@
      splash, the footer wordmark mark — reads those two
      variables and nothing else, so a site can only ever wear
      one palette. The deal mirrors pickSkeleton's discipline: a
-     per-build record in localStorage (animator_palette_v1)
+     per-build record in localStorage (animator_palette_v2)
      plus the last palette dealt, so a re-assembly keeps its
      palette, a genuinely new build never repeats the previous
      build's palette, and an explicit opts.palette (a palette
@@ -756,7 +771,15 @@
     "rose": ["rose", "sage", "silver"],
     "silver": ["silver", "rose", "gold"]
   };
-  var PALETTE_LS = "animator_palette_v1", PALETTE_SEEN_MAX = 60;
+  /* Run 32 (Dec 20, 2026): the record's key is v2 now. The
+     round-24 deal (home sets, per-trade rotation) replaced the
+     deal the v1 records were written for; a legacy record's
+     last/seen state describes deals under the old rules and
+     must not steer the new deal, so the new deal starts from a
+     fresh key and v1 records are simply never read again. The
+     record's shape is unchanged, and paletteLoad's tolerance
+     for older shapes inside a v2 record still applies. */
+  var PALETTE_LS = "animator_palette_v2", PALETTE_SEEN_MAX = 60;
   var lastPaletteKey = null, lastPaletteIdx = -1, paletteSeen = {}, paletteTradeSeen = {}, paletteTradeCount = {}, paletteLoaded = false;
   function paletteLoad() {
     paletteLoaded = true;
@@ -1396,6 +1419,17 @@
          look is unchanged. No blur returns: opacity, not
          glass, is what closes the see-through. */
       ".nav.sc{background:var(--ink)}",
+      /* Run 32 (Dec 20, 2026): an anchor jump lands clear of
+         the sticky bar. Run 32's nav jumps (#services, #prices,
+         #contact…) put the landed section's top edge UNDER the
+         bar — the browser scrolls the target to the very top of
+         the viewport and the bar covers its first 64px, so the
+         section's heading rendered clipped. scroll-margin-top
+         is the standing offset every jump (nav links, the hero
+         CTAs, the footer legal links) now lands with: the bar's
+         own height plus a small breathing gap. The footer legal
+         blocks carry ids too and get the same offset. */
+      "section[id],#privacy,#terms{scroll-margin-top:calc(var(--nav) + 14px)}",
       ".wm{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "800" : "400") + " 27px/1 var(--disp);letter-spacing:-.035em;text-decoration:none;display:inline-flex;align-items:flex-end;min-height:44px;padding:8px 0;white-space:nowrap}",
       ".wm-x{position:relative;display:inline-block}.wm-x .wm-ch{color:var(--acc)}",
       ".wm-x::after{content:'';position:absolute;left:50%;transform:translateX(-50%);background:var(--acc)}",
@@ -2445,6 +2479,36 @@
       var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -8% 0px" });
       d.querySelectorAll(".rv,.rvc").forEach(function (e) { io.observe(e); });
     } else d.querySelectorAll(".rv,.rvc").forEach(function (e) { e.classList.add("in"); });
+
+    /* Run 32 (Dec 20, 2026): an anchor jump is a reveal too.
+       Run 32's nav jumps landed on sections whose headings
+       stayed dimmed: the jump puts the heading at the very top
+       of the viewport, and until the scroll-margin above it
+       sat wholly under the sticky bar — zero pixels inside the
+       observer's root, so the observer never fired and the
+       heading kept its pre-reveal (dimmed, shifted) look until
+       the visitor scrolled again by hand. The jump now reveals
+       its own landing: on hashchange, and once at load for a
+       page opened with a hash already in the address, the
+       target section and every reveal element inside it take
+       .in directly. Ordinary scrolling is untouched — the
+       observer still owns everything the visitor reaches by
+       hand, and an element revealed here is simply already
+       revealed when the observer later sees it. */
+    (function () {
+      function revealJump() {
+        var h = "";
+        try { h = String(location.hash || "").replace(/^#/, ""); } catch (e) {}
+        if (!h) return;
+        var t = null;
+        try { t = d.getElementById(h); } catch (e) {}
+        if (!t) return;
+        if (t.classList && (t.classList.contains("rv") || t.classList.contains("rvc"))) t.classList.add("in");
+        if (t.querySelectorAll) t.querySelectorAll(".rv,.rvc").forEach(function (e) { e.classList.add("in"); });
+      }
+      addEventListener("hashchange", function () { setTimeout(revealJump, 60); });
+      try { if (location.hash) setTimeout(revealJump, 60); } catch (e) {}
+    })();
 
     /* Run 30 (Dec 20, 2026): once the page scrolls, the
        sticky header goes solid (see the .nav.sc rule). A
