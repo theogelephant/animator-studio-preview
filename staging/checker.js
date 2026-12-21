@@ -458,7 +458,20 @@
        neutralizer's landing for the whole family is now a
        plain review step with no satisfaction word in it (see
        index.html), so the pipeline still cannot eat itself.
-       The neutralizer carries every one of these shapes. */
+       The neutralizer carries every one of these shapes.
+       Run 35 (Dec 21, 2026): the family widens past
+       "satisfaction". Run 35 shipped two more ensure-promises
+       on ready cards — site 5's "to ensure maximum flavor"
+       and site 8's "We ensure every corner is spotless." —
+       because the entry (and the neutralizer's landing)
+       only knew ensure + satisfaction: an ensured RESULT is
+       the guarantee, whatever noun carries it. The entry
+       now also catches ensure/ensuring followed within
+       three words by a promised outcome (maximum, spotless,
+       flawless, impeccable, perfect/perfection), and the
+       neutralizer lands those shapes too (see index.html).
+       Process uses with no outcome word ("ensure the gate
+       is closed") are untouched, as before. */
     { re: /\bautenticidad\b|\bauthenticity\b/gi, what: "autenticidad / authenticity" },
     { re: /\bdesde las \d+ de la ma[ñn]ana\b|\bfrom \d+(?::\d+)?\s*(?:a\.?m\.?|in the morning)\b|\bdescansan(?:\s+\w+){0,3}?\s+durante\s+\d+\s*horas\b|\brests?\s+for\s+\d+\s*hours?\b|\binigualable\b|\bunmatched flavo[u]?r\b/gi, what: "an invented process time or ritual (desde las 4 de la mañana, masas descansan durante 24 horas)" },
     { re: /\bpremier\b|\bmaster\s+(?:barbers?|bakers?|chefs?|stylists?|detailers?|technicians?)\b|\bmaestro\s+(?:barbero|panadero|cocinero)s?\b/gi, what: "premier / master (a rank title)" },
@@ -466,7 +479,7 @@
     { re: /\bbaked\s+by\s+hand\b|\bby\s+hand\s+daily\b|\bhorneado\s+a\s+mano\b|\bhecho\s+a\s+mano\s+(?:a\s+diario|todos\s+los\s+d[ií]as)\b/gi, what: "hand-made as a daily process (baked by hand daily)" },
     { re: /\bpremium\b|\bde\s+alta\s+calidad\b|\bhigh[- ]quality\b|\bestilo\s+perfecto\b|\bperfect\s+(?:style|finish|results?)\b/gi, what: "premium as a grade (premium, de alta calidad)" },
     { re: /\bwe\s+leave\s+it\s+perfect\b|\bqueda\s+perfect[oa]\b|\bdejamos\s+(?:todo\s+)?perfect[oa]\b/gi, what: "a perfect-result promise (we leave it perfect)" },
-    { re: /\bensure[sd]?\s+(?:100\s*%\s*)?(?:your\s+|our\s+|complete\s+|total\s+)?satisfaction\b|\bensuring\s+satisfaction\b|\bsatisfaction\s+ensured\b|\baseguramos\s+(?:tu|su|la)\s+satisfacci[óo]n\b|\bsatisfacci[óo]n\s+asegurada\b/gi, what: "ensure satisfaction (a result guarantee)" },
+    { re: /\bensure[sd]?\s+(?:100\s*%\s*)?(?:your\s+|our\s+|complete\s+|total\s+)?satisfaction\b|\bensuring\s+satisfaction\b|\bsatisfaction\s+ensured\b|\baseguramos\s+(?:tu|su|la)\s+satisfacci[óo]n\b|\bsatisfacci[óo]n\s+asegurada\b|\bensure[sd]?\s+(?:\w+\s+){0,3}?(?:maximum|spotless|flawless|impeccable|perfect(?:ion)?)\b|\bensuring\s+(?:\w+\s+){0,3}?(?:maximum|spotless|flawless|impeccable|perfect(?:ion)?)\b/gi, what: "ensure satisfaction (a result guarantee)" },
     /* Run 34 claims:end */
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
@@ -552,10 +565,23 @@
       if (secAt < 0) return;
       var secEnd = html.indexOf("<section", secAt + 10);
       var sec = html.slice(secAt, secEnd < 0 ? undefined : secEnd);
-      var re = /data-en="([^"]*)"\s+data-es="([^"]*)"/g, mm;
+      /* Run 35 (Dec 21, 2026): only the NAME slots are
+         protected. Round 22 collected every data pair in
+         the section — the kicker, the heading, the price
+         chips and the service TEXTS — so any prose standing
+         inside the services section was silently exempt
+         from the claims, doubled-word and mid-phrase scans:
+         run 35 site 7's stutter sat in a service text, in
+         the one section whose texts could not be scanned.
+         A name renders in the name slot in every skeleton
+         (span.nm on showcase and ledger, h3 on poster);
+         texts render in other slots and are prose again. */
+      var re = /<([a-z0-9]+)([^>]*)data-en="([^"]*)"\s+data-es="([^"]*)"/g, mm;
       while ((mm = re.exec(sec))) {
-        protectedNames[norm(decodeEntities(mm[1])).toLowerCase()] = 1;
-        protectedNames[norm(decodeEntities(mm[2])).toLowerCase()] = 1;
+        var isName = mm[1] === "h3" || /(^|\s)nm(\s|$)/.test((/class="([^"]*)"/.exec(mm[2]) || [])[1] || "");
+        if (!isName) continue;
+        protectedNames[norm(decodeEntities(mm[3])).toLowerCase()] = 1;
+        protectedNames[norm(decodeEntities(mm[4])).toLowerCase()] = 1;
       }
     })();
     CLAIMS.forEach(function (c) {
@@ -614,10 +640,23 @@
        fires, exactly as round 24 pinned. */
     tp.segments.concat(tp.attrs).forEach(function (part) {
       if (protectedNames[norm(part).toLowerCase()]) return; /* a service name, not prose */
-      findAll(/\b([a-záéíóúñü]{4,})\s+\1\b/gi, part).forEach(function (h) {
-        var w = h.hit.split(/\s+/)[0].toLowerCase();
+      /* Run 35 (Dec 21, 2026): the pair may wear a comma.
+         Run 35 site 7 shipped READY with "Forma, lima, lima
+         y pule tus uñas" in a service text — the stutter was
+         in the scan's ground (the data-es copy of a visible
+         string) all along, but the pattern demanded bare
+         whitespace between the repeats and "lima, lima" has
+         a comma in the seam, so it never matched. The seam
+         now allows commas and semicolons with the whitespace.
+         The guards are unchanged: DUP_OK words still pass,
+         a facts-supplied pair (either seam) still passes,
+         and the hit word is read out of the match's first
+         word-run, so the comma never rides into the
+         exception lookups. */
+      findAll(/\b([a-záéíóúñü]{4,})[\s,;]+\1\b/gi, part).forEach(function (h) {
+        var w = (h.hit.toLowerCase().match(/[a-záéíóúñü]{4,}/) || [""])[0];
         if (DUP_OK[w] || dupSeen[w]) return;
-        if (facts && facts.indexOf(w + " " + w) >= 0) return; /* Seba typed it himself */
+        if (facts && (facts.indexOf(w + " " + w) >= 0 || facts.indexOf(w + ", " + w) >= 0)) return; /* Seba typed it himself */
         dupSeen[w] = 1;
         dupHits.push(h.ctx);
       });
@@ -699,7 +738,31 @@
                      "our work": 1, "nuestro trabajo": 1 };
     var dangleHits = [], dangleSeen = {};
     var factsFlat = facts ? facts.replace(/[^a-záéíóúñü ]/gi, "") : "";
-    tp.segments.concat(tp.attrs).forEach(function (part) {
+    /* Run 35 (Dec 21, 2026): the ground narrows to the
+       VISIBLE text. Rounds 33/34 ran this rule over segments
+       plus attribute values — but an attribute value here is
+       the page's stored DATA copy (data-en / data-es), and on
+       any given version only one of the two copies is the
+       text a reader sees; the other is data the page carries,
+       not copy it shows. Run 35 blocked four builds (sites
+       2, 3, 4, 6) on this rule while every visible caption
+       on those pages read in full: what dangled was a data
+       copy (site 3's stored copy ended "Queso fundido al"
+       where the caption on the page reads "Queso fundido al
+       punto"). A truncation rule judges rendered copy, so it
+       now reads tp.segments only — the block-level visible
+       text, the same ground the rule's own verbatims live
+       on. A genuinely truncated VISIBLE caption still flags
+       exactly as before (rounds 33/34 pins stand, on
+       segments). The dup-word scan above keeps the attribute
+       ground on purpose: a stutter fires in whichever
+       language displays it, so both copies are its business;
+       a mid-phrase END is judged where the reader meets it.
+       (The frame's one caption cap, bi/str in templates.js,
+       has landed on word boundaries since round 27 — there
+       is no second, data-side cap left to fix; the failure
+       was this rule reading data as if it were display.) */
+    tp.segments.forEach(function (part) {
       if (protectedNames[norm(part).toLowerCase()]) return; /* a service name, not prose */
       var t = norm(part);
       var words = t.split(" ").filter(function (w) { return !!w; });
@@ -905,12 +968,41 @@
             if (protectedNames[h]) return; /* the name itself, whole */
             if (facts && facts.indexOf(h) >= 0) return; /* Seba supplied it */
             var hw = h.split(" ").filter(function (x) { return !!x; });
-            if (hw.length < 2) return;
+            if (!hw.length) return;
             for (var si = 0; si < svcNames.length; si++) {
               var sw = svcNames[si];
               var prefix = hw.length < sw.length && hw.every(function (w, i) { return w === sw[i]; });
               var tailSwap = hw.length === sw.length && hw.length >= 3 && hw.slice(0, -1).every(function (w, i) { return w === sw[i]; }) && hw[hw.length - 1] !== sw[sw.length - 1];
-              if (prefix || tailSwap) { headHits.push(h0); break; }
+              /* Run 35 (Dec 21, 2026): three more damage shapes
+                 shipped READY on run 35's site 5, one per gap in
+                 the two relations above. (a) A ONE-WORD heading:
+                 "Pastry" for "Pastry Delivery" — the old
+                 hw.length < 2 skip excused every one-word
+                 heading before the prefix test ever saw it; a
+                 one-word strict prefix now blocks like any
+                 other. (b) A TAIL-ADDED heading: "Event
+                 Catering Package" for "Event Catering" — the
+                 service's whole name rides in front with extra
+                 words hung on it; the relations only looked for
+                 headings SHORTER than the name, so the reverse
+                 prefix now blocks too (an unrelated bundle row
+                 like "Full Home Package" shares no prefix with
+                 any service and still passes, as pinned).
+                 (c) A PLURAL tail: "Custom Cake" for "Custom
+                 Cakes" — same length, two words, so the ≥3-word
+                 tail-swap never applied, and the difference is
+                 only the plural: same words throughout, the
+                 last pair plural-variants of each other
+                 (s / es), now blocks at any length ≥ 2. A
+                 genuinely different second word ("Interior
+                 Wash" priced beside an "Interior Detail"
+                 service) is not a plural variant and stands. */
+              var tailAdded = sw.length >= 2 && hw.length > sw.length && sw.every(function (w, i) { return w === hw[i]; });
+              var aLast = hw[hw.length - 1], bLast = sw[sw.length - 1];
+              var pluralTail = hw.length === sw.length && hw.length >= 2 &&
+                hw.slice(0, -1).every(function (w, i) { return w === sw[i]; }) &&
+                (aLast + "s" === bLast || aLast + "es" === bLast || bLast + "s" === aLast || bLast + "es" === aLast);
+              if (prefix || tailSwap || tailAdded || pluralTail) { headHits.push(h0); break; }
             }
           });
         }
@@ -1316,6 +1408,18 @@
       }
       document.querySelectorAll("[placeholder],[aria-label],img[alt],[title],input[type=submit],input[type=button]").forEach(function (el) {
         if (brandish(el)) return;
+        /* Run 35 (Dec 21, 2026): the attribute pass now asks
+           for the same visibility the text-node pass above
+           already required. It used to collect labels from
+           every element in the document — including chrome
+           that is not on screen in this version at all (the
+           phone bar on a desktop check, the desktop nav on a
+           phone check) — and judge the language version by
+           strings no reader of that version ever meets. A
+           version is now judged by what its reader actually
+           gets: visible text and the labels of visible
+           elements. */
+        if (!vis(el)) return;
         ["placeholder", "aria-label", "alt", "title"].forEach(function (a) { var v = el.getAttribute(a); if (v && v.trim().length > 1) list.push(v.trim()); });
         if (/^(submit|button)$/i.test(el.type || "") && el.value) list.push(el.value.trim());
       });

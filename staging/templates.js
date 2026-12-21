@@ -808,7 +808,18 @@
     "ocean": ["ocean", "copper", "sage"],
     "sage": ["sage", "ocean", "silver"],
     "rose": ["rose", "sage", "silver"],
-    "silver": ["silver", "rose", "gold"]
+    /* Run 35 (Dec 21, 2026): silver's set drops rose and
+       takes ocean. Silver is auto detailing's home (and only
+       auto detailing's), and run 35's detailing build drew
+       rose on the rotation's second deal — the pink family on
+       a car-detailing site, the same exile round 30 fixed for
+       landscaping by taking sage's set off rose. The exception
+       now covers both: no trade whose work is vehicles or
+       yards can be dealt the pink family. Silver's set is its
+       home, gold (its wheel neighbor) and ocean (the other
+       cool family, steel blue's own kin). Rose's home trades
+       (salon, bakery) keep their set exactly as before. */
+    "silver": ["silver", "gold", "ocean"]
   };
   /* Run 32 (Dec 20, 2026): the record's key is v2 now. The
      round-24 deal (home sets, per-trade rotation) replaced the
@@ -1397,6 +1408,17 @@
       terms: { en: "Terms", es: "Términos" },
       privacyText: { en: "This site only collects what you type in the contact form (your name, phone, the service and your message). It goes only to " + name + " so they can answer you. It is not sold or shared, and there are no ad trackers on this site.",
                      es: "Este sitio solo recoge lo que escribes en el formulario (tu nombre, teléfono, el servicio y tu mensaje). Llega solo a " + name + " para que te puedan responder. No se vende ni se comparte, y este sitio no tiene rastreadores de anuncios." },
+      /* Run 35 (Dec 21, 2026): the no-form privacy text. Every
+         run-35 site's privacy section described "what you type
+         in the contact form" while no form rendered on the
+         page (a form ships only when the build carries a
+         Web3Forms key). The legal block below picks the text
+         that matches the page it ships on: the form text when
+         a form renders, this one when none does — it says how
+         contact actually happens here (a call or a message)
+         and keeps the same no-sale, no-trackers promises. */
+      privacyTextNoForm: { en: "This site has no contact form and collects nothing through this page. If you call or message " + name + ", they only receive what you choose to tell them. It is not sold or shared, and there are no ad trackers on this site.",
+                     es: "Este sitio no tiene formulario de contacto y no recoge nada por esta página. Si llamas o escribes a " + name + ", solo recibe lo que tú decidas contarle. No se vende ni se comparte, y este sitio no tiene rastreadores de anuncios." },
       termsText: { en: "Prices and timing are confirmed by " + name + " for each job before any work starts. Photos show real work or licensed stock and are for illustration.",
                    es: name + " confirma precios y tiempos para cada trabajo antes de empezar. Las fotos muestran trabajos reales o fotos con licencia y son ilustrativas." },
       sampleNote: { en: "Sample design. " + name + " is an example business used to show this design.", es: "Diseño de muestra. " + name + " es un negocio de ejemplo para mostrar este diseño." },
@@ -1650,7 +1672,18 @@
       ".pv{text-align:right;white-space:nowrap;display:grid;justify-items:end}.pn{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "700" : "400") + " clamp(30px,3.4vw,44px)/1 var(--disp);color:var(--acc);letter-spacing:-.02em}.pf,.pu{font-size:13px;color:var(--stone)}",
       "@media(min-width:900px){.pl{grid-template-columns:1fr 1fr;column-gap:64px}}",
       /* contact */
-      ".contact{padding:96px 0 110px;background:var(--ink)}",
+      /* Run 35 (Dec 21, 2026): the contact section's bottom
+         padding drops from 110px to 20px (84px to 20px on
+         phones, in the max-899 line below). Rounds 26/27
+         emptied the facts box itself (frame reservation,
+         stretch), yet every run-35 site still showed a large
+         empty band below the contact facts in every branch —
+         the band was this padding: the section's own bottom
+         inset, constant across photo, form and solo branches,
+         which is why no branch fix ever moved it. The section
+         now ends shortly after its content; the top inset
+         (the section's breathing room) is untouched. */
+      ".contact{padding:96px 0 20px;background:var(--ink)}",
       ".c-grid{display:grid;gap:36px;margin-top:30px}",
       ".facts{display:grid;gap:18px;align-content:start}.facts p{margin:0}.facts .lb{font:600 12px/1.3 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--stone);margin-bottom:4px}",
       ".facts .big{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "700" : "400") + " clamp(28px,3.4vw,44px)/1.1 var(--disp);text-decoration:none}",
@@ -1737,7 +1770,7 @@
          where its content ends. */
       /* phone: Seba's ~7,000px ceiling at 390px (batch test Dec 17 found 7,900px) */
       "html{overflow-x:clip}@media(max-width:899px){.nav{gap:12px}.wm{font-size:" + Math.max(15, Math.min(27, Math.floor(232 / (Math.max(name.length, 1) * 0.56)))) + "px;min-width:0;flex:0 1 auto}.navr{flex:0 0 auto}}" +
-      "@media(max-width:899px){.proc{padding:64px 0}.steps{gap:12px;margin-top:26px}.step{display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:18px 20px}.step::before{grid-row:span 2;font-size:34px;margin:0}.step h3{font-size:19px}.contact{padding:64px 0 84px}.prices{padding-top:64px;padding-bottom:64px}.pl li{padding:16px 0}.svc{padding-top:64px;padding-bottom:64px}.work{padding-top:60px;padding-bottom:60px}}",
+      "@media(max-width:899px){.proc{padding:64px 0}.steps{gap:12px;margin-top:26px}.step{display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:18px 20px}.step::before{grid-row:span 2;font-size:34px;margin:0}.step h3{font-size:19px}.contact{padding:64px 0 20px}.prices{padding-top:64px;padding-bottom:64px}.pl li{padding:16px 0}.svc{padding-top:64px;padding-bottom:64px}.work{padding-top:60px;padding-bottom:60px}}",
       /* footer + legal */
       "footer{padding:56px 0 120px;background:var(--ink2);color:var(--stone);font-size:15px}",
       ".f-grid{display:grid;gap:22px}.f-grid .wm{color:var(--paper)}",
@@ -2093,7 +2126,7 @@
       }
       return '<h1 data-kinetic' + (hlLong ? ' class="hl-long"' : "") + ' data-en="' + esc(b.en) + '" data-es="' + esc(b.es) + '">' + wrap(b.en) + "</h1>";
     }
-    var navLinks = '<nav class="links" aria-label="Main">' + t2(W.services, "a", "", ' href="#services"') + t2(W.process, "a", "", ' href="#process"') +
+    var navLinks = '<nav class="links" data-en-aria="Main" data-es-aria="Principal" aria-label="Main">' + t2(W.services, "a", "", ' href="#services"') + t2(W.process, "a", "", ' href="#process"') +
       (gallery.length ? t2(W.work, "a", "", ' href="#work"') : "") + (prices.length ? t2(W.prices, "a", "", ' href="#prices"') : "") + t2(W.contact, "a", "", ' href="#contact"') + "</nav>";
     var html = [];
     html.push("<!DOCTYPE html>");
@@ -2269,7 +2302,7 @@
     html.push('<footer><div class="wrap"><div class="f-grid"><div><a class="wm" href="#top" translate="no" aria-label="' + esc(name) + '">' + wordmark(name, T.mark, look.mark_letter) + "</a>" +
       (sample ? t2(W.sampleNote, "p") : "") + '</div><div class="legal-links">' + t2(W.privacy, "a", "", ' href="#privacy"') + t2(W.terms, "a", "", ' href="#terms"') +
       '<span><span data-en="' + esc(W.by.en) + '" data-es="' + esc(W.by.es) + '">' + esc(W.by.en) + '</span> <a href="https://sebasites.com" translate="no">Seba Sites</a></span></div></div>' +
-      '<div class="legal"><div id="privacy">' + t2(W.privacy, "h3") + t2(W.privacyText, "p") + '</div><div id="terms">' + t2(W.terms, "h3") + t2(W.termsText, "p") + "</div></div></div></footer>");
+      '<div class="legal"><div id="privacy">' + t2(W.privacy, "h3") + t2(form ? W.privacyText : W.privacyTextNoForm, "p") + '</div><div id="terms">' + t2(W.terms, "h3") + t2(W.termsText, "p") + "</div></div></div></footer>");
     /* phone bar */
     if (tel) html.push('<nav class="pbar" data-en-aria="Quick actions" data-es-aria="Acciones rápidas" aria-label="Quick actions"><a class="pa" href="' + tel + '" data-en="' + esc(W.callNow.en) + '" data-es="' + esc(W.callNow.es) + '">' + esc(W.callNow.en) + "</a>" +
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
@@ -2535,7 +2568,16 @@
       } else if (opening === "together") {
         var tmark = mark.cloneNode(true); tmark.removeAttribute("href"); tmark.removeAttribute("aria-label");
         it.appendChild(tmark);
-        var tg2 = d.createElement("p"); tg2.className = "tg"; tg2.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; tg2.style.setProperty("--td", "250ms"); it.appendChild(tg2);
+        /* Run 35 (Dec 21, 2026): the openings' tagline (.tg,
+           here and in the curtain below) is created once, in
+           whatever language the page loaded in, and setLang
+           could never reach it — it was the one piece of prose
+           the language switcher did not own, standing in the
+           first language on the other version. It now carries
+           the data-en/data-es pair at creation, like every
+           other bilingual string the frame ships, so the
+           switcher owns it from the first frame. */
+        var tg2 = d.createElement("p"); tg2.className = "tg"; tg2.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; if (cfg.tag) { tg2.setAttribute("data-en", cfg.tag.en || ""); tg2.setAttribute("data-es", cfg.tag.es || ""); } tg2.style.setProperty("--td", "250ms"); it.appendChild(tg2);
         d.body.appendChild(it);
         /* Run 27 (Dec 20, 2026): the veil's name is scaled to
            fit the screen — the fix for run 27's overflow, where
@@ -2604,7 +2646,7 @@
       var step = Math.max(10, Math.min(90, Math.round(Math.max(12, Math.min(70, Math.floor(1000 / Math.max(1, last)))) * paceF)));
       it.style.setProperty("--step", step + "ms");
       it.appendChild(big);
-      var tg = d.createElement("p"); tg.className = "tg"; tg.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; tg.style.setProperty("--td", (last * step + 700) + "ms"); it.appendChild(tg);
+      var tg = d.createElement("p"); tg.className = "tg"; tg.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; if (cfg.tag) { tg.setAttribute("data-en", cfg.tag.en || ""); tg.setAttribute("data-es", cfg.tag.es || ""); } tg.style.setProperty("--td", (last * step + 700) + "ms"); it.appendChild(tg);
       d.body.appendChild(it);
       var fit = function () { big.style.setProperty("--fs", "100px"); var w = big.getBoundingClientRect().width || 1; big.style.setProperty("--fs", Math.min(innerHeight * .42, 100 * innerWidth * .8 / w) + "px"); };
       /* Run 30 (Dec 20, 2026): the name renders ONCE, the
@@ -2691,12 +2733,39 @@
        at wiring, so a short page or a scroll restored at the
        bottom is covered too. */
     var revealRest = function () {
+      var rest = d.querySelectorAll(".rv:not(.in),.rvc:not(.in)");
       if (scrollY + innerHeight >= d.documentElement.scrollHeight - 4) {
-        d.querySelectorAll(".rv:not(.in),.rvc:not(.in)").forEach(function (e) { e.classList.add("in"); });
+        rest.forEach(function (e) { e.classList.add("in"); });
+        return;
       }
+      /* Run 35 (Dec 21, 2026): the document-end test above is
+         one global sum, and run 35 watched it miss on 5 of 8
+         sites — the contact heading stayed dim grey at the
+         bottom of the page. The sum can miss for reasons that
+         have nothing to do with where the reader is: the page
+         grows after the last scroll event (the contact photo
+         and gallery land late and push the end down), a jump
+         or a smooth scroll settles without a trailing event at
+         the true bottom, and a phone's maximum scroll can sit
+         a few pixels short of the arithmetic. So the floor is
+         now per element: anything still unrevealed whose top
+         has reached the viewport has, by definition, been
+         scrolled to — reveal it, whatever the document sum
+         says. The pass runs on scroll and resize, once at
+         wiring, and on two timed passes (1500ms, 4000ms — the
+         contact judges' cadence) so a page that finishes
+         growing after the reader arrives still settles. The
+         document-end branch above is unchanged: at the true
+         bottom everything reveals, as round 26 pinned. */
+      rest.forEach(function (e) {
+        if (!e.getBoundingClientRect) return;
+        if (e.getBoundingClientRect().top < innerHeight) e.classList.add("in");
+      });
     };
     addEventListener("scroll", revealRest, { passive: true });
+    addEventListener("resize", revealRest);
     revealRest();
+    if (typeof setTimeout === "function") { setTimeout(revealRest, 1500); setTimeout(revealRest, 4000); }
 
     /* Run 32 (Dec 20, 2026): an anchor jump is a reveal too.
        Run 32's nav jumps landed on sections whose headings
@@ -2832,7 +2901,10 @@
          the state once, so the wipe/sketch treatment plays from
          the second slide onward exactly as it did before. The
          stylesheet's --r/--x defaults carry the same resolved
-         state, so slide 1 is full colour before any script runs. */
+         state, so slide 1 is full colour before any script runs.
+         (Run 35 rider: the reset described above is retired —
+         see the rearm note below. autoK now starts at 1 and
+         stays there on every slide.) */
       var imgReady = false, arrived = false, revealing = false, autoK = 1, capTimer = null, inView = false, firstSlide = true;
       /* Run 22 (Dec 20, 2026): the load gate gets a hard cap. Run 21
          measured the first slide still sketch/faded after 35-120+
@@ -2853,6 +2925,15 @@
          photo that loads before the cap still starts the reveal
          the moment it lands, exactly as in run 21. */
       var reveal = function (force) {
+        /* Run 35 (Dec 21, 2026): a resolved photo can never be
+           dipped. The reveal tween writes autoK from 0, so any
+           late call — the photo's load callback or the 2500ms
+           cap timer landing after the state already resolved —
+           would drop a full-colour photo back to the sketch or
+           dull base and replay the whole reveal over it. With
+           the state resolved (autoK 1, where it now starts and
+           stays), a reveal call is a no-op. */
+        if (autoK >= 1) return;
         if (firstSlide || revealing || !arrived || (!imgReady && !force)) return;
         revealing = true;
         if (capTimer) { clearTimeout(capTimer); capTimer = null; }
@@ -2898,15 +2979,29 @@
          the same gates as always. appliedOnce keeps the block's
          own first paint (which may land on a later beat when the
          browser restores a scrolled position) from counting as a
-         step: slide 1 is whichever slide the scene opens on. */
+         step: slide 1 is whichever slide the scene opens on.
+         Run 35 (Dec 21, 2026): THE REPLAY IS RETIRED. Run 35
+         photographed the mid-change state on 7 of 8 sites: the
+         incoming slide stood as a black-and-white sketch, a
+         desaturated wash or a near-black frame for ~5s before
+         the colour resolved — the re-arm below was the
+         mechanism (the reset dropped autoK to 0, and paint's
+         q/wq take the max of scroll progress and autoK, so the
+         frame fell back to the sketch/dull base until the
+         replayed tween, or the 2500ms cap plus the tween,
+         climbed back). Rounds 26 and 27 crossfaded the two
+         render branches but left this replay armed, which is
+         why their fixes never held live. A slide change now
+         changes only the caption: rearm is bookkeeping (the
+         first step ends the first slide, nothing more), the
+         reveal state stays resolved, and the incoming photo
+         stands in full colour from the first instant of every
+         change — the beats' own opacity crossfade is the whole
+         transition. drawK is left where it stands (drawn); it
+         has had no reader in paint since round 26. */
       var rearm = function () {
         if (!firstSlide) return;
         firstSlide = false;
-        autoK = 0; drawK = 0; revealing = false;
-        if (capTimer) { clearTimeout(capTimer); capTimer = null; }
-        if (sk) startDraw();
-        if (arrived) { capTimer = setTimeout(function () { reveal(true); }, 2500); reveal(false); }
-        if (paint) paint();
       };
       var appliedOnce = false;
       var applyBeat = function (n) {
@@ -3039,7 +3134,10 @@
              mode. The draw-in tween still runs on re-arm —
              drawK still advances — but the drawing it draws
              is the base the photo dissolves over, whole from
-             the first frame of the change. */
+             the first frame of the change. (Run 35 rider: the
+             re-arm no longer resets anything — see the rearm
+             note — so on a slide change autoK stays 1, q stays
+             1 and --o is written 1.000 at every instant.) */
           frame.style.setProperty("--o", (q * q).toFixed(3));
           if (sk && sk.style) sk.style.clipPath = "inset(0 0.0% 0 0)";
         }

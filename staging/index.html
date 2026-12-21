@@ -5282,6 +5282,34 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           if (/^ensuring$/i.test(verb || "")) return "checking the job with you";
           return "check the job with you";
         });
+      /* Run 35 (Dec 21, 2026): the ensured RESULT beyond
+         satisfaction — run 35 shipped "to ensure maximum
+         flavor" (site 5) and "We ensure every corner is
+         spotless." (site 8) on ready cards because this
+         family only landed ensure + satisfaction. Two
+         landings, mirroring the checker's widened entry:
+         ensure + a superlative amount + its noun trades the
+         promise for a plain process ("to ensure maximum
+         flavor" → "to bring out the flavor"); ensure +
+         (up to three words) + a promised end-state trades
+         the end-state word for a plain one and keeps the
+         sentence ("ensure every corner is spotless" →
+         "ensure every corner is clean", "ensures a spotless
+         finish" → "ensures a clean finish"). The keep() and
+         negation guards mirror the replace above. */
+      out = out.replace(/\b(ensures?|ensuring)\s+(?:maximum|total|complete)\s+(\w+)\b/gi,
+        function (m, verb, noun, off, whole) {
+          if (keep(m)) return m;
+          if (/\b(no|not|never|sin|nunca|ning[uú]n)\b[^.]{0,14}$/i.test(String(whole).slice(0, off))) return m;
+          return (/^ensuring$/i.test(verb || "") ? "bringing out the " : "bring out the ") + String(noun).toLowerCase();
+        });
+      out = out.replace(/\b(ensures?|ensuring)\s+((?:\w+\s+){0,3}?)(spotless|flawless|impeccable|perfect(?:ion)?)\b/gi,
+        function (m, verb, mid, outcome, off, whole) {
+          if (keep(m)) return m;
+          if (/\b(no|not|never|sin|nunca|ning[uú]n)\b[^.]{0,14}$/i.test(String(whole).slice(0, off))) return m;
+          var plain = /spotless/i.test(outcome) ? "clean" : (/perfect/i.test(outcome) ? "good" : "careful");
+          return verb + " " + mid + plain;
+        });
       /* Run 29 (Dec 20, 2026): the result+guaranteed family and
          the 100% satisfaction shape — run 29 shipped "Shine
          Guaranteed" and "ensure 100% satisfaction" on ready
