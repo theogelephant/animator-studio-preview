@@ -5081,6 +5081,60 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\bpara\s+su\s+satisfacci[oó]n\b/gi, "para usted"],
       [/\baut[eé]ntic[oa]s?\b/gi, ""],
       [/\bauthentic\b/gi, ""],
+      /* Run 34 (Dec 20, 2026): the run-34 cousins, in the
+         checker's own shapes.
+         (a) The authenticity noun drops like the adjective.
+         (b) Invented process times lose their specifics: the
+         stated starting hour drops, the stated resting time
+         drops back to the verb, the incomparable grade lands
+         on fresco.
+         (c) Premier drops; master keeps its trade noun.
+         (d) Tradition lands on classic/clásico — a plain
+         descriptor, not a heritage claim.
+         (e) Hand-made as a daily process lands on the fresh
+         family (baked by hand daily → baked fresh daily;
+         horneado a mano → horneado fresco). Hecho a mano with
+         a daily tail is already landed by the run-30 rule
+         above (fresc- plus the tail standing).
+         (f) Premium drops as an adjective; de alta calidad
+         lands on de calidad; estilo perfecto on estilo
+         limpio; perfect style/finish/results on clean.
+         (g) The perfect result lands on a finished-state
+         word (listo) or a review step.
+         The ensure-satisfaction family is NOT here: its
+         landing is a whole step sentence and it runs as a
+         dedicated replace below, ahead of the run-29 one.
+         A business's OWN given text using any of these
+         phrases survives through keep(), as with every rule
+         here. The checker carries every one of these
+         shapes. */
+      [/\bautenticidad\b/gi, ""],
+      [/\bauthenticity\b/gi, ""],
+      [/\bdesde las \d+ de la ma[ñn]ana\b/gi, ""],
+      [/\bfrom \d+(?::\d+)?\s*(?:a\.?m\.?|in the morning)\b/gi, ""],
+      [/\b(descansan)\b[^.]{0,40}?\bdurante\s+\d+\s*horas\b/gi, function (m, g) { return g; }],
+      [/\b(rests?)\s+for\s+\d+\s*hours?\b/gi, function (m, g) { return g; }],
+      [/\binigualable\b/gi, "fresco"],
+      [/\bunmatched flavo[u]?r\b/gi, "fresh flavor"],
+      [/\bpremier\b/gi, ""],
+      [/\bmaster\s+(barbers?|bakers?|chefs?|stylists?|detailers?|technicians?)\b/gi, function (m, g) { return m.charAt(0) === "M" ? g.charAt(0).toUpperCase() + g.slice(1) : g; }],
+      [/\bmaestro\s+(barbero|panadero|cocinero)s?\b/gi, function (m, g) { return m.charAt(0) === "M" ? g.charAt(0).toUpperCase() + g.slice(1) : g; }],
+      [/\bthe\s+(\w+)\s+tradition\b/gi, function (m, g) { return (m.charAt(0) === "T" ? "The " : "the ") + g + " classic"; }],
+      [/\buna\s+tradici[óo]n\b/gi, "un clásico"],
+      [/\bla\s+tradici[óo]n\b/gi, "el clásico"],
+      [/\btradici[óo]n\s+(de|del)\b/gi, function (m, g) { return "clásico " + g; }],
+      [/\bbaked\s+by\s+hand\s+daily\b/gi, "baked fresh daily"],
+      [/\bbaked\s+by\s+hand\b/gi, "baked fresh"],
+      [/\bby\s+hand\s+daily\b/gi, "fresh daily"],
+      [/\bhorneado\s+a\s+mano\b/gi, "horneado fresco"],
+      [/\bpremium\s+/gi, ""],
+      [/\bde\s+alta\s+calidad\b/gi, "de calidad"],
+      [/\bhigh[- ]quality\b/gi, "quality"],
+      [/\bestilo\s+perfecto\b/gi, "estilo limpio"],
+      [/\bperfect\s+(style|finish|results?)\b/gi, function (m, g) { return "clean " + g; }],
+      [/\bwe\s+leave\s+it\s+perfect\b/gi, function (m) { return m.charAt(0) === "W" ? "We check it with you" : "we check it with you"; }],
+      [/\bqueda\s+perfect[oa]\b/gi, "queda listo"],
+      [/\bdejamos\s+(todo\s+)?perfect[oa]\b/gi, function (m, g) { return "dejamos " + (g || "") + "listo"; }],
       /* Run 10 (Dec 19, 2026): the families the checker blocks on that
          this backstop never covered — certified, awards, #1/best, time
          promises, same-day/24-7, certification-grade eco, rated N.
@@ -5199,6 +5253,34 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           if (/results/i.test(m)) return "careful work";
           if (/100/.test(m)) return "done right";
           return "lasting work";
+        });
+      /* Run 34 (Dec 20, 2026): the ensure-satisfaction family,
+         reclassified as a result guarantee (see the checker's
+         run-34 note). This pass used to MANUFACTURE the phrase:
+         the run-29 replace below lands "ensure 100%
+         satisfaction" on "your satisfaction", leaving "ensure
+         your satisfaction" standing, and rounds 23-32 held
+         that landing checker-safe on purpose. Run 34 shipped
+         the phrase twice on ready cards as a customer-facing
+         promise, so the family is a guarantee now and its
+         landing is a plain review step with no satisfaction
+         word in it: "We ensure your satisfaction before
+         handing over your car" lands on "We check the job with
+         you before handing over your car"; a fill's own "to
+         ensure satisfaction" lands on "to check the job with
+         you". This replace runs BEFORE the run-29 one, so the
+         100% shape is consumed whole here and never reaches
+         the old landing. The facts keep() and the negation
+         guard mirror the replaces around it. */
+      out = out.replace(/\b(ensures?|ensuring)\s+(?:100\s*%\s*)?(?:your\s+|our\s+|complete\s+|total\s+)?satisfaction\b|\bsatisfaction\s+ensured\b|\baseguramos\s+(?:tu|su|la)\s+satisfacci[óo]n\b|\bsatisfacci[óo]n\s+asegurada\b/gi,
+        function (m, verb, off, whole) {
+          if (keep(m)) return m;
+          if (/\b(no|not|never|sin|nunca|ning[uú]n)\b[^.]{0,14}$/i.test(String(whole).slice(0, off))) return m;
+          if (/satisfacci/i.test(m)) return "revisamos el trabajo contigo";
+          if (/^satisfaction/i.test(m)) return "checked together";
+          if (/^ensures$/i.test(verb || "")) return "checks the job with you";
+          if (/^ensuring$/i.test(verb || "")) return "checking the job with you";
+          return "check the job with you";
         });
       /* Run 29 (Dec 20, 2026): the result+guaranteed family and
          the 100% satisfaction shape — run 29 shipped "Shine

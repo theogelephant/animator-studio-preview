@@ -411,6 +411,63 @@
     { re: /\bfor\s+your\s+satisfaction\b|\bpara\s+su\s+satisfacci[oó]n\b/gi, what: "satisfaction as a promise (for your satisfaction)" },
     { re: /\baut[eé]ntic[oa]s?\b|\bauthentic\b/gi, what: "authentic / auténtico" },
     /* Run 32 claims:end */
+    /* Run 34 claims:start */
+    /* Run 34 (Dec 20, 2026): the cousins run 34 shipped past
+       the run-32 table — every shape below is a run-34 verbatim
+       or its immediate family.
+       (a) The authenticity NOUN (site 3's "AUTENTICIDAD
+       CUBANA"): run 32 covered the adjective (auténtico,
+       authentic); the noun forms slipped through.
+       (b) Invented process times and rituals (site 3's
+       "Amasamos con amor desde las 4 de la mañana. Nuestras
+       masas descansan durante 24 horas para un sabor
+       inigualable."): a workday starting at a stated hour, a
+       dough resting a stated number of hours, an
+       incomparable-grade flavor. Process color is fine;
+       invented specifics are claims.
+       (c) Premier and master (site 4's "Miami's Premier
+       Barbering", "master barber"): rank titles nobody
+       conferred. Master must carry its trade noun — the bare
+       word in prose is not this shape.
+       (d) Tradition standing alone (site 5's "The Miami
+       tradition."): the determiner shapes, EN and ES. Run 32
+       tied traditional to partners; the bare noun as a
+       heritage claim slipped through.
+       (e) Hand-made as a daily process (site 5's "baked by
+       hand daily"): run 30 covered handmade as an adjective
+       on objects; the process forms are the same claim in an
+       apron.
+       (f) Premium as a grade (site 6's "Premium Grounds Care"
+       tagline, site 7's "Productos de alta calidad" and
+       "estilo perfecto"): premium, de alta calidad,
+       high-quality, perfect riding a style/finish/result. A
+       service NAME carrying the word keeps the name
+       exemption, like every entry here.
+       (g) The perfect result (site 8's "We leave it
+       perfect."): a finished-state promise.
+       (h) Ensure satisfaction (site 2's "We ensure your
+       satisfaction before handing over your car.", site 6's
+       "We check your work to ensure satisfaction.") —
+       RECLASSIFIED as a result guarantee. Rounds 23-32 kept
+       "ensure your satisfaction" safe on purpose: it was the
+       neutralizer's own landing for the 100% shape, and the
+       checker was never to eat the pipeline's output. Run 34
+       shipped the phrase twice on ready cards, written as a
+       promise to the customer — and a promise is a guarantee
+       whichever side of the pipeline wrote it. The
+       neutralizer's landing for the whole family is now a
+       plain review step with no satisfaction word in it (see
+       index.html), so the pipeline still cannot eat itself.
+       The neutralizer carries every one of these shapes. */
+    { re: /\bautenticidad\b|\bauthenticity\b/gi, what: "autenticidad / authenticity" },
+    { re: /\bdesde las \d+ de la ma[ñn]ana\b|\bfrom \d+(?::\d+)?\s*(?:a\.?m\.?|in the morning)\b|\bdescansan(?:\s+\w+){0,3}?\s+durante\s+\d+\s*horas\b|\brests?\s+for\s+\d+\s*hours?\b|\binigualable\b|\bunmatched flavo[u]?r\b/gi, what: "an invented process time or ritual (desde las 4 de la mañana, masas descansan durante 24 horas)" },
+    { re: /\bpremier\b|\bmaster\s+(?:barbers?|bakers?|chefs?|stylists?|detailers?|technicians?)\b|\bmaestro\s+(?:barbero|panadero|cocinero)s?\b/gi, what: "premier / master (a rank title)" },
+    { re: /\bthe\s+(?:\w+\s+)?tradition\b|\buna\s+tradici[óo]n\b|\bla\s+tradici[óo]n\b|\btradici[óo]n\s+(?:de|del)\b/gi, what: "tradition as a claim (the Miami tradition)" },
+    { re: /\bbaked\s+by\s+hand\b|\bby\s+hand\s+daily\b|\bhorneado\s+a\s+mano\b|\bhecho\s+a\s+mano\s+(?:a\s+diario|todos\s+los\s+d[ií]as)\b/gi, what: "hand-made as a daily process (baked by hand daily)" },
+    { re: /\bpremium\b|\bde\s+alta\s+calidad\b|\bhigh[- ]quality\b|\bestilo\s+perfecto\b|\bperfect\s+(?:style|finish|results?)\b/gi, what: "premium as a grade (premium, de alta calidad)" },
+    { re: /\bwe\s+leave\s+it\s+perfect\b|\bqueda\s+perfect[oa]\b|\bdejamos\s+(?:todo\s+)?perfect[oa]\b/gi, what: "a perfect-result promise (we leave it perfect)" },
+    { re: /\bensure[sd]?\s+(?:100\s*%\s*)?(?:your\s+|our\s+|complete\s+|total\s+)?satisfaction\b|\bensuring\s+satisfaction\b|\bsatisfaction\s+ensured\b|\baseguramos\s+(?:tu|su|la)\s+satisfacci[óo]n\b|\bsatisfacci[óo]n\s+asegurada\b/gi, what: "ensure satisfaction (a result guarantee)" },
+    /* Run 34 claims:end */
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
@@ -517,7 +574,7 @@
     if (claimHits.length) add(BLOCK, "claims",
       "It makes claims nobody gave us (like licensed and insured, years in business, time promises, ratings or reviews).",
       "Tiene afirmaciones que nadie nos dio (licencia y seguro, años, promesas de tiempo, estrellas o reseñas).",
-      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1 and other superlatives (la mejor, a place's favorite, most), years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties (including satisfaction guaranteed and 100% satisfaction), star ratings, reviews or testimonials, eco/safety claims, traditional-process claims, imported-origin claims and invented process times, heritage and recipe claims (family recipes or recipes shared/passed across generations, family traditions), locally-sourced claims, handmade claims (hecha a mano, handmade), a satisfaction guarantee or any guarantee stated as a noun phrase, favorite used as a popularity title (a favorite, la favorita), traditional attached to an object, tool or process (horno tradicional, a traditional oven), and 'to perfection' result claims, secret recipes or sauces (secret sauce, salsa secreta), guarantees stated as a verb (garantizar, to guarantee), artesanal or artisanal as a grade, traditional attached to a nationality or a food (pizza tradicional italiana, a traditional razor shave), family recipes wearing a heritage tail (brought to life, with love), generations of techniques or another duration tied to a craft noun, local farms or granjas locales, finest and top-notch grades, satisfaction stated as a promise (for your satisfaction, para su satisfacción), and authentic or auténtico grades. Replace them with plain descriptions of the services. Do this in English and Spanish.",
+      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1 and other superlatives (la mejor, a place's favorite, most), years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties (including satisfaction guaranteed and 100% satisfaction), star ratings, reviews or testimonials, eco/safety claims, traditional-process claims, imported-origin claims and invented process times, heritage and recipe claims (family recipes or recipes shared/passed across generations, family traditions), locally-sourced claims, handmade claims (hecha a mano, handmade), a satisfaction guarantee or any guarantee stated as a noun phrase, favorite used as a popularity title (a favorite, la favorita), traditional attached to an object, tool or process (horno tradicional, a traditional oven), and 'to perfection' result claims, secret recipes or sauces (secret sauce, salsa secreta), guarantees stated as a verb (garantizar, to guarantee), artesanal or artisanal as a grade, traditional attached to a nationality or a food (pizza tradicional italiana, a traditional razor shave), family recipes wearing a heritage tail (brought to life, with love), generations of techniques or another duration tied to a craft noun, local farms or granjas locales, finest and top-notch grades, satisfaction stated as a promise (for your satisfaction, para su satisfacción), authentic or auténtico grades and the authenticity noun (autenticidad, authenticity), invented process times and rituals (a stated starting hour like desde las 4 de la mañana, a stated resting time like masas descansan durante 24 horas, an incomparable flavor), premier or master rank titles (premier, master barber), tradition standing alone as a heritage claim (the Miami tradition, una tradición), hand-made stated as a daily process (baked by hand daily, horneado a mano), premium used as a grade (premium, de alta calidad, high-quality, estilo perfecto), a perfect-result promise (we leave it perfect, queda perfecto), and satisfaction stated as something the business ensures (ensure your satisfaction, satisfaction ensured, satisfacción asegurada) — that is a result guarantee. Replace them with plain descriptions of the services. Do this in English and Spanish.",
       claimHits);
 
     /* 2a-bis. a word doubled on the spot (Run 30, Dec 20,
@@ -593,19 +650,70 @@
        rule this is a copy flag, not a claim: the neutralizer
        is not taught it, because finishing a sentence is an
        edit, not a landing. */
+    /* Run 34 (Dec 20, 2026): the floor goes, and a second
+       limb joins. Run 34 shipped the fragments the floor was
+       built to excuse: "Mulching and" and "Productos de" —
+       two-word parts ending on the same function words —
+       plus two fragments that end on a NOUN: "your
+       satisfaction." and "…Our master", the tails and heads
+       of sentences that were never finished. (A) A part
+       ending on a dangling function word now flags at ANY
+       length: there is no legitimate line, long or short,
+       that ends on one, and a kicker that does ("Welcome
+       to" standing alone) is a fragment on the page, not a
+       design element — the round-33 floor's one protected
+       case is given up deliberately, because run 34 proved
+       the floor was the hole. (B) A part of three words or
+       fewer that OPENS on a possessive (your, our, my, su,
+       tu, nuestro…) and contains no verb is the head or
+       tail of a sentence, not a label: labels on these
+       pages are service names (exempt above), imperatives
+       and finished lines, and a possessive fragment is none
+       of those. Both limbs keep the facts exemption and the
+       service-name exemption, exactly as before.
+       Three guards keep the rule off text that is not prose,
+       all learned from the frame's own pages the day the
+       floor came out: the frame's own chrome labels are a
+       closed vocabulary and are exempt as exact parts (the
+       price markers From/Desde, the language toggles EN/ES,
+       the footer credit, the work heading — the frame's own
+       supplied text, the same standing the facts exemption
+       gives Seba's); a part whose last word carries a digit
+       is a price or number line, not a sentence (the joined
+       segment "From$45" cleans to the bare word "from" —
+       the digit guard is what keeps it a price); and a short
+       imperative is a finished line even when its last word
+       is a particle ("Come in." is a complete sentence —
+       "Mulching and" opens on no verb and still flags). */
     var DANGLE = { with: 1, the: 1, a: 1, an: 1, and: 1, or: 1, for: 1, to: 1, of: 1, in: 1, on: 1, at: 1, by: 1, from: 1,
                    de: 1, con: 1, y: 1, o: 1, en: 1, para: 1, por: 1, el: 1, la: 1, los: 1, las: 1, un: 1, una: 1, al: 1, del: 1 };
+    var POSS_OPEN = { your: 1, our: 1, my: 1, his: 1, her: 1, their: 1, su: 1, tu: 1, sus: 1, tus: 1,
+                      nuestro: 1, nuestra: 1, nuestros: 1, nuestras: 1 };
+    var FRAG_VERB = { is: 1, are: 1, was: 1, were: 1, be: 1, has: 1, have: 1, do: 1, does: 1, come: 1, comes: 1, go: 1, goes: 1,
+                      get: 1, gets: 1, book: 1, call: 1, see: 1, try: 1, visit: 1, order: 1, shop: 1, view: 1, read: 1, watch: 1,
+                      meet: 1, join: 1, start: 1, stop: 1, look: 1, make: 1, makes: 1, take: 1, takes: 1, give: 1, gives: 1,
+                      sign: 1, check: 1, walk: 1, drop: 1, swing: 1, hang: 1, sit: 1, stand: 1, pull: 1, push: 1, turn: 1,
+                      es: 1, son: 1, está: 1, están: 1, viene: 1, vienen: 1, pide: 1, llama: 1, reserva: 1, compra: 1,
+                      prueba: 1, visita: 1, mira: 1, conoce: 1, llega: 1, llegamos: 1, hacemos: 1, hace: 1, hacen: 1 };
+    var LABEL_OK = { "from": 1, "desde": 1, "en": 1, "es": 1, "website by": 1, "sitio web por": 1,
+                     "our work": 1, "nuestro trabajo": 1 };
     var dangleHits = [], dangleSeen = {};
     var factsFlat = facts ? facts.replace(/[^a-záéíóúñü ]/gi, "") : "";
     tp.segments.concat(tp.attrs).forEach(function (part) {
       if (protectedNames[norm(part).toLowerCase()]) return; /* a service name, not prose */
       var t = norm(part);
-      var words = t.split(" ");
-      if (words.length < 4) return; /* a label, not a sentence */
-      var last = words[words.length - 1].toLowerCase().replace(/[^a-záéíóúñü]/gi, "");
-      if (!DANGLE[last]) return;
+      var words = t.split(" ").filter(function (w) { return !!w; });
+      if (!words.length) return;
+      var clean = words.map(function (w) { return w.toLowerCase().replace(/[^a-záéíóúñü]/gi, ""); });
+      if (LABEL_OK[clean.join(" ")]) return; /* the frame's own chrome */
+      if (/\d/.test(words[words.length - 1])) return; /* a price or number line, not prose */
+      var last = clean[clean.length - 1];
       var tail = words.slice(-3).join(" ").toLowerCase().replace(/[^a-záéíóúñü ]/gi, "");
       if (factsFlat && factsFlat.indexOf(tail) >= 0) return; /* Seba typed it himself */
+      var hit = !!DANGLE[last];
+      if (hit && words.length <= 3 && FRAG_VERB[clean[0]]) hit = false; /* a short imperative is finished: "Come in." */
+      if (!hit && words.length <= 3 && POSS_OPEN[clean[0]] && !clean.some(function (w) { return !!FRAG_VERB[w]; })) hit = true;
+      if (!hit) return;
       if (dangleSeen[t]) return;
       dangleSeen[t] = 1;
       dangleHits.push(t.length > 60 ? "…" + t.slice(-57) : t);
@@ -613,7 +721,7 @@
     if (dangleHits.length) add(BLOCK, "dangling-end",
       "A sentence stops mid-phrase, ending on a word like 'with', 'the' or 'de' with nothing after it.",
       "Una frase se corta a mitad, terminando en una palabra como 'con', 'la' o 'de' sin nada después.",
-      "Finish every sentence: a line may not end on a preposition, article or conjunction ('with', 'the', 'a', 'de', 'con', 'y'). Complete the thought or cut the dangling word. Do this in English and Spanish.",
+      "Finish every sentence: a line may not end on a preposition, article or conjunction ('with', 'the', 'a', 'de', 'con', 'y'), however short the line is, and a short fragment that opens on a possessive and never reaches a verb ('your satisfaction.', 'our master') is not a finished line either. Complete the thought or cut the fragment. Do this in English and Spanish.",
       dangleHits);
 
     /* 2b. an accent color must exist (Run 29, Dec 20, 2026).
@@ -756,6 +864,63 @@
       "Una fila de precio está mal escrita (el monto dos veces, el marcador dos veces, el marcador después del monto, un paréntesis dentro de la fila, o una unidad con dos conectores como 'por mes por acre').",
       "Write each price once: the marker first, then the amount ('From $199' / 'Desde $199'). Never the amount twice on one row, never the marker twice, never the marker after the amount, never a bracketed aside inside a row (the example-prices label belongs to the section heading, not a row), and give each row one unit with one connector ('per month', never 'per month per acre').",
       rowHits);
+
+    /* 4c. a price heading must be its service's name, whole
+       (Run 34, Dec 20, 2026). Run 34's price headings came back
+       with damaged tails: "Move-In / Move-Out Clean" printed as
+       "Move-In / Move-Out", "Interior Window Wash" as "Interior
+       Window Set". No transform in the frame produces those
+       shapes — the word "Set" exists nowhere in the frame's
+       code — the fill's prices list carried a second, damaged
+       copy of the name, and nothing compared the two lists.
+       Now they are compared: a prices-list heading that is a
+       service name with its tail damaged — the name's own words
+       minus a trailing word or more (a strict word prefix), or
+       the name with only its last word swapped — blocks, with
+       the instruction to copy the service name exactly. A
+       heading matching a service whole, or sharing no such
+       relation with any service, is the fill's own wording and
+       stands. (Run 34 site 7's shape — a heading sharing no
+       word order with its service at all, "Diseño de Arte" for
+       "Arte en Uñas" — is a fill rewrite, not tail damage, and
+       is this rule's stated limit.) Service-name candidates are
+       the services section's name-length data pairs, the same
+       pool the claims scan protects; the facts exemption
+       applies, as everywhere. */
+    (function () {
+      var svcNames = [];
+      Object.keys(protectedNames).forEach(function (k) {
+        var w = k.split(" ").filter(function (x) { return !!x; });
+        if (w.length >= 2 && w.length <= 8) svcNames.push(w);
+      });
+      if (!svcNames.length) return;
+      var headSeen = {}, headHits = [];
+      (html.match(/<ul class="pl">[\s\S]*?<\/ul>/g) || []).forEach(function (frag) {
+        var re = /<h3[^>]*data-en="([^"]*)"\s+data-es="([^"]*)"/g, mm;
+        while ((mm = re.exec(frag))) {
+          [mm[1], mm[2]].forEach(function (h0) {
+            var h = norm(decodeEntities(h0)).toLowerCase();
+            if (!h || headSeen[h]) return;
+            headSeen[h] = 1;
+            if (protectedNames[h]) return; /* the name itself, whole */
+            if (facts && facts.indexOf(h) >= 0) return; /* Seba supplied it */
+            var hw = h.split(" ").filter(function (x) { return !!x; });
+            if (hw.length < 2) return;
+            for (var si = 0; si < svcNames.length; si++) {
+              var sw = svcNames[si];
+              var prefix = hw.length < sw.length && hw.every(function (w, i) { return w === sw[i]; });
+              var tailSwap = hw.length === sw.length && hw.length >= 3 && hw.slice(0, -1).every(function (w, i) { return w === sw[i]; }) && hw[hw.length - 1] !== sw[sw.length - 1];
+              if (prefix || tailSwap) { headHits.push(h0); break; }
+            }
+          });
+        }
+      });
+      if (headHits.length) add(BLOCK, "price-name-mismatch",
+        "A price heading is a damaged copy of a service name (its last word is missing or swapped).",
+        "Un encabezado de precio es una copia dañada del nombre de un servicio (le falta la última palabra o está cambiada).",
+        "Copy each service's name into its price heading exactly, word for word, in both languages — never a shortened or reworded copy ('Move-In / Move-Out Clean', never 'Move-In / Move-Out'; 'Interior Window Wash', never 'Interior Window Set').",
+        headHits);
+    })();
 
     /* 5. legal: forms need a real privacy link; Terms/Privacy must be links */
     var hasForm = /<form\b|<input\b(?![^>]*type=["']?(hidden|range)\b)|<textarea\b|<select\b/i.test(html);

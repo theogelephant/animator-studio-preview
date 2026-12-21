@@ -84,8 +84,20 @@
        ("starting price per 6-inc", "starting price for multi"). Cut at
        the last space that keeps most of the budget instead; only one
        unbroken word longer than the budget is still cut hard. */
+    /* Run 34 (Dec 20, 2026): the 60% condition goes. Run 34 shipped
+       captions cut mid-word again — "eco-friendl", "Fil", "for t" —
+       every one a window whose last space sat at or under 60% of the
+       budget (a spaceless run of hyphenated compounds, a short first
+       word), where the old rule kept the hard slice and cut inside a
+       word. The cut now ALWAYS lands on the last space inside the
+       budget, however early it sits, and trailing punctuation comes
+       off as before; the hard slice remains only for the run-7 case
+       that has no space at all — one unbroken word longer than the
+       budget, which has no boundary to cut on. A caption that loses
+       more of its tail to an early space is a shorter caption; a
+       caption cut inside a word is a broken one. */
     var cut = s.slice(0, m), sp = cut.lastIndexOf(" ");
-    if (sp > m * 0.6) cut = cut.slice(0, sp).replace(/[\s,;:.]+$/, "");
+    if (sp > 0) cut = cut.slice(0, sp).replace(/[\s,;:.]+$/, "");
     return cut;
   }
   function bi(v, max, fallbackEn, fallbackEs) {
@@ -448,6 +460,18 @@
     if (!u) return null;
     return { url: u, alt: bi(p.alt, 160) };
   }
+  /* Run 34 (Dec 20, 2026): a photo's identity for the no-repeat
+     registers is its URL without the query string or fragment.
+     The stock libraries serve one photo at many sizes — the same
+     picture as ?w=1600 on one placement and ?w=800 on another —
+     and both registers keyed on the full string saw two different
+     photos where the page showed one picture twice (run 34: the
+     contact block re-showed the story's house photo, a services
+     photo and the hero on sites 1, 3 and 7, every one past both
+     registers). Rendering keeps the URL exactly as given; only
+     the register keys are normalized, in the taken register and
+     in the assembly audit alike. */
+  function pkey(p) { return p ? String(p.url || "").split(/[?#]/)[0] : ""; }
   function digits(s) { return String(s || "").replace(/\D/g, ""); }
   function telHref(phone) { var d = digits(phone); if (d.length === 10) d = "1" + d; return d.length >= 11 ? "tel:+" + d : ""; }
   function t2(b, tag, cls, extra) { /* bilingual element */
@@ -1054,11 +1078,11 @@
     /* Dec 18 run 5: a missing photo is never filled with one the page already shows (that was the x5 repeats).
        A missing story photo borrows a spare gallery photo, else the story section is left out. */
     var galleryIn = (Array.isArray(fill.gallery) ? fill.gallery : []).map(photo).filter(Boolean);
-    var taken = {}; taken[heroPhoto.url] = 1;
-    function spare() { for (var gi = 0; gi < galleryIn.length; gi++) if (!taken[galleryIn[gi].url]) { var gp = galleryIn.splice(gi, 1)[0]; taken[gp.url] = 1; return gp; } return null; }
+    var taken = {}; taken[pkey(heroPhoto)] = 1;
+    function spare() { for (var gi = 0; gi < galleryIn.length; gi++) if (!taken[pkey(galleryIn[gi])]) { var gp = galleryIn.splice(gi, 1)[0]; taken[pkey(gp)] = 1; return gp; } return null; }
     var after = photo(S.after);
-    if (after && taken[after.url]) after = null;
-    if (after) taken[after.url] = 1; else after = spare();
+    if (after && taken[pkey(after)]) after = null;
+    if (after) taken[pkey(after)] = 1; else after = spare();
     var noStory = !after;
     if (noStory) { after = heroPhoto; warnings.push("no second photo for the story: story section left out"); }
     var before = photo(S.before);
@@ -1073,8 +1097,8 @@
        a kept before is marked taken so services, the gallery
        and the contact block cannot pick it up again. */
     if (mode === "wipe") {
-      if (before && taken[before.url]) before = null;
-      if (before) taken[before.url] = 1;
+      if (before && taken[pkey(before)]) before = null;
+      if (before) taken[pkey(before)] = 1;
     }
     /* no real before photo: the same finished photo starts dulled (no "before" claim on the page), and the seam washes it clean */
     var dullBase = mode === "wipe" && !before;
@@ -1201,12 +1225,12 @@
       }
     });
     if (services.length < 2) throw new Error("need at least 2 services");
-    services.forEach(function (s) { if (s.photo && taken[s.photo.url]) s.photo = null; if (s.photo) taken[s.photo.url] = 1; });
+    services.forEach(function (s) { if (s.photo && taken[pkey(s.photo)]) s.photo = null; if (s.photo) taken[pkey(s.photo)] = 1; });
     services.forEach(function (s) { if (!s.photo) { s.photo = spare(); if (!s.photo) warnings.push("service \"" + s.name.en + "\" has no photo: a name panel shows instead"); } });
 
     var process = (Array.isArray(fill.process) ? fill.process : []).slice(0, 3).map(function (p) { return { title: bi(p && p.title, 50), text: bi(p && p.text, 180) }; }).filter(function (p) { return p.title.en; });
-    var gallery = galleryIn.filter(function (g0) { if (taken[g0.url]) return false; taken[g0.url] = 1; return true; }).slice(0, 6);
-    if (gallery.length && gallery.length < 3) { galleryIn = gallery.concat(galleryIn); gallery.forEach(function (g1) { delete taken[g1.url]; }); gallery = []; }
+    var gallery = galleryIn.filter(function (g0) { if (taken[pkey(g0)]) return false; taken[pkey(g0)] = 1; return true; }).slice(0, 6);
+    if (gallery.length && gallery.length < 3) { galleryIn = gallery.concat(galleryIn); gallery.forEach(function (g1) { delete taken[pkey(g1)]; }); gallery = []; }
     /* run 5: the contact block only gets a photo nothing else on the page shows */
     contactPhoto = spare() || (gallery.length > 3 ? gallery.pop() : null);
     var prices = (Array.isArray(fill.prices) ? fill.prices : []).slice(0, 10).map(function (x) {
@@ -1220,7 +1244,13 @@
          carries the marker. Client builds keep the fill's flag: a real
          business's exact monthly price is theirs to state. */
       var from = !!(x && x.from) || (sample && /month|year|mensual|mes|año|ano/i.test(unit.en + " " + unit.es));
-      var price = cleanPrice(x && x.price, 16);
+      /* Run 34 (Dec 20, 2026): the cap is 24, level with the
+         services call above. At 16 a price carrying its unit in
+         the string ("$85.00 per 6 inch cake") was cut to
+         "$85.00 per 6" — the row printed a unit fragment, and
+         run 34 site 5's cake row lost its unit the same way.
+         A price string the fill wrote whole renders whole. */
+      var price = cleanPrice(x && x.price, 24);
       var pname = bi(x && x.name, 60), pnote = bi(x && x.note, 140);
       /* Run 14: a card that renders a marked price carries the marker
          only on the price line — scrub a price-head repetition out of
@@ -1314,8 +1344,12 @@
        are claimed once, as the after photo. */
     (function () {
       var seen = {};
-      function dup(p) { return !!(p && seen[p.url]); }
-      function claim(p) { if (p) seen[p.url] = 1; }
+      /* Run 34 (Dec 20, 2026): the audit claims by photo
+         identity (pkey), not by the raw URL string — the same
+         normalization the taken register uses, so a photo the
+         library served at two sizes is one photo to both. */
+      function dup(p) { return !!(p && seen[pkey(p)]); }
+      function claim(p) { if (p) seen[pkey(p)] = 1; }
       claim(heroPhoto);
       if (!noStory) {
         claim(after);
@@ -1531,14 +1565,40 @@
          or a blend of the two — never a strip, a circle or a
          blank. This rule outranks the shared circle rule above
          (two classes against one); the circle rule still
-         stands for the stylesheet's pre-script default, and
-         wipe mode is untouched. --o defaults to 1, so slide 1
-         is full colour before any script runs, exactly as
-         round 26 left it. */
+         stands for the stylesheet's pre-script default. (The
+         wipe branch stood untouched by this round; run 34
+         converted it the same way — see the rules below.) --o
+         defaults to 1, so slide 1 is full colour before any
+         script runs, exactly as round 26 left it. */
       ".story-sketchmode .story-real{clip-path:none;opacity:var(--o,1)}",
       ".story-wipe .story-real{clip-path:inset(0 0 0 var(--x,0%))}",
       ".story-seam{position:absolute;top:0;bottom:0;left:var(--x,100%);width:2px;background:var(--acc);box-shadow:0 0 24px 4px color-mix(in srgb,var(--acc) 70%,transparent);display:none}",
       ".story-wipe .story-seam{display:block}",
+      /* Run 34 (Dec 20, 2026): the wipe change is a crossfade
+         too. Round 26 converted the sketch branch and left the
+         wipe on its clip, and run 34's poster build was caught
+         mid-change in exactly the composition round 26 killed
+         on the sketch side: the dulled base standing on the
+         left two-thirds, the full-colour photo clipped in on
+         the right, the accent seam as a vertical divider
+         between them. The wipe now renders like the sketch: the
+         real photo stands whole over the base (the before
+         photo, or the finished photo dulled) and dissolves in
+         on the frame's --o, which paint drives from the same
+         progress that used to drive the clip (see paint). The
+         clip rule above stays as the pre-script default (--x
+         rests at 0%, fully open, before any script runs) and
+         this rule outranks it at equal specificity by coming
+         after it; the seam — the divider made visible — is
+         retired in wipe mode by the same means. At every
+         instant the frame shows the base, the photo, or a blend
+         of the two: never a partial clip, never a divider. The
+         scroll still washes before into after; it washes by
+         dissolving, the trade round 26 already accepted on the
+         sketch side. --o defaults to 1, so slide 1 is full
+         colour before any script runs. */
+      ".story-wipe .story-real{clip-path:none;opacity:var(--o,1)}",
+      ".story-wipe .story-seam{display:none}",
       ".story-dull{filter:grayscale(.5) sepia(.65) hue-rotate(30deg) saturate(.65) brightness(.5) contrast(1.25)}",
       ".story-wipe .story-frame img{object-position:50% 78%}",
       ".beats{position:absolute;left:0;right:0;bottom:0;padding:24px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;min-height:40%;display:flex;align-items:flex-end}",
@@ -1628,6 +1688,21 @@
          reaches is now indistinguishable from no frame at
          all, on every skeleton, judges or no judges. */
       ".js .c-photo{opacity:0;height:0;overflow:hidden;transition:opacity .7s ease}.js .c-photo.ld{opacity:1}.js .c-photo.ld{height:auto}",
+      /* Run 34 (Dec 20, 2026): a loaded contact photo is
+         BOUNDED. Rounds 28-33 policed the frame's footprint
+         before the photo arrived; run 34's holes were AFTER it
+         arrived: a portrait library photo at the column's full
+         width stands 700-900px tall, and the grid row — and
+         with it the section — grew to the photo, leaving the
+         facts standing at the top of a tall empty field on 7
+         of 8 sites. The photo now caps at 520px and covers its
+         frame (the frame keeps the photo's width and the
+         height the cap leaves, the image centre-cropped by
+         object-fit, never stretched): the section's height is
+         the taller of the facts and a bounded photo, on every
+         build. The pre-load rules above are untouched — an
+         unjudged frame still reserves nothing. */
+      ".c-photo img{max-height:520px;object-fit:cover}",
       "form.cf{display:grid;gap:14px}form.cf label{font-size:14px;color:var(--stone)}",
       "form.cf input,form.cf select,form.cf textarea{width:100%;font:16px/1.4 var(--body);padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--paper) 18%,transparent);background:var(--ink2);color:var(--paper)}",
       "form.cf textarea{min-height:110px;resize:vertical}.cf-ok{color:var(--acc);margin:0}",
@@ -1649,7 +1724,17 @@
          at natural height — the hole has no layout left to live
          in. And a solo facts block spreads across the width as
          a finished band instead of a column in an empty field. */
-      "@media(min-width:900px){.c-grid{grid-template-columns:1fr;gap:80px}.c-grid:has(form.cf),.c-grid:has(.c-photo.ld){grid-template-columns:.9fr 1.1fr}.c-grid.solo{grid-template-columns:1fr}.c-grid.solo .facts{display:flex;flex-wrap:wrap;gap:22px 64px;align-items:flex-start}}",
+      "@media(min-width:900px){.c-grid{grid-template-columns:1fr;gap:80px}.c-grid:has(form.cf),.c-grid:has(.c-photo.ld){grid-template-columns:.9fr 1.1fr}.c-grid.solo{grid-template-columns:1fr}.c-grid.solo .facts{display:flex;flex-wrap:wrap;gap:22px 64px;align-items:flex-start}.c-grid{align-items:start}}",
+      /* Run 34 (Dec 20, 2026): the two-column grid no longer
+         STRETCHES its children. align-items:start (the last rule
+         in the media block above) ends the facts box at its own
+         content in every branch — photo displayed, form, or
+         neither — where the grid's default stretch used to hold
+         the facts box open to the taller column's height, an
+         empty area inside the box itself (run 34 sites 1, 2, 4,
+         5, 6, 7, 8, beside or below the facts). Together with
+         the photo cap above, every box in the section now ends
+         where its content ends. */
       /* phone: Seba's ~7,000px ceiling at 390px (batch test Dec 17 found 7,900px) */
       "html{overflow-x:clip}@media(max-width:899px){.nav{gap:12px}.wm{font-size:" + Math.max(15, Math.min(27, Math.floor(232 / (Math.max(name.length, 1) * 0.56)))) + "px;min-width:0;flex:0 1 auto}.navr{flex:0 0 auto}}" +
       "@media(max-width:899px){.proc{padding:64px 0}.steps{gap:12px;margin-top:26px}.step{display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:18px 20px}.step::before{grid-row:span 2;font-size:34px;margin:0}.step h3{font-size:19px}.contact{padding:64px 0 84px}.prices{padding-top:64px;padding-bottom:64px}.pl li{padding:16px 0}.svc{padding-top:64px;padding-bottom:64px}.work{padding-top:60px;padding-bottom:60px}}",
@@ -1919,7 +2004,7 @@
     function bgTreatRule(props) {
       return BG_SECTIONS.split(",").map(function (s) { return "html[data-bgtreat=\"" + bgtreat + "\"] " + s; }).join(",") + "{" + props + "}";
     }
-    var GRAIN_URI = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E\")";
+    var GRAIN_URI = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.30 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E\")";
     /* Run 28 (Dec 20, 2026): the strengths below are roughly
        double the run-27 mix. Run 28's screenshots read 5 of 8
        sites as flat black or flat cream — the layer was on every
@@ -1954,12 +2039,32 @@
        of the five and the rule below is emitted unconditionally
        for it, which the harness now asserts for every
        treatment x skeleton pair. */
-    if (bgtreat === "grain") css += "\n" + bgTreatRule("background-image:" + GRAIN_URI + ";background-size:180px 180px");
-    else if (bgtreat === "drift") css += "\n" + bgTreatRule("background-image:radial-gradient(42% 58% at 18% 22%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 70%),radial-gradient(38% 52% at 82% 78%,color-mix(in srgb,var(--acc2) 34%,transparent),transparent 70%),linear-gradient(115deg,transparent 44%,color-mix(in srgb,var(--acc) 16%,transparent) 50%,transparent 56%);background-size:170% 170%,170% 170%,260% 260%;animation:bgtDrift 26s ease-in-out infinite alternate") +
+    /* Run 34 (Dec 20, 2026): strength was no longer the
+       question — SCALE was. Run 34 read sites 2, 4 and 7 flat
+       again, and the three treatments they carried share one
+       trait: their pattern lives at a scale a screenshot
+       destroys. Grain's specks are sub-pixel at preview scale
+       (a 180px noise tile downscales to a uniform tint), the
+       sparkle dots were 1-1.4px (the downscale averages them
+       away, and on light sections its white specks are white
+       on cream), and drift's one edged layer was a 16% band
+       over a 12-point slice — a glow, not a structure. The
+       treatments that read (shapes, waves) hold mid-scale
+       geometry with real edges. So: the grain keeps its noise
+       (alpha .22 to .30) and gains a large soft accent wash
+       with a field a screenshot can catch; drift's sheen band
+       widens to a 20-point span at 26%, a band with two edges;
+       the sparkle dots grow to 2-2.6px and its dark specks —
+       the ones that serve the LIGHT sections — rise from .16
+       to .26. Shapes and waves stand: they already read on
+       both bases. Still accent-only, still the dealt palette,
+       still slow pans. */
+    if (bgtreat === "grain") css += "\n" + bgTreatRule("background-image:" + GRAIN_URI + ",radial-gradient(58% 52% at 82% 12%,color-mix(in srgb,var(--acc) 16%,transparent),transparent 70%);background-size:180px 180px,880px 880px");
+    else if (bgtreat === "drift") css += "\n" + bgTreatRule("background-image:radial-gradient(42% 58% at 18% 22%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 70%),radial-gradient(38% 52% at 82% 78%,color-mix(in srgb,var(--acc2) 34%,transparent),transparent 70%),linear-gradient(115deg,transparent 40%,color-mix(in srgb,var(--acc) 26%,transparent) 50%,transparent 60%);background-size:170% 170%,170% 170%,260% 260%;animation:bgtDrift 26s ease-in-out infinite alternate") +
       "\n@keyframes bgtDrift{from{background-position:0% 0%,0% 0%,0% 0%}to{background-position:100% 60%,100% 60%,100% 0%}}";
     else if (bgtreat === "shapes") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--acc) 22%,transparent) 0 84px,transparent 86px),radial-gradient(circle at 74% 68%,color-mix(in srgb,var(--acc2) 22%,transparent) 0 58px,transparent 60px),radial-gradient(circle at 55% 12%,color-mix(in srgb,var(--acc) 15%,transparent) 0 34px,transparent 36px);background-size:520px 520px;animation:bgtPan 34s ease-in-out infinite alternate") +
       "\n@keyframes bgtPan{from{background-position:0 0}to{background-position:60px 40px}}";
-    else if (bgtreat === "sparkle") css += "\n" + bgTreatRule("background-image:radial-gradient(color-mix(in srgb,var(--acc) 42%,transparent) 1.4px,transparent 2px),radial-gradient(rgba(255,255,255,.34) 1px,transparent 1.6px),radial-gradient(rgba(0,0,0,.16) 1px,transparent 1.6px);background-size:90px 90px,130px 130px,110px 110px;background-position:0 0,30px 44px,12px 70px;animation:bgtPan 40s ease-in-out infinite alternate") +
+    else if (bgtreat === "sparkle") css += "\n" + bgTreatRule("background-image:radial-gradient(color-mix(in srgb,var(--acc) 42%,transparent) 2.6px,transparent 3.4px),radial-gradient(rgba(255,255,255,.34) 2px,transparent 2.8px),radial-gradient(rgba(0,0,0,.26) 2px,transparent 2.8px);background-size:90px 90px,130px 130px,110px 110px;background-position:0 0,30px 44px,12px 70px;animation:bgtPan 40s ease-in-out infinite alternate") +
       "\n@keyframes bgtPan{from{background-position:0 0}to{background-position:60px 40px}}";
     else if (bgtreat === "waves") css += "\n" + bgTreatRule("background-image:radial-gradient(circle at 50% 118%,transparent 50%,color-mix(in srgb,var(--acc) 30%,transparent) 57.5%,transparent 70%),radial-gradient(circle at 18% 124%,transparent 54%,color-mix(in srgb,var(--acc2) 26%,transparent) 61%,transparent 74%);background-size:420px 240px,500px 260px;animation:bgtWave 18s ease-in-out infinite alternate") +
       "\n@keyframes bgtWave{from{background-position:0 0,0 0}to{background-position:120px 0,-90px 0}}";
@@ -2901,7 +3006,23 @@
         var r = story.getBoundingClientRect(), total = story.offsetHeight - innerHeight;
         var p = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
         frame.style.setProperty("--p", p.toFixed(3));
-        if (mode === "wipe") frame.style.setProperty("--x", (100 - Math.max(Math.min(1, p / .85), autoK) * 100).toFixed(2) + "%");
+        if (mode === "wipe") {
+          var wq = Math.max(Math.min(1, p / .85), autoK);
+          frame.style.setProperty("--x", (100 - wq * 100).toFixed(2) + "%");
+          /* Run 34 (Dec 20, 2026): the same progress also sets
+             the frame's --o, the wipe crossfade's opacity (see
+             the .story-wipe .story-real rule in the stylesheet).
+             --x is still written exactly as before — the
+             stylesheet's pre-script default and the seam's
+             position read it, and the earlier rounds' models
+             pin it — but the clip it used to drive no longer
+             renders: the photo dissolves over the whole frame
+             instead of clipping in from the right, so the
+             mid-change state is a blend of two whole photos at
+             every instant, never the dulled-left / colour-right
+             split run 34 photographed. */
+          frame.style.setProperty("--o", (wq * wq).toFixed(3));
+        }
         else {
           var q = Math.max(Math.min(1, Math.max(0, (p - .3) / .55)), autoK);
           frame.style.setProperty("--r", (q * q * 78).toFixed(2) + "%");
