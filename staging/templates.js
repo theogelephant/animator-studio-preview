@@ -108,6 +108,39 @@
     if (!es && fallbackEs) es = fallbackEs;
     return { en: en, es: es || en };
   }
+  /* R30-BEGIN capfix */
+  /* Run 37 (Dec 21, 2026): a caption arriving cut mid-word —
+     the barber build's story caption read "Your style, our
+     p". No cap in this file can produce that: every text cap
+     routes through str() above, which has landed on word
+     boundaries since round 34, and the only hard slice left
+     is a single space-free token longer than its budget. The
+     cut therefore arrives inside the fill, upstream of the
+     frame. What the frame can do is refuse to ship the
+     fragment: a line whose last word is one stray lowercase
+     letter that is not a real one-letter word (a, y, o, e, u
+     are; a capital letter is a label and stands) loses the
+     stray letter, and the line is closed with a period if it
+     has no ending punctuation — the caption is shortened at
+     a word boundary and the sentence is completed, which is
+     the only honest repair for text whose tail is gone.
+     Applied where captions enter: the story beats and every
+     photo's alt pair (photo() below). A line that is only
+     the stray letter becomes empty. */
+  function capComplete(s) {
+    s = String(s == null ? "" : s);
+    if (!s) return s;
+    var m = /^(.*?)(\S+)([.!?…]*)$/.exec(s.trim());
+    if (!m) return s;
+    var bare = m[2].replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, "");
+    if (bare.length !== 1) return s;
+    if (bare !== bare.toLowerCase()) return s;
+    if ({ a: 1, y: 1, o: 1, e: 1, u: 1 }[bare]) return s;
+    var head = m[1].replace(/[\s,;:]+$/, "");
+    if (!head) return "";
+    return /[.!?…]$/.test(head) ? head : head + ".";
+  }
+  /* R30-END capfix */
   function url(u) {
     u = String(u || "").trim();
     if (!/^https:\/\/[^\s"'<>]+$/i.test(u)) return "";
@@ -458,7 +491,8 @@
     if (typeof p === "string") p = { url: p };
     var u = url(p.url || p.src);
     if (!u) return null;
-    return { url: u, alt: bi(p.alt, 160) };
+    var a0 = bi(p.alt, 160);
+    return { url: u, alt: { en: capComplete(a0.en), es: capComplete(a0.es) } };
   }
   /* Run 34 (Dec 20, 2026): a photo's identity for the no-repeat
      registers is its URL without the query string or fragment.
@@ -1080,6 +1114,56 @@
     var headline = bi(H.headline, 90);
     if (!headline.en) throw new Error("hero.headline is missing");
     var sub = bi(H.sub, 220);
+    /* R30-BEGIN heroheal */
+    /* Run 37 (Dec 21, 2026): the two hero shapes round 29's
+       checker could only BLOCK (hero-fragment, headline-case)
+       are healed here, where the copy is normalized, so the
+       block never fires on an assembled page and never buys
+       a fix round. The headline heal is the checker's own
+       fix: a multi-word headline opening on a lowercase
+       letter gets its first letter capitalized, per language
+       (one-word headlines are the checker's stated exemption
+       and stand — a lowercase brand word is a choice). The
+       lede heal answers a fragment lede (three words or
+       fewer, opening or closing on a function word — the
+       checker's own test and word set): the dangling
+       function words come off both ends and the remainder is
+       capitalized as the finished line it now is; a lede
+       that is nothing but function words becomes no lede at
+       all, which the hero renders cleanly. Both heals record
+       themselves in the build's warnings. The checker rules
+       stand behind this as WARN-only backstops for builds
+       that never pass through assembly. */
+    (function () {
+      var FUNC = { from: 1, with: 1, for: 1, the: 1, a: 1, an: 1, of: 1, to: 1, in: 1, on: 1, by: 1, and: 1, or: 1,
+                   desde: 1, con: 1, para: 1, por: 1, de: 1, en: 1, al: 1, del: 1, el: 1, la: 1, los: 1, las: 1, un: 1, una: 1, y: 1, o: 1, que: 1 };
+      function bareTok(t) { return String(t || "").replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, "").toLowerCase(); }
+      ["en", "es"].forEach(function (lg) {
+        var h = headline[lg];
+        if (h) {
+          var hw = h.split(/\s+/).filter(Boolean);
+          var fm = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.exec(h);
+          if (hw.length >= 2 && fm && fm[0] === fm[0].toLowerCase() && fm[0] !== fm[0].toUpperCase()) {
+            headline[lg] = h.slice(0, fm.index) + fm[0].toUpperCase() + h.slice(fm.index + 1);
+            warnings.push("headline first letter capitalized: " + h);
+          }
+        }
+        var s = sub[lg];
+        if (s) {
+          var sw = s.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]/g, " ").split(/\s+/).filter(Boolean);
+          if (sw.length && sw.length <= 3 && (FUNC[sw[0].toLowerCase()] || FUNC[sw[sw.length - 1].toLowerCase()])) {
+            var toks = s.split(/\s+/).filter(Boolean);
+            while (toks.length && FUNC[bareTok(toks[0])]) toks.shift();
+            while (toks.length && FUNC[bareTok(toks[toks.length - 1])]) toks.pop();
+            var joined = toks.join(" ").replace(/^[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/, "");
+            if (joined) joined = joined.charAt(0).toUpperCase() + joined.slice(1);
+            if (joined !== s) warnings.push("hero subhead fragment trimmed: " + s + " -> " + (joined || "(dropped)"));
+            sub[lg] = joined;
+          }
+        }
+      });
+    })();
+    /* R30-END heroheal */
 
     var S = fill.story || {};
     /* Seba, Dec 18 (bakery): before/after only where a job turns dirty or old into clean or new. Food, beauty and barbers never get it. */
@@ -1163,7 +1247,7 @@
       return { en: enFixed === null ? generic.en : enFixed, es: esFixed === null ? generic.es : esFixed };
     }
     if (storyTitle.en) storyTitle = storyTitleFix(storyTitle);
-    var beats = (Array.isArray(S.beats) ? S.beats : []).slice(0, 3).map(function (b) { return bi(b, 140); }).filter(function (b) { return b.en; });
+    var beats = (Array.isArray(S.beats) ? S.beats : []).slice(0, 3).map(function (b) { var bb = bi(b, 140); return { en: capComplete(bb.en), es: capComplete(bb.es) }; }).filter(function (b) { return b.en; });
     if (!WIPE_OK[trade]) beats = beats.filter(function (b) { return !/\b(before|antes)\b/i.test(b.en + " " + b.es); });
 
     var services = (Array.isArray(fill.services) ? fill.services : []).slice(0, 5).map(function (s) {
@@ -1325,6 +1409,56 @@
           (aLast + "s" === bLast || aLast + "es" === bLast || bLast + "s" === aLast || bLast + "es" === aLast);
         return prefix || tailAdded || tailSwap || pluralTail;
       }
+      /* R30-BEGIN healx */
+      /* Run 37 (Dec 21, 2026): two more damaged-copy shapes
+         the relations above cannot see, both from run 37's
+         surviving cards (price headings matched only 1/3,
+         0/3, 1/3 of services there). (a) The WRAPPED name: the
+         service's whole name rides inside the heading with a
+         package wrapper around it — "Paquete de Lavado
+         Exterior" for "Lavado Exterior", "Deluxe Full Detail"
+         for "Full Detail". The relations only compare the
+         two ends; a contiguous-run test (the shorter word
+         list appearing whole inside the longer, either way,
+         at least two words on the inside list, at most three
+         wrapper words) sees the middle too. (b) The STEMMED
+         name: the heading is the service with a word's tail
+         grown or shed — "House Cleaning" for "House Clean",
+         "Auto Detailing" for "Auto Detail". Words are folded
+         (accents off) and stemmed (a trailing -ing, -es or
+         -s comes off a long enough word) and the round-29
+         relations plus the run test run on the stems; a
+         stemmed-exact pair is a damaged copy too. The
+         exactly-one-service guard in the caller governs both
+         new shapes exactly as it governs the old ones: two
+         candidate services, no heal, no guess. */
+      function foldW(w) {
+        return w.replace(/á/g, "a").replace(/é/g, "e").replace(/í/g, "i").replace(/ó/g, "o").replace(/ú/g, "u").replace(/ü/g, "u").replace(/ñ/g, "n");
+      }
+      function stemW(w) {
+        var s = foldW(w);
+        if (s.length > 4 && /ing$/.test(s)) s = s.slice(0, -3);
+        else if (s.length > 3 && /es$/.test(s)) s = s.slice(0, -2);
+        else if (s.length > 3 && /s$/.test(s)) s = s.slice(0, -1);
+        return s;
+      }
+      function containsRel(hw, sw) {
+        if (Math.abs(hw.length - sw.length) > 3) return false;
+        function runIn(small, big) {
+          if (small.length < 2 || small.length > big.length) return false;
+          for (var i = 0; i + small.length <= big.length; i++) {
+            if (small.every(function (w, j) { return w === big[i + j]; })) return true;
+          }
+          return false;
+        }
+        return runIn(sw, hw) || runIn(hw, sw);
+      }
+      function stemRelation(hw, sw) {
+        var hs = hw.map(stemW), ss = sw.map(stemW);
+        if (hs.length === ss.length && hs.every(function (w, i) { return w === ss[i]; })) return true;
+        return damagedRelation(hs, ss) || containsRel(hs, ss);
+      }
+      /* R30-END healx */
       prices.forEach(function (x) {
         ["en", "es"].forEach(function (lg) {
           var heading = x.name[lg];
@@ -1333,7 +1467,14 @@
           if (!hw.length) return;
           var exact = services.some(function (s) { return headingWords(s.name[lg]).join(" ") === hw.join(" "); });
           if (exact) return;
-          var hits = services.filter(function (s) { return damagedRelation(hw, headingWords(s.name[lg])); });
+          var hits = services.filter(function (s) {
+            var sw3 = headingWords(s.name[lg]);
+            if (damagedRelation(hw, sw3)) return true;
+            /* R30-BEGIN healx-match */
+            if (containsRel(hw, sw3) || stemRelation(hw, sw3)) return true;
+            /* R30-END healx-match */
+            return false;
+          });
           if (hits.length === 1) {
             warnings.push("price heading copied from the service name: " + heading + " -> " + hits[0].name[lg]);
             x.name[lg] = hits[0].name[lg];
@@ -2358,7 +2499,7 @@
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
     html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail, opening: opening, ovariant: openingVar, flavor: flavor, hero: heroPhoto.url }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r29" /* R29-END stamp */ };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r30" /* R29-END stamp */ };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */

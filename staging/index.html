@@ -5241,6 +5241,23 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\bmagic\b/gi, "detail"],
       [/\beco[-\s]?friendly\s+/gi, ""],
       [/\becol[óo]gic[oa]s?\s+/gi, ""],
+      /* R30-BEGIN ecofinal */
+      /* Run 37 (Dec 21, 2026): the two drops above demand a
+         trailing space, so the word survives — and the
+         checker's claims entry blocks — wherever it ENDS a
+         clause: "Solo productos ecologicos." and "We clean
+         with eco-friendly." both kept their eco claim past
+         this pass, and no fix round could clear a block the
+         neutralizer itself could not land. These twins match
+         the word at any boundary; they run after the
+         space-eating pair, so mid-phrase text is still
+         closed up by the pair above, and the prose tidy
+         below removes the space a clause-final drop leaves
+         before its punctuation. keep() governs them like
+         every rule here. */
+      [/\beco[-\s]?friendly\b/gi, ""],
+      [/\becol[óo]gic[oa]s?\b/gi, ""],
+      /* R30-END ecofinal */
       [/\bexperts\b/gi, "team"],
       [/\bexpert\b/gi, "team"],
       [/\bexpertos\b/gi, "equipo"],

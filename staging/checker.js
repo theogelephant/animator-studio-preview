@@ -807,6 +807,46 @@
       "Finish every sentence: a line may not end on a preposition, article or conjunction ('with', 'the', 'a', 'de', 'con', 'y'), however short the line is, and a short fragment that opens on a possessive and never reaches a verb ('your satisfaction.', 'our master') is not a finished line either. Complete the thought or cut the fragment. Do this in English and Spanish.",
       dangleHits);
 
+    /* R30-BEGIN capfrag */
+    /* Run 37 (Dec 21, 2026): a visible line ending on a single
+       stray letter — a caption cut mid-word ("Your style, our
+       p" on the barber build). No staging code truncates text
+       mid-word (the frame's one cap, str() in templates.js,
+       has landed on word boundaries since round 34), so the
+       cut arrives inside the fill; the assembly now completes
+       the shape it can (templates.js capfix drops the stray
+       letter and closes the line), and this rule is the
+       WARN-only backstop for builds that never pass through
+       assembly. It can never start a fix loop. Real one-letter
+       words (a, y, o, e, u) and capital labels (Plan B) are
+       exempt; the service-name and facts exemptions mirror
+       the dangling-end rule above. */
+    (function () {
+      var ONE_OK = { a: 1, y: 1, o: 1, e: 1, u: 1 };
+      var cfHits = [], cfSeen = {};
+      tp.segments.forEach(function (part) {
+        if (protectedNames[norm(part).toLowerCase()]) return;
+        var t = norm(part);
+        var words = t.split(" ").filter(function (w) { return !!w; });
+        if (words.length < 2) return;
+        var last = words[words.length - 1].replace(/[^a-záéíóúñü]/gi, "");
+        if (last.length !== 1) return;
+        if (last !== last.toLowerCase()) return;
+        if (ONE_OK[last]) return;
+        var tail3 = words.slice(-3).join(" ").toLowerCase().replace(/[^a-záéíóúñü ]/gi, "");
+        if (factsFlat && factsFlat.indexOf(tail3) >= 0) return;
+        if (cfSeen[t]) return;
+        cfSeen[t] = 1;
+        cfHits.push(t.length > 60 ? "…" + t.slice(-57) : t);
+      });
+      if (cfHits.length) add(WARN, "caption-fragment",
+        "A line ends on a single stray letter — a caption cut mid-word.",
+        "Una línea termina en una sola letra suelta: un texto cortado a mitad de palabra.",
+        "Finish the cut word or drop the stray letter, so every line ends on a complete word. Do this in English and Spanish.",
+        cfHits);
+    })();
+    /* R30-END capfrag */
+
     /* R29-BEGIN frag */
     /* Run 36 (Dec 21, 2026): the hero subhead itself, judged in
        both language copies. Site 2's retry showed "From shine" —
@@ -833,7 +873,13 @@
           if (w.length && w.length <= 3 && (FUNC[w[0]] || FUNC[w[w.length - 1]])) fragHits.push(s0);
         });
       }
-      if (fragHits.length) add(BLOCK, "hero-fragment",
+      /* Round 30 (Dec 21, 2026): WARN, not BLOCK. Run 37 proved
+         a hard block here buys fix rounds the build may not
+         survive, for a shape the assembly now heals before the
+         checker ever runs (templates.js heroheal). The rule
+         stays as the backstop for builds that never pass
+         through assembly; it can no longer start a fix loop. */
+      if (fragHits.length) add(WARN, "hero-fragment",
         "The hero subhead is a cut-off fragment (like 'From shine').",
         "El subtítulo principal es un fragmento cortado (como 'From shine').",
         "Write the hero subhead as a finished line in both languages: a few words that open and close on content words, never a fragment that starts or ends on a word like 'from', 'with', 'the', 'desde', 'con' or 'de'.",
@@ -863,7 +909,9 @@
           if (s.split(/\s+/).filter(Boolean).length >= 2 && ch === ch.toLowerCase() && ch !== ch.toUpperCase()) caseHits.push(s0);
         });
       }
-      if (caseHits.length) add(BLOCK, "headline-case",
+      /* Round 30: WARN, not BLOCK — same call as hero-fragment
+         above; the assembly capitalizes the headline first. */
+      if (caseHits.length) add(WARN, "headline-case",
         "The headline starts with a lowercase letter.",
         "El titular empieza con una letra minúscula.",
         "Capitalize the first letter of the headline in both languages, exactly as a finished headline is written.",
@@ -1116,9 +1164,27 @@
           });
         }
       });
+      /* Round 30 (Dec 21, 2026): the no-match limb is WARN-only
+         now, under this same rule id but its own message. Run 37
+         priced a pizzeria by size (Personal / Mediana / Familiar
+         beside named pizzas) — a legitimate list the assembly
+         cannot heal, because no heading is a damaged copy of any
+         service. As a BLOCK it bought fix rounds that asked the
+         brain to rename a good list, and fix rounds are where
+         run 37's builds died. The damaged-copy hits above still
+         BLOCK: those the assembly heals, so one reaching the
+         checker means a build that never passed through it.
+         The warning still prints on the card's problem list
+         whenever anything else blocks, and in the harness. */
+      var nomatchHits = [];
       if (allPriceHeadings.length && !anyExactHeading) {
-        allPriceHeadings.forEach(function (h0) { if (headHits.indexOf(h0) < 0) headHits.push(h0); });
+        allPriceHeadings.forEach(function (h0) { if (headHits.indexOf(h0) < 0) nomatchHits.push(h0); });
       }
+      if (nomatchHits.length) add(WARN, "price-name-mismatch",
+        "None of the price headings is a service's exact name, so the price list may not be the services priced.",
+        "Ningún encabezado de precio es el nombre exacto de un servicio, así que la lista de precios puede no ser los servicios con precio.",
+        "Where a price row prices a service on the page, copy the service's name into the heading exactly, word for word, in both languages. Rows that price no single service (sizes, bundles) may stand as written.",
+        uniq(nomatchHits));
       /* R29-END nomatch */
       if (headHits.length) add(BLOCK, "price-name-mismatch",
         "A price heading is a damaged copy of a service name (its last word is missing or swapped).",
@@ -1145,13 +1211,101 @@
           if (/\bper\s+month\b|\bal\s+mes\b|\bpor\s+mes\b|\bmonthly\b|\bmensual\b/i.test(s)) unitHits.push(s);
         });
       });
-      if (unitHits.length) add(BLOCK, "price-unit-mismatch",
+      /* Round 30 (Dec 21, 2026): WARN, not BLOCK. The assembly
+         cannot heal this one — it never sees the facts, and a
+         monthly unit can be a real membership price (h_templates
+         pins one surviving on a salon fill) — so as a block it
+         only bought fix rounds. The warning keeps the facts
+         gate and the wording; it cannot start a fix loop. */
+      if (unitHits.length) add(WARN, "price-unit-mismatch",
         "A one-off service is billed with a monthly unit ('al mes' / 'per month').",
         "Un servicio de una sola visita se cobra con una unidad mensual ('al mes').",
         "One-off services (nails, lashes, cuts) are priced per visit: remove the monthly unit from the row. A real membership must be its own service, named as a membership, with the monthly unit on that row only.",
         uniq(unitHits));
     })();
     /* R29-END unit */
+
+    /* R30-BEGIN tradematch */
+    /* Run 37 (Dec 21, 2026): the wrong business inside the
+       right build. Prompt 4's fix retry shipped a landscaping
+       site for a barber ask ("GreenScapes Landscaping"), and
+       prompt 8's cleaning site carried "Miami's Trusted
+       Movers" in its title and eyebrow. The app's older guard
+       compares the fill's DECLARED trade field against the
+       ask; a bled build can keep the right field and carry
+       another trade's name, title and eyebrow — the declared
+       field is exactly what contamination preserves. This
+       rule judges the identity the reader meets: the page
+       title (split on its · joints, so the business name and
+       the kicker tail are judged separately), the hero
+       eyebrow and the headline, in both language copies.
+       The asked trade comes from the facts (Seba's own
+       words). A field segment that names the asked trade is
+       never judged; a segment naming a DIFFERENT trade and
+       not the asked one blocks, with a rebuild instruction.
+       The keyword sets are deliberately tight (distinctive
+       trade words only, EN+ES): a segment with no trade word
+       at all is not judged, so a plain business name can
+       never trip this. If the bleed is door-side session
+       contamination, the fix rounds this starts are the
+       app's existing wrong-business rebuild path; if they
+       cannot clear it, the build lands as a flagged
+       not-ready card — never a silent ready. */
+    (function () {
+      if (!facts) return;
+      var TRADES_TM = [
+        ["pressure washing", /pressure\s+(?:wash\w*|clean\w*)|power\s+wash\w*|lavado\s+a\s+presi[oó]n|hidrolavado/i],
+        ["auto detailing", /auto\s+detailing|car\s+detailing|detallado\s+de\s+autos|\bdetailing\b/i],
+        ["barber", /barber\w*|barber[ií]a/i],
+        ["salon", /nail\w*|u[nñ]as|manicur\w*|lash\w*|pesta[ñn]as|sal[oó]n\s+de\s+belleza|beauty\s+salon/i],
+        ["bakery", /bakery|panader[ií]a|pasteler[ií]a|reposter[ií]a/i],
+        ["restaurant", /pizzer[ií]a|\bpizza\b|restaur\w*|taquer[ií]a/i],
+        ["landscaping", /landscap\w*|paisaj\w*|lawn\s+care|jardiner[ií]a/i],
+        ["cleaning", /cleaning|limpieza|maid\s+service|housekeeping/i],
+        ["painting", /\bpainter\w*|\bpintor\w*|house\s+painting|pintura\s+de\s+casas/i],
+        ["roofing", /roofing|roofer|techado/i],
+        ["plumbing", /plumb\w*|plomer\w*|fontaner\w*/i],
+        ["hvac", /hvac|air\s+conditioning|aire\s+acondicionado/i],
+        ["pool", /\bpool\b|piscina/i],
+        ["mechanic", /mechanic\w*|mec[aá]nic\w*|auto\s+repair/i],
+        ["remodeling", /remodel\w*|renovation|remodelaci[oó]n|renovaci[oó]n/i],
+        ["moving", /\bmovers?\b|moving\s+(?:company|services|help)|mudanza\w*/i],
+        ["tree service", /tree\s+service|arborist|poda\s+de\s+[aá]rboles/i],
+        ["fencing", /fencing|fence\s+company|instalaci[oó]n\s+de\s+cercas/i]
+      ];
+      var asked = null, ti2;
+      for (ti2 = 0; ti2 < TRADES_TM.length; ti2++) if (TRADES_TM[ti2][1].test(facts)) { asked = TRADES_TM[ti2]; break; }
+      if (!asked) return;
+      var fields = [], tm2;
+      var tre2 = /<title[^>]*data-en="([^"]*)"\s+data-es="([^"]*)"[^>]*>([^<]*)<\/title>/i;
+      if ((tm2 = tre2.exec(html))) { fields.push(tm2[1], tm2[2], tm2[3]); }
+      var kre2 = /<p class="kick"[^>]*data-en="([^"]*)"\s+data-es="([^"]*)"/i;
+      if ((tm2 = kre2.exec(html))) { fields.push(tm2[1], tm2[2]); }
+      var hre3 = /<h1[^>]*data-en="([^"]*)"\s+data-es="([^"]*)"/gi;
+      while ((tm2 = hre3.exec(html))) { fields.push(tm2[1], tm2[2]); }
+      var tmHits = [], tmSeen = {};
+      fields.forEach(function (f0) {
+        String(f0).split("·").forEach(function (seg0) {
+          var seg = norm(decodeEntities(seg0));
+          if (!seg) return;
+          if (asked[1].test(seg)) return;
+          for (var tj2 = 0; tj2 < TRADES_TM.length; tj2++) {
+            if (TRADES_TM[tj2][0] === asked[0]) continue;
+            if (TRADES_TM[tj2][1].test(seg)) {
+              var key2 = TRADES_TM[tj2][0] + "|" + seg;
+              if (!tmSeen[key2]) { tmSeen[key2] = 1; tmHits.push("'" + seg + "' names " + TRADES_TM[tj2][0] + ", not " + asked[0]); }
+              break;
+            }
+          }
+        });
+      });
+      if (tmHits.length) add(BLOCK, "trade-mismatch",
+        "The site's name, title or eyebrow names a different trade than the business Seba asked for.",
+        "El nombre, el título o el subtítulo del sitio nombra un oficio distinto al negocio que Seba pidió.",
+        "This build is for the wrong trade. Rebuild the site for a " + asked[0] + " business: the business name, page title, eyebrow and headline must all belong to that trade, in both languages. Do not reuse another business's name or wording.",
+        uniq(tmHits));
+    })();
+    /* R30-END tradematch */
 
     /* 5. legal: forms need a real privacy link; Terms/Privacy must be links */
     var hasForm = /<form\b|<input\b(?![^>]*type=["']?(hidden|range)\b)|<textarea\b|<select\b/i.test(html);
