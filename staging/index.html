@@ -5261,6 +5261,28 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   /* claim-neutralizer:end */
 
+  /* price-row-tails:start (Run 33, Dec 20, 2026) */
+  /* Run 33 site 6's price rows carried bracketed tails —
+     "(example)" after two amounts, "(varies by size)" after
+     another. The example-prices label has exactly one home,
+     the prices section's own kicker; a bracketed aside inside
+     a row is never a unit and never a note. The checker's
+     price-row rule now blocks the shape (see checker.js), and
+     this pass is its backstop, scoped to the rows themselves:
+     inside the prices list and the service cards' price spans,
+     a parenthetical group comes out, with the space in front
+     of it — nothing else in the fragment is touched, and
+     parentheses anywhere else on the page (prose, headings,
+     the contact section) are the site's own and stay. */
+  function stripPriceRowTails(html){
+    if (!html) return html;
+    var strip = function (frag) { return frag.replace(/\s*\([^()]*\)/g, ""); };
+    return html
+      .replace(/<ul class="pl">[\s\S]*?<\/ul>/g, function (m) { return strip(m); })
+      .replace(/<span class="pr"[^>]*>[\s\S]*?<\/span>/g, function (m) { return strip(m); });
+  }
+  /* price-row-tails:end */
+
   /* Run 8 (Dec 19, 2026): when a build turn settles with a card, its
      "Polishing a few details…" pills (the kind:"qc" entries) stay in
      the transcript and read as still working (4 of 8 run-8 turns, all
@@ -5422,6 +5444,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     /* Run 8 (Dec 19, 2026): neutralize invented claims before the
        checker runs (see neutralizeClaims above). */
     if (html) html = neutralizeClaims(html, facts.join("\n"));
+    /* Run 33 (Dec 20, 2026): strip bracketed tails out of the
+       price rows before the checker runs (see
+       stripPriceRowTails above). */
+    if (html) html = stripPriceRowTails(html);
     if (!window.AnimatorChecker) { keepAck(bubbleEl, idx); addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); return; }
     setStage("stChecking");
     var epoch = chatEpoch, mySerial = turnSerial;

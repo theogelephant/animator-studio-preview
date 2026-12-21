@@ -571,6 +571,51 @@
       "Remove the repeated word so each word appears once (for example 'frescos frescos' becomes 'frescos'). Do this in English and Spanish.",
       dupHits);
 
+    /* 2a-ter. a prose part ending mid-phrase (Run 33, Dec 20,
+       2026). Run 33 site 1's story caption read "Fast,
+       hassle-free service with." — a sentence cut off at a
+       function word, its object never written, and nothing
+       caught it: the words are spelled right, no claim is
+       made, the sentence simply stops early. The check is
+       the dup rule's discipline pointed at the END of a
+       part: the same prose ground (visible segments plus
+       each attribute value as its own part, service names
+       exempt, facts exempt), a part of at least four words
+       whose last word is a dangling function word — a
+       preposition, article or conjunction, EN or ES — with
+       or without its closing period. The four-word floor is
+       what keeps the design's own short labels out: a
+       "Welcome to" kicker is two words and a design element,
+       not a truncated sentence. There is no legitimate
+       sentence that ends on one of these words, so a part
+       that does — even a polished one, "handmade fresh made
+       with." — is a truncation and blocks. Like the dup
+       rule this is a copy flag, not a claim: the neutralizer
+       is not taught it, because finishing a sentence is an
+       edit, not a landing. */
+    var DANGLE = { with: 1, the: 1, a: 1, an: 1, and: 1, or: 1, for: 1, to: 1, of: 1, in: 1, on: 1, at: 1, by: 1, from: 1,
+                   de: 1, con: 1, y: 1, o: 1, en: 1, para: 1, por: 1, el: 1, la: 1, los: 1, las: 1, un: 1, una: 1, al: 1, del: 1 };
+    var dangleHits = [], dangleSeen = {};
+    var factsFlat = facts ? facts.replace(/[^a-záéíóúñü ]/gi, "") : "";
+    tp.segments.concat(tp.attrs).forEach(function (part) {
+      if (protectedNames[norm(part).toLowerCase()]) return; /* a service name, not prose */
+      var t = norm(part);
+      var words = t.split(" ");
+      if (words.length < 4) return; /* a label, not a sentence */
+      var last = words[words.length - 1].toLowerCase().replace(/[^a-záéíóúñü]/gi, "");
+      if (!DANGLE[last]) return;
+      var tail = words.slice(-3).join(" ").toLowerCase().replace(/[^a-záéíóúñü ]/gi, "");
+      if (factsFlat && factsFlat.indexOf(tail) >= 0) return; /* Seba typed it himself */
+      if (dangleSeen[t]) return;
+      dangleSeen[t] = 1;
+      dangleHits.push(t.length > 60 ? "…" + t.slice(-57) : t);
+    });
+    if (dangleHits.length) add(BLOCK, "dangling-end",
+      "A sentence stops mid-phrase, ending on a word like 'with', 'the' or 'de' with nothing after it.",
+      "Una frase se corta a mitad, terminando en una palabra como 'con', 'la' o 'de' sin nada después.",
+      "Finish every sentence: a line may not end on a preposition, article or conjunction ('with', 'the', 'a', 'de', 'con', 'y'). Complete the thought or cut the dangling word. Do this in English and Spanish.",
+      dangleHits);
+
     /* 2b. an accent color must exist (Run 29, Dec 20, 2026).
        Run 29's barber shipped monochrome: black, white and grey
        only, no accent anywhere — round 20's scan policed the
@@ -670,6 +715,20 @@
       var seen = {}, dup = false;
       findAll(/\$\s?\d[\d,.]*/g, s).forEach(function (h) { var v = h.hit.replace(/[^\d.]/g, ""); if (seen[v]) dup = true; seen[v] = 1; });
       if (dup) return true;
+      /* Run 33 (Dec 20, 2026): two more row shapes from run
+         33's site 6. A parenthetical tail rode the rows —
+         "(example)" after two amounts, "(varies by size)"
+         after another: the example-prices label belongs to
+         the section's own kicker, never inside a row, and a
+         bracketed aside is not a unit. Any parenthetical
+         anywhere in a row string blocks. And the unit itself
+         doubled its connector — "per month per acre": one
+         row carries ONE unit, so two per/por connectors in
+         one row string block. The clean shapes stay clean:
+         "From $249 per roof" and "Desde $18.99 por pieza"
+         carry one connector and no brackets. */
+      if (/\([^()]*\)/.test(s)) return true;
+      if (findAll(/\bper\b|\bpor\b/gi, s).length > 1) return true;
       if (findAll(/\bfrom\b|\bdesde\b|\bstarting\s+(?:at|from|price)\b|\bstarts\s+(?:at|from)\b|\ba\s+partir\s+de\b|\bprecio\s+inicial\b/gi, s).length > 1) return true;
       /* Run 28 (Dec 20, 2026): run 28 site 3's rows ended "Desde
          $12 precio" — the word for price itself written as the
@@ -680,10 +739,22 @@
     }
     var rowFrags = (html.match(/<div class="pv">[\s\S]*?<\/div>/g) || []).concat(html.match(/<span class="pr"[^>]*>[\s\S]*?<\/span>/g) || []);
     rowFrags.forEach(function (frag) { priceRowStrings(frag).forEach(function (s) { if (priceRowBad(s)) rowHits.push(s); }); });
+    /* Run 33 (Dec 20, 2026): the parenthetical test also runs
+       over the prices list's whole rows. A row is more than
+       its .pv block: the note renders as a paragraph beside
+       the heading, outside the value block, and site 6's
+       "(varies by size)" shape is a note's shape as much as
+       a unit's. Only the parenthetical test widens to the
+       full row — the amount and marker tests keep their
+       value-block ground, so a name is never judged as a
+       price line. */
+    (html.match(/<ul class="pl">[\s\S]*?<\/ul>/g) || []).forEach(function (frag) {
+      priceRowStrings(frag).forEach(function (s) { if (/\([^()]*\)/.test(s) && rowHits.indexOf(s) < 0) rowHits.push(s); });
+    });
     if (rowHits.length) add(BLOCK, "price-row-shape",
-      "A price row is written wrong (the amount twice, the marker twice, or the marker after the amount).",
-      "Una fila de precio está mal escrita (el monto dos veces, el marcador dos veces, o el marcador después del monto).",
-      "Write each price once: the marker first, then the amount ('From $199' / 'Desde $199'). Never the amount twice on one row, never the marker twice, never the marker after the amount.",
+      "A price row is written wrong (the amount twice, the marker twice, the marker after the amount, a bracketed tail inside the row, or a unit with two connectors like 'per month per acre').",
+      "Una fila de precio está mal escrita (el monto dos veces, el marcador dos veces, el marcador después del monto, un paréntesis dentro de la fila, o una unidad con dos conectores como 'por mes por acre').",
+      "Write each price once: the marker first, then the amount ('From $199' / 'Desde $199'). Never the amount twice on one row, never the marker twice, never the marker after the amount, never a bracketed aside inside a row (the example-prices label belongs to the section heading, not a row), and give each row one unit with one connector ('per month', never 'per month per acre').",
       rowHits);
 
     /* 5. legal: forms need a real privacy link; Terms/Privacy must be links */

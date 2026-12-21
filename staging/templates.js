@@ -382,7 +382,22 @@
       var n = uw.length + extra;
       if (words.length <= n) continue; /* keep at least one name word */
       var tail = words.slice(words.length - n).map(function (w) { return w.toLowerCase().replace(/[^a-záéíóúñü0-9]/gi, ""); }).join(" ");
-      if (tail === u || (extra === 1 && tail.replace(/^(per|por|al|a) /, "") === u)) return words.slice(0, words.length - n).join(" ");
+      /* Run 33 (Dec 20, 2026): a ONE-WORD unit never strips
+         as a bare tail. Run 33 site 8's row "Standard
+         Cleaning" carried the unit as the bare word
+         "cleaning", and the extra-0 comparison below matched
+         the name's own last word against it — the heading
+         rendered as "Standard", the service's defining word
+         eaten by its unit. A single bare noun at the end of
+         a name is the name (Cleaning, Wash, Cut) until the
+         row states it as a phrase: the extra-1 path still
+         strips an explicit unit phrase riding the tail
+         ("Standard Cleaning per cleaning" loses its last
+         two words), and a multiword unit ("per slice",
+         "por porción") still strips whole, exactly as
+         round 27 pinned. This is the tail-side twin of
+         round 32's leading-strip closure in nameUnitDedupe. */
+      if ((tail === u && !(extra === 0 && uw.length === 1)) || (extra === 1 && tail.replace(/^(per|por|al|a) /, "") === u)) return words.slice(0, words.length - n).join(" ");
     }
     return s;
   }
@@ -1499,6 +1514,28 @@
       ".story-sketch{filter:grayscale(1) contrast(1.35) brightness(1.18)}",
       ".story-sketch.drawn{filter:none}",
       ".story-real{clip-path:circle(var(--r,78%) at 50% 55%)}",
+      /* Run 33 (Dec 20, 2026): in sketch mode the real photo no
+         longer shows through the circle clip at all. Run 33's
+         sites 3, 4, 6 and 7 read the slide change as broken: the
+         re-armed replay shrank --r back through the circle while
+         the sketch layer's own clip wiped in from the left, so
+         mid-change the frame showed a black-and-white strip at
+         the left, a small circular crop of the photo in the
+         centre and blank cream everywhere else — three partial
+         reveals stacked into one distorted composition. The
+         sketch change is now a crossfade: the sketch layer
+         stands fully open (paint pins its clip, below) and the
+         photo dissolves over the whole frame on the frame's
+         --o, driven by the same reveal progress as --r. At
+         every instant the frame shows the drawing, the photo,
+         or a blend of the two — never a strip, a circle or a
+         blank. This rule outranks the shared circle rule above
+         (two classes against one); the circle rule still
+         stands for the stylesheet's pre-script default, and
+         wipe mode is untouched. --o defaults to 1, so slide 1
+         is full colour before any script runs, exactly as
+         round 26 left it. */
+      ".story-sketchmode .story-real{clip-path:none;opacity:var(--o,1)}",
       ".story-wipe .story-real{clip-path:inset(0 0 0 var(--x,0%))}",
       ".story-seam{position:absolute;top:0;bottom:0;left:var(--x,100%);width:2px;background:var(--acc);box-shadow:0 0 24px 4px color-mix(in srgb,var(--acc) 70%,transparent);display:none}",
       ".story-wipe .story-seam{display:block}",
@@ -1570,7 +1607,27 @@
          second child at all (.solo) collapses to one column so
          the facts sit at natural width and height. */
       ".c-photo{border-radius:20px;overflow:hidden}.c-photo img{display:block;width:100%;height:auto}",
-      ".js .c-photo{opacity:0;transition:opacity .7s ease}.js .c-photo.ld{opacity:1}",
+      /* Run 33 (Dec 20, 2026): an unjudged contact frame now
+         reserves NO height. Runs 22-30 gave the photo four
+         judges (the wiring's load/error listeners and 9s
+         watchdog, the safety pass at 4s and its in-flight
+         re-judge at 9s), and photo-less contacts read complete
+         in runs 31-32 — yet run 33's sites 1, 7 and 8 again
+         showed a large empty area under the contact facts.
+         The assembled markup of a photo-less build is a clean
+         solo grid on every skeleton (nothing to fix there);
+         the hole's only remaining shape is a frame that WAS
+         in the markup — a spare photo the no-repeat audit
+         assigned — whose image took its natural height while
+         the .ld mark never landed on that view, leaving a
+         full-height invisible box beside the facts. The
+         judges stay, but the frame's footprint no longer
+         depends on them: height 0 and overflow hidden until
+         .ld, natural height the moment the mark lands (the
+         second .ld rule below). A frame no judge ever
+         reaches is now indistinguishable from no frame at
+         all, on every skeleton, judges or no judges. */
+      ".js .c-photo{opacity:0;height:0;overflow:hidden;transition:opacity .7s ease}.js .c-photo.ld{opacity:1}.js .c-photo.ld{height:auto}",
       "form.cf{display:grid;gap:14px}form.cf label{font-size:14px;color:var(--stone)}",
       "form.cf input,form.cf select,form.cf textarea{width:100%;font:16px/1.4 var(--body);padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--paper) 18%,transparent);background:var(--ink2);color:var(--paper)}",
       "form.cf textarea{min-height:110px;resize:vertical}.cf-ok{color:var(--acc);margin:0}",
@@ -1780,7 +1837,40 @@
          them in as the opening leaves. The curtain and photo
          layers are opaque and covered the header anyway; the
          rule holds for all three so no opening can leak it. */
-      "html.opening .nav,html.opening .pbar{opacity:0;pointer-events:none}"
+      "html.opening .nav,html.opening .pbar{opacity:0;pointer-events:none}",
+      /* Run 33 (Dec 20, 2026): while the mark is on, the
+         header's disappearance is INSTANT — no transition.
+         Run 33's sites 1 and 8 (and run 32's P5) showed the
+         header VISIBLE during together openings while the
+         photo and curtain openings hid it, and round 25's
+         fake-DOM drive had already proven the mark itself
+         holds for the veil's whole life. Both were true; the
+         gap is paint timing, which a class model cannot see.
+         The nav's base rule carries transition:opacity .45s,
+         so under the round-30 rule alone the header FADED
+         out over the first .45s of the opening and faded
+         back in over .45s as it settled. Behind the opaque
+         curtain and photo layers that fade is covered and
+         was never seen; the together veil is transparent BY
+         DESIGN (the name over the live page, the hero rising
+         underneath — see the treatment note above), so its
+         first half-second showed the header mid-fade, and a
+         swift veil (1050ms x .72 = ~750ms) spends most of
+         its life with the header partly visible. The veil
+         was never the leak; the fade was. This rule kills
+         the transition only while the mark is on: the hide
+         lands in the same frame as the layer itself (both
+         are set in one synchronous pass of the runtime), and
+         when close() lifts the mark the base rule's
+         transition governs again, so the header still fades
+         IN as the opening leaves, exactly as run 30
+         choreographed. One boundary stays, stated plainly:
+         a paint the browser makes BEFORE the end-of-body
+         runtime executes can show the bare page with no
+         opening on it at all — ordinary load, not an opening
+         leaking its header — and no runtime rule can reach
+         it without hiding the page from no-JS readers. */
+      "html.opening .nav,html.opening .pbar{transition:none}"
     ].join("\n");
 
     /* Opening variation (run 27, Dec 20, 2026): the dealt
@@ -2479,6 +2569,29 @@
       var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -8% 0px" });
       d.querySelectorAll(".rv,.rvc").forEach(function (e) { io.observe(e); });
     } else d.querySelectorAll(".rv,.rvc").forEach(function (e) { e.classList.add("in"); });
+    /* Run 33 (Dec 20, 2026): the bottom of the page is a
+       reveal too. Run 33 site 8's final heading ("Ready to
+       Shine?", the contact title) sat dimmed grey at the very
+       bottom of the page, scrolled to and read, and never
+       took .in. The observer above shrinks its root by 8% at
+       the bottom (rootMargin), so an element whose top sits
+       inside the last 8%-of-a-viewport of the document can
+       never intersect it — the page cannot scroll far enough
+       to lift the element out of that band — and the last
+       section is exactly where such an element lives. The
+       observer still owns ordinary scrolling; this pass is
+       only its floor: when the scroll reaches (or comes
+       within a few pixels of) the document's end, everything
+       still unrevealed reveals. It runs on scroll and once
+       at wiring, so a short page or a scroll restored at the
+       bottom is covered too. */
+    var revealRest = function () {
+      if (scrollY + innerHeight >= d.documentElement.scrollHeight - 4) {
+        d.querySelectorAll(".rv:not(.in),.rvc:not(.in)").forEach(function (e) { e.classList.add("in"); });
+      }
+    };
+    addEventListener("scroll", revealRest, { passive: true });
+    revealRest();
 
     /* Run 32 (Dec 20, 2026): an anchor jump is a reveal too.
        Run 32's nav jumps landed on sections whose headings
@@ -2792,7 +2905,22 @@
         else {
           var q = Math.max(Math.min(1, Math.max(0, (p - .3) / .55)), autoK);
           frame.style.setProperty("--r", (q * q * 78).toFixed(2) + "%");
-          if (sk && sk.style) sk.style.clipPath = "inset(0 " + (100 - Math.max(drawK, Math.min(1, p / .3), autoK) * 100).toFixed(1) + "% 0 0)";
+          /* Run 33 (Dec 20, 2026): the sketch change is a
+             crossfade now (see the .story-sketchmode rule in
+             the stylesheet). The same progress that drives
+             --r sets the frame's --o, the photo's opacity over
+             the drawing, and the sketch layer's clip stands
+             fully open at every step: the layer is the
+             crossfade's base, never a wiping strip. --r is
+             still written exactly as before (the stylesheet
+             default and the earlier rounds' model read it);
+             it simply no longer clips the photo in sketch
+             mode. The draw-in tween still runs on re-arm —
+             drawK still advances — but the drawing it draws
+             is the base the photo dissolves over, whole from
+             the first frame of the change. */
+          frame.style.setProperty("--o", (q * q).toFixed(3));
+          if (sk && sk.style) sk.style.clipPath = "inset(0 0.0% 0 0)";
         }
         var n = beats.length ? Math.min(beats.length - 1, Math.floor(p * beats.length * .999)) : 0;
         /* Run 24: scroll keeps the say it always had, but only
