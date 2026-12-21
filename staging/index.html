@@ -2101,6 +2101,30 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (got && got !== want && og === want) return other;
     return pick;
   }
+  /* Run 30 (Dec 20, 2026): card strings follow the SITE.
+     tt() picks its language from the app's state — the UI
+     language, or the turn's language while a turn is busy or
+     a card is being composed. That is right while the card
+     is being built, and wrong for every string a card
+     resolves LATER: run 30's site 3 was fully Spanish, yet
+     its private-link note rendered in English, because the
+     note is composed on tap, after the turn settled, when
+     tt() falls back to the UI language. Card-level strings
+     that resolve after the build — the private-link flow,
+     the preview title, the changes hint, and the publish
+     flow for that card's page — now resolve through ttFor:
+     the language comes from the assembled page itself, the
+     same siteLangOf the QC reasons read (round 23), and a
+     page that declares no language falls back to tt(). The
+     publish sheet's static labels stay app chrome (they are
+     set with the sheet, not composed for a card), and so do
+     the strings the card composes while it is being built —
+     those already follow the turn. */
+  function ttFor(k, html){
+    var want = siteLangOf(html);
+    if (!want) return tt(k);
+    return (TSTR[want] && TSTR[want][k]) || TSTR.en[k] || k;
+  }
   function buildLead(t){
     t = ("" + (t || "")).replace(/^\s+/, "");
     var line = t.split(/\n/)[0] || "";
@@ -2992,7 +3016,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   var previewTitle = document.getElementById('tc-preview-title');
   function openPreview(html){
     if (!previewEl || !previewFrame) return;
-    if (previewTitle) previewTitle.textContent = tt("previewTitle");
+    if (previewTitle) previewTitle.textContent = ttFor("previewTitle", html);
     /* preview only: no double-tap zoom inside the site either (the published file is untouched) */
     var noZoom = "<style>html,body,a,button{touch-action:manipulation}</style>";
     previewFrame.srcdoc = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + noZoom; }) : noZoom + html;
@@ -3078,7 +3102,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     chg.type = "button";
     chg.className = "pubbtn";
     chg.textContent = tt("changesBtn");
-    chg.addEventListener('click', function(){ inputEl.placeholder = tt("changesHint"); inputEl.focus(); });
+    chg.addEventListener('click', function(){ inputEl.placeholder = ttFor("changesHint", html); inputEl.focus(); });
     row.appendChild(chg);
     /* Seba, Dec 18: every build gets a PRIVATE link before any publish choice */
     if (chatMode() === "gateway") {
@@ -3094,18 +3118,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   function privateLink(html, btn, out){
     btn.disabled = true;
-    out.hidden = false; out.textContent = tt("pvMaking");
+    out.hidden = false; out.textContent = ttFor("pvMaking", html);
     fetch(getGwUrl() + "/preview", { method: "POST", headers: { "Content-Type": "application/json", "X-Access-Code": getGwCode() }, body: JSON.stringify({ html: html }) })
       .then(function (r) { if (!r.ok) throw new Error("pv " + r.status); return r.json(); })
       .then(function (d) {
         if (!d || !/^https:\/\/[^\s"<>]+\/p\/[0-9a-f]{32}$/.test(d.url || "")) throw new Error("pv url");
         out.textContent = "";
-        var a = document.createElement("a"); a.href = d.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "pubbtn pvlink"; a.textContent = tt("pvOpen");
-        var note = document.createElement("span"); note.textContent = " " + tt("pvNote");
+        var a = document.createElement("a"); a.href = d.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "pubbtn pvlink"; a.textContent = ttFor("pvOpen", html);
+        var note = document.createElement("span"); note.textContent = " " + ttFor("pvNote", html);
         out.appendChild(a); out.appendChild(note);
         btn.hidden = true;
       })
-      .catch(function () { out.textContent = tt("pvFail"); btn.disabled = false; });
+      .catch(function () { out.textContent = ttFor("pvFail", html); btn.disabled = false; });
   }
   function pubFail(text){ pubErr.textContent = text; pubErr.className = "form-err on"; }
   function openPubSheet(html){
@@ -3120,8 +3144,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   document.getElementById('tc-pub-copy').addEventListener('click', function(){
     var url = pubLink.textContent || "";
     if (!url) return;
-    function ok(){ systemLine("note", tt("copied")); }
-    function no(){ systemLine("note", tt("copyFailed")); }
+    function ok(){ systemLine("note", ttFor("copied", pendingHtml)); }
+    function no(){ systemLine("note", ttFor("copyFailed", pendingHtml)); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function(){ legacyCopy(url) ? ok() : no(); });
     else { legacyCopy(url) ? ok() : no(); }
   });
@@ -3140,7 +3164,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     });
   }
   function ghMsg(r){ return (r.json && r.json.message) ? String(r.json.message) : ""; }
-  function ghSaid(r){ return tt("ghSaid") + " (" + r.status + ")" + (ghMsg(r) ? ": " + ghMsg(r) : ""); }
+  function ghSaid(r){ return ttFor("ghSaid", pendingHtml) + " (" + r.status + ")" + (ghMsg(r) ? ": " + ghMsg(r) : ""); }
   function b64EncodeUtf8(str){
     var bytes = new TextEncoder().encode(str), bin = "", i;
     for (i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
@@ -3150,11 +3174,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (publishing) return;
     var slug = sanitizeSlug(pubSlugInput.value);
     pubSlugInput.value = slug;
-    if (!slug) { pubFail(tt("pubErrGeneric")); return; }
+    if (!slug) { pubFail(ttFor("pubErrGeneric", pendingHtml)); return; }
     if (!getGHToken()) {
       pubSheet.hidden = true;
       sheet.hidden = false;
-      systemLine("note", tt("pubNeedToken"));
+      systemLine("note", ttFor("pubNeedToken", pendingHtml));
       scrollDown();
       return;
     }
@@ -3163,29 +3187,29 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     pubDone.hidden = true;
     var path = "/contents/" + slug + "/index.html";
     ghApi("GET", "").then(function (repo) {
-      if (repo.status === 401 || repo.status === 403) throw new Error(tt("pubTokenErr") + " " + ghSaid(repo));
-      if (repo.status === 404) throw new Error(tt("pubRepoErr") + " " + ghSaid(repo));
-      if (repo.status < 200 || repo.status >= 300) throw new Error(ghSaid(repo) || tt("pubErrGeneric"));
+      if (repo.status === 401 || repo.status === 403) throw new Error(ttFor("pubTokenErr", pendingHtml) + " " + ghSaid(repo));
+      if (repo.status === 404) throw new Error(ttFor("pubRepoErr", pendingHtml) + " " + ghSaid(repo));
+      if (repo.status < 200 || repo.status >= 300) throw new Error(ghSaid(repo) || ttFor("pubErrGeneric", pendingHtml));
       return ghApi("GET", path);
     }).then(function (file) {
       var sha = null;
       if (file.status === 200 && file.json && file.json.sha) sha = file.json.sha;
-      else if (file.status === 401 || file.status === 403) throw new Error(tt("pubTokenErr") + " " + ghSaid(file));
-      else if (file.status !== 404) throw new Error(ghSaid(file) || tt("pubErrGeneric"));
+      else if (file.status === 401 || file.status === 403) throw new Error(ttFor("pubTokenErr", pendingHtml) + " " + ghSaid(file));
+      else if (file.status !== 404) throw new Error(ghSaid(file) || ttFor("pubErrGeneric", pendingHtml));
       var body = { message: "Publish " + slug + " from the Animator app", content: b64EncodeUtf8(pendingHtml) };
       if (sha) body.sha = sha;
       return ghApi("PUT", path, body);
     }).then(function (put) {
-      if (put.status === 401 || put.status === 403) throw new Error(tt("pubTokenErr") + " " + ghSaid(put));
-      if (put.status === 404) throw new Error(tt("pubRepoErr") + " " + ghSaid(put));
-      if (put.status < 200 || put.status >= 300) throw new Error(ghSaid(put) || tt("pubErrGeneric"));
+      if (put.status === 401 || put.status === 403) throw new Error(ttFor("pubTokenErr", pendingHtml) + " " + ghSaid(put));
+      if (put.status === 404) throw new Error(ttFor("pubRepoErr", pendingHtml) + " " + ghSaid(put));
+      if (put.status < 200 || put.status >= 300) throw new Error(ghSaid(put) || ttFor("pubErrGeneric", pendingHtml));
       var url = GH_PAGES_BASE + slug + "/";
       pubLink.href = url;
       pubLink.textContent = url;
       pubDone.hidden = false;
-      systemLine("note", tt("pubDone") + " " + url);
+      systemLine("note", ttFor("pubDone", pendingHtml) + " " + url);
     }).catch(function (e) {
-      pubFail(e && e.message ? e.message : tt("errNet"));
+      pubFail(e && e.message ? e.message : ttFor("errNet", pendingHtml));
     }).then(function () {
       publishing = false; pubGo.disabled = false;
     });
@@ -4895,8 +4919,14 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
          and an imported origin (the import phrase and the
          named San Marzano go; the food stays).
          (c) The superlative/guarantee/sourcing class: la/el
-         mejor lands on la/el favorito/a — the same landing
-         family "the best" has always used — "most <quality>"
+         mejor lands on the bare article. Run 30 (Dec 20,
+         2026) changed this landing — it used to land on
+         la/el favorito/a, the family "the best" used, but
+         favorite/la favorita is itself a popularity claim
+         now (run 30 shipped "la favorita Pizza en la Calle
+         Ocho", very likely manufactured by this landing),
+         so the superlative drops and the article stays:
+         clean grammar, no claim. "Most <quality>"
          keeps the quality word and drops the ranking, a place
          name wearing Favorite as a title keeps the place and
          drops the title, and locally sourced lands on fresh.
@@ -4917,10 +4947,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\bsan\s+marzano\b/gi, ""],
       [/\bimportad[oa]s?\s+(?:desde|de)\s+[A-ZÁÉÍÓÚÑÜ][\wáéíóúñü]*\b/g, ""],
       [/\bimported\s+from\s+[A-Z][\w]*\b/g, ""],
-      [/\bla\s+mejor\b/gi, "la favorita"],
-      [/\bel\s+mejor\b/gi, "el favorito"],
-      [/\blas\s+mejores\b/gi, "las favoritas"],
-      [/\blos\s+mejores\b/gi, "los favoritos"],
+      [/\bla\s+mejor\b/gi, function (m) { return m.charAt(0) === "L" ? "La" : "la"; }],
+      [/\bel\s+mejor\b/gi, function (m) { return m.charAt(0) === "E" ? "El" : "el"; }],
+      [/\blas\s+mejores\b/gi, function (m) { return m.charAt(0) === "L" ? "Las" : "las"; }],
+      [/\blos\s+mejores\b/gi, function (m) { return m.charAt(0) === "L" ? "Los" : "los"; }],
       [/\bmost\s+(beautiful|trusted|reliable|popular|recommended|loved|respected)\b/gi, function (m, g) { return g; }],
       [/\b([A-Z][a-záéíóúñü]+(?:\s+[A-Z][a-záéíóúñü]+)+)\s+Favorites?\b/g, function (m, g) { return g; }],
       [/\blocally\s+sourced\b/gi, "fresh"],
@@ -4938,6 +4968,42 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\btestimonios?\b/gi, "ejemplos"],
       [/\bwhat\s+(?:our\s+)?(?:customers|clients|neighbors)\s+say\b/gi, "our recent work"],
       [/\blo\s+que\s+dicen\b/gi, "nuestro trabajo reciente"],
+      /* Run 30 (Dec 20, 2026): the run-30 cousins.
+         (a) The guarantee as a noun phrase drops whole —
+         determiner and all — and the sentence keeps its verb.
+         (b) Favorite wearing a noun as a popularity title
+         drops the title word and keeps the article ("la
+         favorita pizza" lands on "la pizza"); favorite
+         followed by a preposition ("a favorite in the
+         neighborhood") is not a title and stands, exactly as
+         the checker leaves it.
+         (c) Hecha a mano lands on fresca/fresco, handmade
+         and hand-crafted on fresh — the fresh family the
+         homemade sweep below uses.
+         (d) Tradicional/traditional attached to a tool,
+         object or process drops the adjective and keeps the
+         noun ("horno tradicional" lands on "horno"); the
+         proceso/método/manera shapes ride here too, so the
+         widened class lands in one place.
+         (e) To perfection / a la perfección drops — a
+         results promise with no landing of its own.
+         A business's OWN given text using any of these
+         phrases survives through keep(), as with every rule
+         here. The checker carries every one of these
+         shapes. */
+      [/\b(?:a|an|our|the)\s+(?:\w+\s+)?guarantee\b/gi, ""],
+      [/\bgarant[ií]a\s+de\s+satisfacci[oó]n\b/gi, ""],
+      [/\buna\s+garant[ií]a\b/gi, ""],
+      [/\b(a|an|the)\s+favorites?\s+(?!(?:in|of|among|for|with|on|at)\b)/gi, function (m, g) { return g + " "; }],
+      [/\b(la|el|los|las)\s+favorit[oa]s?\s+(?!(?:de|del|en)\b)/gi, function (m, g) { return g + " "; }],
+      [/\bhech(o|a|os|as)\s+a\s+mano\b/gi, function (m, g) { return "fresc" + String(g).toLowerCase(); }],
+      [/\bhand[-\s]?made\b/gi, "fresh"],
+      [/\bhand[-\s]?crafted\b/gi, "fresh"],
+      [/\b(horno|cocina|proceso|m[eé]todo|manera|estilo|recetas?|masa|pan|t[eé]cnica|oficio|arte|elaboraci[oó]n|horneado)\s+tradicional(?:es)?\b/gi, function (m, g) { return g; }],
+      [/\btraditional\s+(?:[\w-]+\s+)?(oven|bread|dough|craft)\b/gi, function (m, g) { return g; }],
+      [/\bto\s+perfection\b/gi, ""],
+      [/\ba\s+la\s+perfecci[oó]n\b/gi, ""],
+      [/\bhasta\s+la\s+perfecci[oó]n\b/gi, ""],
       /* Run 10 (Dec 19, 2026): the families the checker blocks on that
          this backstop never covered — certified, awards, #1/best, time
          promises, same-day/24-7, certification-grade eco, rated N.
@@ -4963,9 +5029,17 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/#\s?1\b/g, ""],
       [/\bnumber one\b/gi, ""],
       [/\bn[uú]mero uno\b/gi, ""],
-      [/\bthe best in (town|miami|florida|the city|broward|houston)\b/gi, function (m, g) { return "a favorite in " + g; }],
+      /* Run 30 (Dec 20, 2026): "the best" no longer lands on
+         "a favorite". Favorite became a popularity claim in
+         its own right this round (run 30, sites 2 and 6), so
+         the old landing manufactured a claim the checker then
+         blocked — the pipeline eating its own output. The
+         superlative now drops and the sentence keeps its
+         shape: "the best in town" lands on "in town", "the
+         best pizza" on "the pizza". */
+      [/\bthe best in (town|miami|florida|the city|broward|houston)\b/gi, function (m, g) { return "in " + g; }],
       [/\bbest in (town|miami|florida|the city|broward|houston)\b/gi, function (m, g) { return "in " + g; }],
-      [/\bthe best\b/gi, "a favorite"],
+      [/\bthe best\b/gi, function (m) { return m.charAt(0) === "T" ? "The" : "the"; }],
       [/\b(?:within|inside|in under|under)\s+\d+\s*(?:hours?|days?|minutes?)\b/gi, "quickly"],
       [/\b\d+\s*-?\s*(?:hour|day)\s+(?:turnaround|response)\b/gi, "quick response"],
       [/\ben\s+(?:menos\s+de\s+)?\d+\s*(?:horas|d[ií]as|minutos)\b/gi, "rápido"],

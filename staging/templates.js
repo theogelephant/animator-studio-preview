@@ -739,8 +739,25 @@
                        "landscaping": "sage", "tree service": "sage", "tile": "sage",
                        "salon": "rose", "bakery": "rose",
                        "auto detailing": "silver" };
+  /* Run 30 (Dec 20, 2026): every trade's home SET — its home
+     palette plus its two near neighbors in the palette order.
+     The deal below never leaves the set: variety rotates
+     INSIDE it. One deliberate exception to pure adjacency:
+     sage's forward neighbor in the wheel is rose, and rose is
+     the pink family runs 29 and 30 both watched landscaping
+     get exiled to — sage's set takes silver, the other cool
+     neighbor, instead. Rose still deals to its own home
+     trades (salon, bakery) exactly as before. */
+  var PALETTE_HOME_SETS = {
+    "gold": ["gold", "copper", "silver"],
+    "copper": ["copper", "gold", "ocean"],
+    "ocean": ["ocean", "copper", "sage"],
+    "sage": ["sage", "ocean", "silver"],
+    "rose": ["rose", "sage", "silver"],
+    "silver": ["silver", "rose", "gold"]
+  };
   var PALETTE_LS = "animator_palette_v1", PALETTE_SEEN_MAX = 60;
-  var lastPaletteKey = null, lastPaletteIdx = -1, paletteSeen = {}, paletteTradeSeen = {}, paletteLoaded = false;
+  var lastPaletteKey = null, lastPaletteIdx = -1, paletteSeen = {}, paletteTradeSeen = {}, paletteTradeCount = {}, paletteLoaded = false;
   function paletteLoad() {
     paletteLoaded = true;
     try {
@@ -751,10 +768,16 @@
       if (v.last && typeof v.last.k === "string" && typeof v.last.i === "number" && PALETTES[v.last.i]) { lastPaletteKey = v.last.k; lastPaletteIdx = v.last.i; }
       if (v.seen && typeof v.seen === "object") for (var k in v.seen) { if (typeof k === "string" && PALETTE_BY_NAME[v.seen[k]]) paletteSeen[k] = v.seen[k]; }
       if (v.trades && typeof v.trades === "object") for (var t in v.trades) { if (typeof t === "string" && v.trades[t]) paletteTradeSeen[t] = 1; }
+      if (v.counts && typeof v.counts === "object") for (var t2 in v.counts) { var n2 = parseInt(v.counts[t2], 10); if (typeof t2 === "string" && n2 > 0) paletteTradeCount[t2] = n2; }
+      /* a record written before per-trade counts existed: a
+         trade already served counts as one deal served, so its
+         next deal rotates to a neighbor instead of restarting
+         the set at home. */
+      for (var t3 in paletteTradeSeen) { if (!paletteTradeCount[t3]) paletteTradeCount[t3] = 1; }
     } catch (e) { /* corrupted or unavailable storage: session-only behavior */ }
   }
   function paletteSave() {
-    try { localStorage.setItem(PALETTE_LS, JSON.stringify({ last: lastPaletteKey === null ? null : { k: lastPaletteKey, i: lastPaletteIdx }, seen: paletteSeen, trades: paletteTradeSeen })); } catch (e) {}
+    try { localStorage.setItem(PALETTE_LS, JSON.stringify({ last: lastPaletteKey === null ? null : { k: lastPaletteKey, i: lastPaletteIdx }, seen: paletteSeen, trades: paletteTradeSeen, counts: paletteTradeCount })); } catch (e) {}
   }
   /* the channel spread of a #rrggbb color: how far its strongest
      channel sits from its weakest. Neutrals (greys, near-greys)
@@ -774,25 +797,31 @@
     var idx;
     var home = PALETTE_BY_NAME[PALETTE_HOME[trade] || "gold"];
     var homeIdx = home ? PALETTES.indexOf(home) : h % PALETTES.length;
-    /* Run 29 (Dec 20, 2026): the deal is weighted to the trade.
-       Run 29's landscaping crew was dealt pink because the
-       rotation had simply walked there — the trade's home
-       palette only ever held for the very first build in a
-       fresh store. Now the FIRST deal a trade gets in a
-       rotation lands on its home palette, or on the palette
-       next to home when the previous build just took home
-       itself (the no-consecutive-repeat rule still holds);
-       variety is a property of the rotation across runs, not
-       a reason to exile a trade from its own colors. A trade
-       the rotation has already served deals by the standing
-       step, exactly as before. */
-    if (!paletteTradeSeen[trade]) {
-      idx = homeIdx;
-      if (idx === lastPaletteIdx && key !== lastPaletteKey) idx = (idx + 1) % PALETTES.length; /* near home, never a repeat */
-    }
-    else if (lastPaletteIdx < 0) idx = homeIdx;
-    else if (key !== lastPaletteKey) idx = (lastPaletteIdx + 1 + (h % (PALETTES.length - 1))) % PALETTES.length;
-    else idx = lastPaletteIdx;
+    /* Run 30 (Dec 20, 2026): EVERY deal stays home. Round 23's
+       weighting only landed a trade home on the first deal of
+       a fresh rotation; mid-rotation deals stepped anywhere
+       in the wheel, and run 30's landscaping site was dealt
+       pink again. Now every deal for a trade is drawn from
+       that trade's home set (home plus its two near neighbors,
+       PALETTE_HOME_SETS), rotating by the trade's own deal
+       count: first deal home, next deal the first neighbor,
+       then the second, then home again. The no-consecutive-
+       repeat rule still holds across builds: when the set's
+       turn lands on the palette the previous build just took,
+       the deal advances within the set — a set of three always
+       has somewhere to go, so a far palette can never be
+       forced. The one case that keeps the previous palette is
+       the same build re-dealt under a new key, as before. */
+    var setNames = PALETTE_HOME_SETS[home ? home.name : PALETTES[homeIdx].name] || [PALETTES[homeIdx].name];
+    var setIdx = [];
+    setNames.forEach(function (nm) { var pi = PALETTES.indexOf(PALETTE_BY_NAME[nm]); if (pi >= 0 && setIdx.indexOf(pi) < 0) setIdx.push(pi); });
+    if (!setIdx.length) setIdx = [homeIdx];
+    var dealtCount = paletteTradeCount[trade] || 0;
+    idx = setIdx[dealtCount % setIdx.length];
+    if (idx === lastPaletteIdx && key !== lastPaletteKey) idx = setIdx[(dealtCount + 1) % setIdx.length];
+    if (idx === lastPaletteIdx && key !== lastPaletteKey && setIdx.length > 1) idx = setIdx[(dealtCount + 2) % setIdx.length];
+    if (key === lastPaletteKey && lastPaletteIdx >= 0) idx = lastPaletteIdx; /* the same build re-dealt under an evicted record keeps its palette, as before */
+    paletteTradeCount[trade] = (paletteTradeCount[trade] || 0) + 1;
     paletteTradeSeen[trade] = 1;
     lastPaletteKey = key;
     lastPaletteIdx = idx;
@@ -1352,7 +1381,21 @@
          now sits on a near-solid ink fill (94%), which reads the
          same over a dark page and needs no blur to stay legible;
          header text rasterizes once, sharp at any scroll depth. */
-      ".nav{position:sticky;top:0;z-index:50;height:var(--nav);display:flex;align-items:center;gap:22px;padding:0 var(--pad);background:color-mix(in srgb,var(--ink) 94%,transparent);border-bottom:1px solid color-mix(in srgb,var(--paper) 9%,transparent)}",
+      ".nav{position:sticky;top:0;z-index:50;height:var(--nav);display:flex;align-items:center;gap:22px;padding:0 var(--pad);background:color-mix(in srgb,var(--ink) 94%,transparent);border-bottom:1px solid color-mix(in srgb,var(--paper) 9%,transparent);transition:opacity .45s ease}",
+      /* Run 30 (Dec 20, 2026): the scrolled header is OPAQUE.
+         Run 30's scroll frames ghosted page content through
+         the sticky header on every site, light and dark
+         sections alike: the 94% ink fill round 22 settled on
+         still lets 6% of whatever scrolls beneath show
+         through, and high-contrast copy (headings, the
+         marquee, photo edges) reads clearly at 6% — worse,
+         moving content under the bar draws the eye. The
+         runtime adds .sc once the page is scrolled; from
+         there the bar wears the page's own solid ink, so
+         nothing shows through in either theme. The at-top
+         look is unchanged. No blur returns: opacity, not
+         glass, is what closes the see-through. */
+      ".nav.sc{background:var(--ink)}",
       ".wm{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "800" : "400") + " 27px/1 var(--disp);letter-spacing:-.035em;text-decoration:none;display:inline-flex;align-items:flex-end;min-height:44px;padding:8px 0;white-space:nowrap}",
       ".wm-x{position:relative;display:inline-block}.wm-x .wm-ch{color:var(--acc)}",
       ".wm-x::after{content:'';position:absolute;left:50%;transform:translateX(-50%);background:var(--acc)}",
@@ -1526,7 +1569,7 @@
       ".legal{margin-top:28px;display:grid;gap:14px;max-width:46em}.legal h3{font:600 15px/1.3 var(--body);color:var(--paper);margin:0 0 4px}.legal p{margin:0;font-size:14px}",
       "@media(min-width:900px){.f-grid{grid-template-columns:1fr auto;align-items:end}footer{padding-bottom:56px}}",
       /* sticky phone bar */
-      ".pbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;gap:8px;padding:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid color-mix(in srgb,var(--paper) 12%,transparent)}",
+      ".pbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;gap:8px;padding:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid color-mix(in srgb,var(--paper) 12%,transparent);transition:opacity .45s ease}",
       ".pbar a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;text-decoration:none;font:600 15px/1 var(--body);color:var(--paper)}",
       ".pbar a.pa{background:var(--acc);color:var(--ink)}",
       "@media(min-width:900px){.pbar{display:none}}",
@@ -1689,7 +1732,21 @@
       ".intro-together .wm{animation:ipUp .8s cubic-bezier(.2,.8,.2,1) both;text-shadow:0 2px 30px rgba(0,0,0,.4)}",
       ".intro-together .tg{color:var(--paper);text-shadow:0 1px 18px rgba(0,0,0,.4)}",
       "@keyframes ipUp{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}",
-      ".intro-together.out{clip-path:none;opacity:0}"
+      ".intro-together.out{clip-path:none;opacity:0}",
+      /* Run 30 (Dec 20, 2026): while ANY opening plays, the
+         page header is not part of the picture. The together
+         veil is transparent by design, and run 30's site 2
+         showed the nav's own wordmark — the same business
+         name — through it while the veil's name sat center:
+         the name twice, one of them a ghost. The runtime
+         holds an .opening class on <html> from the moment the
+         layer is built until it settles; under it the nav and
+         the mobile bar are fully transparent and inert, and
+         their opacity transition (on the base rules) fades
+         them in as the opening leaves. The curtain and photo
+         layers are opaque and covered the header anyway; the
+         rule holds for all three so no opening can leak it. */
+      "html.opening .nav,html.opening .pbar{opacity:0;pointer-events:none}"
     ].join("\n");
 
     /* Opening variation (run 27, Dec 20, 2026): the dealt
@@ -1998,6 +2055,12 @@
     d.documentElement.classList.add("js");
     /* safety: if anything below fails, everything still shows */
     setTimeout(function () {
+      /* Run 30 (Dec 20, 2026): belt and braces for the opening
+         mark — no opening outlives this pass (the longest
+         settles by ~3.5s), so a header still hidden here was
+         stranded, never mid-opening. */
+      var deS = d.documentElement;
+      if (deS && deS.classList && deS.classList.remove) deS.classList.remove("opening");
       d.querySelectorAll(".rv,.rvc").forEach(function (e) { if (e.getBoundingClientRect().top < innerHeight) e.classList.add("in"); });
       /* Run 29 (Dec 20, 2026): the contact photo gets a second,
          independent judgment here. Run 29's sites 4 and 8 kept
@@ -2010,11 +2073,31 @@
          loses its frame, exactly as the wiring would have done.
          A photo still in flight is left to the wiring. */
       var ci = d.querySelector(".c-photo img");
-      if (ci && ci.complete) {
-        var cb2 = ci.closest(".c-photo");
-        if (cb2 && !cb2.classList.contains("ld")) {
-          if (ci.naturalWidth > 0) cb2.classList.add("ld");
+      if (ci) {
+        var cJudge = function () {
+          var cb2 = ci.closest(".c-photo");
+          if (!cb2 || cb2.classList.contains("ld")) return;
+          if (ci.complete && ci.naturalWidth > 0) { cb2.classList.add("ld"); cb2.classList.add("in"); }
           else { var cg2 = ci.closest(".c-grid"); cb2.remove(); if (cg2) cg2.classList.add("solo"); }
+        };
+        if (ci.complete) cJudge();
+        else {
+          /* Run 30 (Dec 20, 2026): the branch rounds 22, 23 and
+             29 all missed. Run 30's sites 2 and 5 kept the photo
+             in the markup yet rendered a large empty hole: the
+             image was still IN FLIGHT at this four-second mark
+             (lazy loading plus a slow or stalled request, or a
+             load that raced the wiring's listener), so no judge
+             ever ruled on it — and when the browser finally
+             fetched it on scroll, the still-invisible frame took
+             its full natural height as blank space. An in-flight
+             photo is forced eager here and re-judged at one
+             final pass: arrived earns the mark, settled-empty
+             loses the frame, and STILL in flight loses the frame
+             too — past the reveal window, an unresolved photo
+             is a hole, never a picture. */
+          ci.loading = "eager";
+          setTimeout(cJudge, 5000);
         }
       }
     }, 4000);
@@ -2195,9 +2278,20 @@
       var paceF = opace === "swift" ? .72 : opace === "lush" ? 1.3 : 1;
       it.setAttribute("data-oaxis", oaxis);
       it.setAttribute("data-opace", opace);
+      /* Run 30 (Dec 20, 2026): while this opening plays, the
+         header is out of the picture (see the html.opening
+         rule in the opening CSS). The root element carries
+         the mark for exactly the layer's lifetime; close()
+         lifts it in the same frame the layer is removed, so
+         the header fades in only once the opening has
+         settled. Guarded: a root element without a classList
+         simply skips the mark. */
+      var rootEl = d.documentElement;
+      var markOpening = function (on) { if (rootEl && rootEl.classList) { if (on) rootEl.classList.add("opening"); else if (rootEl.classList.remove) rootEl.classList.remove("opening"); } };
+      markOpening(true);
       var closed = false;
       var dismissOn = ["pointerdown", "wheel", "touchstart", "keydown", "scroll"];
-      var close = function () { if (closed) return; closed = true; dismissOn.forEach(function (ev) { removeEventListener(ev, close); }); try { sessionStorage.setItem("intro-seen", "1"); } catch (e) {} it.classList.add("out"); setTimeout(function () { it.remove(); }, 950); setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 350); };
+      var close = function () { if (closed) return; closed = true; dismissOn.forEach(function (ev) { removeEventListener(ev, close); }); try { sessionStorage.setItem("intro-seen", "1"); } catch (e) {} it.classList.add("out"); setTimeout(function () { it.remove(); markOpening(false); }, 950); setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 350); };
       it.addEventListener("click", close);
       dismissOn.forEach(function (ev) { addEventListener(ev, close, { passive: true }); });
       if (opening === "photo" && cfg.hero) {
@@ -2227,7 +2321,23 @@
            sets the exact size the name fits the width at, and
            re-fits when the real font lands. */
         var fitT = function () { tmark.style.fontSize = "100px"; var w = tmark.getBoundingClientRect().width || 1; tmark.style.fontSize = Math.max(18, Math.min(52, Math.floor(100 * innerWidth * .88 / w))) + "px"; };
-        fitT(); if (d.fonts && d.fonts.ready) d.fonts.ready.then(fitT);
+        /* Run 30 (Dec 20, 2026): the name renders ONCE. The
+           provisional fit used to paint at once, and the
+           fonts.ready re-fit then resized the name mid-fade —
+           the two-size flash behind run 30's ghost report.
+           The name now stays invisible until its FINAL fit:
+           the provisional fit still measures (an invisible
+           element measures the same), and whichever lands
+           first — the real font, or a 400ms cap — applies the
+           final size and reveals the name in the same frame,
+           exactly once. A font landing after the opening has
+           closed changes nothing: the layer is leaving. */
+        tmark.style.visibility = "hidden";
+        var fitTDone = false;
+        var fitTFinal = function () { if (fitTDone || closed) return; fitTDone = true; fitT(); tmark.style.visibility = ""; };
+        fitT();
+        if (d.fonts && d.fonts.ready) d.fonts.ready.then(fitTFinal);
+        setTimeout(fitTFinal, 400);
         setTimeout(close, Math.round(1050 * paceF));
       } else {
       var big = mark.cloneNode(true); big.removeAttribute("href"); big.removeAttribute("aria-label");
@@ -2268,7 +2378,18 @@
       var tg = d.createElement("p"); tg.className = "tg"; tg.textContent = (cfg.tag && cfg.tag[d.documentElement.lang === "es" ? "es" : "en"]) || ""; tg.style.setProperty("--td", (last * step + 700) + "ms"); it.appendChild(tg);
       d.body.appendChild(it);
       var fit = function () { big.style.setProperty("--fs", "100px"); var w = big.getBoundingClientRect().width || 1; big.style.setProperty("--fs", Math.min(innerHeight * .42, 100 * innerWidth * .8 / w) + "px"); };
-      fit(); if (d.fonts && d.fonts.ready) d.fonts.ready.then(fit);
+      /* Run 30 (Dec 20, 2026): the name renders ONCE, the
+         same rule as the veil's fit above — the curtain's
+         name stays invisible until its final fit (the real
+         font, or the 400ms cap) sets --fs and reveals it in
+         the same frame, so the letters never flash at a
+         provisional size mid-intro. */
+      big.style.visibility = "hidden";
+      var fitDone = false;
+      var fitFinal = function () { if (fitDone || closed) return; fitDone = true; fit(); big.style.visibility = ""; };
+      fit();
+      if (d.fonts && d.fonts.ready) d.fonts.ready.then(fitFinal);
+      setTimeout(fitFinal, 400);
       setTimeout(close, Math.min(last * step + 1500, 2500));
       }
     } else setTimeout(function () { heroGo.forEach(function (f) { f(); }); }, 450);
@@ -2325,6 +2446,23 @@
       d.querySelectorAll(".rv,.rvc").forEach(function (e) { io.observe(e); });
     } else d.querySelectorAll(".rv,.rvc").forEach(function (e) { e.classList.add("in"); });
 
+    /* Run 30 (Dec 20, 2026): once the page scrolls, the
+       sticky header goes solid (see the .nav.sc rule). A
+       rAF-throttled scroll listener flips the class past a
+       small threshold; the class only restyles the bar's
+       background to the page's own ink, so the switch is
+       invisible except that content stops ghosting through.
+       Judged once up front too, for a page restored mid-
+       scroll. */
+    (function () {
+      var navEl = d.querySelector(".nav");
+      if (!navEl) return;
+      var ticking = false;
+      function navState() { ticking = false; if (scrollY > 8) navEl.classList.add("sc"); else navEl.classList.remove("sc"); }
+      addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(navState); } }, { passive: true });
+      navState();
+    })();
+
     /* Run 28 (Dec 20, 2026): the contact photo earns its space
        only by arriving. The frame reserves no height (see the
        .c-photo rules), so while the photo is in flight the
@@ -2340,7 +2478,24 @@
       var cok = function () { if (cbox) cbox.classList.add("ld"); };
       var cbad = function () { if (cbox) cbox.remove(); if (cgrid) cgrid.classList.add("solo"); };
       if (cph.complete) { if (cph.naturalWidth > 0) cok(); else cbad(); }
-      else { cph.addEventListener("load", cok); cph.addEventListener("error", cbad); }
+      else {
+        cph.addEventListener("load", cok); cph.addEventListener("error", cbad);
+        /* Run 30 (Dec 20, 2026): the same in-flight branch,
+           judged from the wiring side. If neither event ever
+           fires (a stalled request, a load that raced the
+           listener), this watchdog rules from the settled
+           state nine seconds in — and if the photo is STILL
+           in flight then, the frame goes: the reveal window
+           has long closed, and an invisible frame standing at
+           full height is exactly the hole run 30 shipped.
+           The four-second safety above rules first in the
+           common case; both judges are idempotent, so
+           whichever lands second finds nothing to decide. */
+        setTimeout(function () {
+          if (!cbox || (cbox.classList && cbox.classList.contains && cbox.classList.contains("ld"))) return;
+          if (cph.complete && cph.naturalWidth > 0) cok(); else cbad();
+        }, 9000);
+      }
     }
 
     /* story scene: scroll drives the camera */

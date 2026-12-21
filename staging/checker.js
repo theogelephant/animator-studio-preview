@@ -255,6 +255,57 @@
     { re: /\b100\s*%\s*(?:satisfaction|satisfied)\b|\b(?:shine|satisfaction|quality|happiness|results?)\s+guaranteed\b|\bguaranteed\s+(?:shine|satisfaction|results?)\b|\b(?:brillo|satisfacci[oó]n|resultados?|calidad)\s+garantizad[oa]s?\b/gi, what: "a guarantee or warranty" },
     { re: /\blocally\s+sourced\b|\bsourced\s+locally\b|\bde\s+origen\s+local\b|\bingredientes\s+locales\b/gi, what: "locally sourced" },
     /* Run 29 claims:end */
+    /* Run 30 claims:start */
+    /* Run 30 (Dec 20, 2026): the cousins run 30 shipped past
+       the run-29 table.
+       (a) "a satisfaction guarantee" (site 2): the guarantee
+       as a NOUN PHRASE — a determiner, at most one modifier,
+       and the word guarantee (or garantía de satisfacción /
+       una garantía). Run 9's narrowing stands for the bare
+       word in running prose; a determiner wearing the noun
+       is a concrete promise, and this entry supersedes the
+       narrowing for exactly that shape.
+       (b) Favorite as a popularity title in body copy (site
+       2's "We are a favorite beard trims in South Florida",
+       site 6's ES twin "la favorita Pizza en la Calle Ocho"):
+       an article plus favorite/favorito directly wearing a
+       noun. The article-plus-favorite shapes that are NOT
+       titles stay safe: "a favorite in the neighborhood" (a
+       preposition follows, not a noun) fires nothing, the
+       town's-favorite and place-name-title entries above
+       keep their shapes, and a business NAME carrying
+       Favorite is protected the same way every name is —
+       through the facts exemption and the service-name
+       protection. One honest find rides with this entry:
+       run 30's ES instance was very likely MANUFACTURED BY
+       OUR OWN NEUTRALIZER, whose la-mejor / the-best landings
+       produced la favorita / a favorite; those landings are
+       changed in this round (see index.html), because once
+       this entry exists the old landings are claim-shaped
+       and the pipeline would eat its own output.
+       (c) "Masa hecha a mano" (site 3): handmade as its own
+       class, EN and ES — hecha/hecho a mano, handmade,
+       hand-made, hand-crafted.
+       (d) "Horneado en horno tradicional de leña" (site 3):
+       tradicional/traditional attached to a tool, object or
+       process — the class widens past the food nouns the
+       run-25/28/29 entries name (recipes, process, method)
+       to the oven and its kin, EN and ES. "The traditional
+       way" stays safe on purpose: "way" is not an object,
+       and the run-22/23 safe text pins it.
+       (e) "We sculpt your beard to perfection" (site 2):
+       to perfection / a la perfección as a results claim.
+       A business's OWN given text using the phrase ("cooked
+       to perfection", supplied by Seba in the chat) stays
+       through the facts exemption, like every entry here;
+       the fill inventing it is what blocks.
+       The neutralizer carries every one of these shapes. */
+    { re: /\b(?:a|an|our|the)\s+(?:\w+\s+)?guarantee\b|\bsatisfaction\s+guarantee\b|\bgarant[ií]a\s+de\s+satisfacci[oó]n\b|\buna\s+garant[ií]a\b/gi, what: "a satisfaction guarantee" },
+    { re: /\b(?:a|an|the)\s+favorites?\s+(?!(?:in|of|among|for|with|on|at)\b)|\b(?:la|el|los|las)\s+favorit[oa]s?\s+(?!(?:de|del|en)\b)/gi, what: "favorite (popularity title)" },
+    { re: /\bhech[oa]s?\s+a\s+mano\b|\bhand[-\s]?made\b|\bhand[-\s]?crafted\b/gi, what: "handmade (hecha a mano)" },
+    { re: /\b(?:horno|cocina|proceso|m[eé]todo|manera|estilo|recetas?|masa|pan|t[eé]cnica|oficio|arte|elaboraci[oó]n|horneado)\s+tradicional(?:es)?\b|\btraditional\s+(?:[\w-]+\s+)?(?:oven|bread|dough|craft)\b/gi, what: "traditional (object or process)" },
+    { re: /\bto\s+perfection\b|\ba\s+la\s+perfecci[oó]n\b|\bhasta\s+la\s+perfecci[oó]n\b/gi, what: "to perfection (results claim)" },
+    /* Run 30 claims:end */
     { re: /\b\d[\d,.]*\+?\s*(happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|familias|hogares|rese[nñ]as)\b/gi, what: "customer or job counts" },
     { re: /\b(within|inside|in under|under)\s+\d+\s*(hours?|days?|minutes?)\b|\ben\s+(menos\s+de\s+)?\d+\s*(horas|d[ií]as|minutos)\b|\b\d+\s*-?\s*(hour|day)\s+(turnaround|response)\b/gi, what: "a time promise" },
     { re: /\bsame[- ]day\b|\bmismo d[ií]a\b|\b24\/7\b/gi, what: "same day or 24/7" },
@@ -361,8 +412,40 @@
     if (claimHits.length) add(BLOCK, "claims",
       "It makes claims nobody gave us (like licensed and insured, years in business, time promises, ratings or reviews).",
       "Tiene afirmaciones que nadie nos dio (licencia y seguro, años, promesas de tiempo, estrellas o reseñas).",
-      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1 and other superlatives (la mejor, a place's favorite, most), years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties (including satisfaction guaranteed and 100% satisfaction), star ratings, reviews or testimonials, eco/safety claims, traditional-process claims, imported-origin claims and invented process times, heritage and recipe claims (family recipes or recipes shared/passed across generations, family traditions), and locally-sourced claims. Replace them with plain descriptions of the services. Do this in English and Spanish.",
+      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1 and other superlatives (la mejor, a place's favorite, most), years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties (including satisfaction guaranteed and 100% satisfaction), star ratings, reviews or testimonials, eco/safety claims, traditional-process claims, imported-origin claims and invented process times, heritage and recipe claims (family recipes or recipes shared/passed across generations, family traditions), locally-sourced claims, handmade claims (hecha a mano, handmade), a satisfaction guarantee or any guarantee stated as a noun phrase, favorite used as a popularity title (a favorite, la favorita), traditional attached to an object, tool or process (horno tradicional, a traditional oven), and 'to perfection' result claims. Replace them with plain descriptions of the services. Do this in English and Spanish.",
       claimHits);
+
+    /* 2a-bis. a word doubled on the spot (Run 30, Dec 20,
+       2026). Site 3 shipped "ingredientes frescos frescos cada
+       día" — a stutter the fill typed and nothing caught. The
+       check is deliberately narrow, which is what makes it
+       cheap and safe: the SAME word of four or more letters
+       twice in a row inside one text part (the per-part
+       discipline of rule 2, so attribute neighbours never
+       manufacture a pair), with a small exception list for
+       words that legitimately double ("that that", Spanish
+       emphasis like "muy muy"), and the facts exemption for
+       anything Seba himself typed. It is a typo flag, not a
+       claim: it carries its own id so the fix loop treats it
+       as a correction, and the neutralizer is NOT taught it —
+       deleting a word is an edit, not a landing. */
+    var DUP_OK = { "that": 1, "very": 1, "bien": 1, "poco": 1, "casi": 1, "como": 1 };
+    var dupHits = [], dupSeen = {};
+    claimParts.forEach(function (part) {
+      if (protectedNames[norm(part).toLowerCase()]) return; /* a service name, not prose */
+      findAll(/\b([a-záéíóúñü]{4,})\s+\1\b/gi, part).forEach(function (h) {
+        var w = h.hit.split(/\s+/)[0].toLowerCase();
+        if (DUP_OK[w] || dupSeen[w]) return;
+        if (facts && facts.indexOf(w + " " + w) >= 0) return; /* Seba typed it himself */
+        dupSeen[w] = 1;
+        dupHits.push(h.ctx);
+      });
+    });
+    if (dupHits.length) add(BLOCK, "dup-word",
+      "A word is typed twice in a row somewhere in the copy.",
+      "Hay una palabra escrita dos veces seguidas en el texto.",
+      "Remove the repeated word so each word appears once (for example 'frescos frescos' becomes 'frescos'). Do this in English and Spanish.",
+      dupHits);
 
     /* 2b. an accent color must exist (Run 29, Dec 20, 2026).
        Run 29's barber shipped monochrome: black, white and grey
