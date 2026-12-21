@@ -1303,6 +1303,45 @@
       ["en", "es"].forEach(function (lg) { pname[lg] = priceHeadScrub(pname[lg], unit[lg], price); });
       return { name: pname, note: pnote, price: price, unit: unit, from: from };
     }).filter(function (x) { return x.name.en && /\d/.test(x.price); });
+    /* R29-BEGIN heal */
+    /* Run 36 (Dec 21, 2026): copy a uniquely damaged price heading
+       from its service name instead of letting the fill's second,
+       damaged copy reach the page. Only the checker's damaged-copy
+       relations heal, and only when exactly one service matches in
+       that language; exact, unrelated and ambiguous headings are
+       left for the checker. */
+    (function () {
+      function headingWords(s) {
+        return String(s || "").toLowerCase().replace(/[^a-záéíóúüñ0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+      }
+      function damagedRelation(hw, sw) {
+        if (!hw.length || !sw.length) return false;
+        var prefix = hw.length < sw.length && hw.every(function (w, i) { return w === sw[i]; });
+        var tailAdded = sw.length >= 2 && hw.length > sw.length && sw.every(function (w, i) { return w === hw[i]; });
+        var tailSwap = hw.length === sw.length && hw.length >= 3 && hw.slice(0, -1).every(function (w, i) { return w === sw[i]; }) && hw[hw.length - 1] !== sw[sw.length - 1];
+        var aLast = hw[hw.length - 1], bLast = sw[sw.length - 1];
+        var pluralTail = hw.length === sw.length && hw.length >= 2 &&
+          hw.slice(0, -1).every(function (w, i) { return w === sw[i]; }) &&
+          (aLast + "s" === bLast || aLast + "es" === bLast || bLast + "s" === aLast || bLast + "es" === aLast);
+        return prefix || tailAdded || tailSwap || pluralTail;
+      }
+      prices.forEach(function (x) {
+        ["en", "es"].forEach(function (lg) {
+          var heading = x.name[lg];
+          if (!heading) return;
+          var hw = headingWords(heading);
+          if (!hw.length) return;
+          var exact = services.some(function (s) { return headingWords(s.name[lg]).join(" ") === hw.join(" "); });
+          if (exact) return;
+          var hits = services.filter(function (s) { return damagedRelation(hw, headingWords(s.name[lg])); });
+          if (hits.length === 1) {
+            warnings.push("price heading copied from the service name: " + heading + " -> " + hits[0].name[lg]);
+            x.name[lg] = hits[0].name[lg];
+          }
+        });
+      });
+    })();
+    /* R29-END heal */
     var pricesTitle = bi(fill.prices_title, 70, "Straight prices.", "Precios claros.");
     var C = fill.contact || {};
     var w3 = C.web3forms === true && opts.web3formsKey ? String(opts.web3formsKey).replace(/[^a-zA-Z0-9-]/g, "") : "";
@@ -1621,6 +1660,15 @@
          colour before any script runs. */
       ".story-wipe .story-real{clip-path:none;opacity:var(--o,1)}",
       ".story-wipe .story-seam{display:none}",
+      /* R29-BEGIN awaiting */
+      /* Run 36 (Dec 21, 2026): while the story photo is still
+         loading, do not let its empty image layer expose the
+         sketch/dull base as if it were a washed-out photo.
+         The frame is marked only by the runtime wiring below;
+         removing the mark fades the loaded photo in. */
+      ".story-frame.awaiting .story-real{opacity:0}",
+      ".story-frame:not(.awaiting) .story-real{transition:opacity .6s ease}",
+      /* R29-END awaiting */
       ".story-dull{filter:grayscale(.5) sepia(.65) hue-rotate(30deg) saturate(.65) brightness(.5) contrast(1.25)}",
       ".story-wipe .story-frame img{object-position:50% 78%}",
       ".beats{position:absolute;left:0;right:0;bottom:0;padding:24px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;min-height:40%;display:flex;align-items:flex-end}",
@@ -1735,7 +1783,9 @@
          the taller of the facts and a bounded photo, on every
          build. The pre-load rules above are untouched — an
          unjudged frame still reserves nothing. */
-      ".c-photo img{max-height:520px;object-fit:cover}",
+      /* R29-BEGIN contact-photo-cap */
+      ".c-photo img{max-height:360px;object-fit:cover}",
+      /* R29-END contact-photo-cap */
       "form.cf{display:grid;gap:14px}form.cf label{font-size:14px;color:var(--stone)}",
       "form.cf input,form.cf select,form.cf textarea{width:100%;font:16px/1.4 var(--body);padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--paper) 18%,transparent);background:var(--ink2);color:var(--paper)}",
       "form.cf textarea{min-height:110px;resize:vertical}.cf-ok{color:var(--acc);margin:0}",
@@ -1757,7 +1807,7 @@
          at natural height — the hole has no layout left to live
          in. And a solo facts block spreads across the width as
          a finished band instead of a column in an empty field. */
-      "@media(min-width:900px){.c-grid{grid-template-columns:1fr;gap:80px}.c-grid:has(form.cf),.c-grid:has(.c-photo.ld){grid-template-columns:.9fr 1.1fr}.c-grid.solo{grid-template-columns:1fr}.c-grid.solo .facts{display:flex;flex-wrap:wrap;gap:22px 64px;align-items:flex-start}.c-grid{align-items:start}}",
+      "@media(min-width:900px){.c-grid{grid-template-columns:1fr;gap:80px}.c-grid:has(form.cf),.c-grid:has(.c-photo.ld){grid-template-columns:.9fr 1.1fr}.c-grid.solo{grid-template-columns:1fr}.c-grid.solo .facts{display:flex;flex-wrap:wrap;gap:22px 64px;align-items:flex-start}.c-grid{align-items:start}.c-grid .facts{align-self:center}}",
       /* Run 34 (Dec 20, 2026): the two-column grid no longer
          STRETCHES its children. align-items:start (the last rule
          in the media block above) ends the facts box at its own
@@ -2308,7 +2358,7 @@
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
     html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail, opening: opening, ovariant: openingVar, flavor: flavor, hero: heroPhoto.url }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r29" /* R29-END stamp */ };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */
@@ -2945,7 +2995,13 @@
         if (!capTimer) capTimer = setTimeout(function () { reveal(true); }, 2500);
         reveal(false);
       };
-      if (real) whenLoaded(real, function () { imgReady = true; reveal(false); });
+      /* R29-BEGIN awaiting-rt */
+      if (real && frame && real.complete === false) {
+        frame.classList.add("awaiting");
+        setTimeout(function () { frame.classList.remove("awaiting"); }, 4000);
+      }
+      if (real) whenLoaded(real, function () { imgReady = true; if (frame) frame.classList.remove("awaiting"); reveal(false); });
+      /* R29-END awaiting-rt */
       /* Run 25 (Dec 20, 2026): the arrive observer's threshold
          drops from .25 to 0 — any part of the frame on screen is
          "arrived", and paint() below now re-derives visibility

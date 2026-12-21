@@ -2997,6 +2997,20 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        and intro lines above, so the next run grades the deal
        from text like everything else. */
     if (r.ok && window.ANIMATOR_BATCH && as && as.palette) testNote("[test only] palette: " + as.palette);
+    /* R29-BEGIN stamp-note */
+    /* Run 36 (Dec 21, 2026): the code stamp. Run 36 graded
+       round 28's fixes as missing live while the served files
+       were byte-identical to the fixed code — the run's app
+       session had loaded its scripts before the deploy landed
+       and never reloaded, so it graded the previous round's
+       code for two hours. In batch mode only, print the code
+       stamp this build assembled with, once per build, under
+       the same ANIMATOR_BATCH gate as the lines above, so a
+       runner can read the stamp on the FIRST build, match it
+       to the round under test, and reload before grading the
+       wrong code again. */
+    if (r.ok && window.ANIMATOR_BATCH && as && as.code) testNote("[test only] code: " + as.code);
+    /* R29-END stamp-note */
     return r;
   }
   function extractHtml(text){
@@ -5195,7 +5209,50 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
          legitimate "Family" business name does. */
       [/\bhomemade\b/gi, "fresh"],
       [/\bcaser(o|a|os|as)\b/gi, function (m, g) { return "fresc" + String(g).toLowerCase(); }],
-      [/\bhech(o|a|os|as)\s+en\s+casa\b/gi, function (m, g) { return "fresc" + String(g).toLowerCase(); }]
+      [/\bhech(o|a|os|as)\s+en\s+casa\b/gi, function (m, g) { return "fresc" + String(g).toLowerCase(); }],
+      /* R29-BEGIN nz36 */
+      /* Run 36 (Dec 21, 2026): the run-36 cousins, in the
+         checker's own shapes. They run last on purpose: every
+         older family's specific landing (hecha a mano to
+         fresca, baked by hand to baked fresh, horneado a mano
+         to horneado fresco) has already fired above, so the
+         two blanket drops here only sweep what is left — a
+         bare trailing "by hand" / "a mano" the older families
+         never claimed. Landings: de abuela keeps the house
+         (de la casa, the same landing the de la abuela rule
+         uses); masa madre loses the starter claim and keeps
+         the dough; sourdough lands on fresh; a perfect result
+         tied to a trade noun drops the adjective; magic lands
+         on detail/detalle; eco-friendly and ecológico drop as
+         leading adjectives; experts land on team/equipo;
+         spotless lands on clean and impecable on limpio; a
+         reply-time promise keeps its verb and drops the time
+         tail. A business's OWN given text using any of these
+         phrases survives through keep(), as with every rule
+         here. The checker carries every one of these shapes. */
+      [/\bde\s+abuela\b/gi, "de la casa"],
+      [/\bmasa\s+madre\b/gi, "masa"],
+      [/\bsourdough\b/gi, "fresh"],
+      [/\b(corteza|masa|sabor|acabado|resultado)\s+perfect[oa]s?\b/gi, function (m, g) { return g; }],
+      [/\bperfect\s+(fade|shine|crust)\b/gi, function (m, g) { return g; }],
+      [/\bla\s+magia\b/gi, "el detalle"],
+      [/\bmagia\b/gi, "detalle"],
+      [/\bthe\s+magic\b/gi, "the detail"],
+      [/\bmagic\b/gi, "detail"],
+      [/\beco[-\s]?friendly\s+/gi, ""],
+      [/\becol[óo]gic[oa]s?\s+/gi, ""],
+      [/\bexperts\b/gi, "team"],
+      [/\bexpert\b/gi, "team"],
+      [/\bexpertos\b/gi, "equipo"],
+      [/\bexperto\b/gi, "equipo"],
+      [/\bspotless\s+(finish|interiors?|results?|home|homes|kitchen|bathroom|floors?|look)\b/gi, function (m, g) { return "clean " + g; }],
+      [/\bspotless\b/gi, "clean"],
+      [/\bimpecables?\b/gi, "limpio"],
+      [/\s+by\s+hand\b/gi, ""],
+      [/\s+a\s+mano\b/gi, ""],
+      [/\b(reply|replies|respond|responds)\s+within\s+(?:\d+\s+)?(?:hours?|hrs?|minutes?|mins?)\b/gi, function (m, g) { return g; }],
+      [/\b(respond\w+|contest\w+)\s+en\s+(?:pocas\s+)?(?:horas|minutos)\b/gi, function (m, g) { return g; }]
+      /* R29-END nz36 */
     ];
     /* Run 24 (Dec 20, 2026): a deletion rule (the founding-year
        family, the star rules) that opens a text node or an

@@ -501,7 +501,27 @@
        prompt 8's "Trusted, eco-friendly cleaning services" blocked a
        clean build. A certified/100% organic claim is a checkable fact
        a business either holds or does not; that still blocks. */
-    { re: /\b(?:100\s*%\s*organic|certified\s+organic|org[aá]nico\s+certificado|usda\s+organic)\b/gi, what: "safety or eco claims" }
+    { re: /\b(?:100\s*%\s*organic|certified\s+organic|org[aá]nico\s+certificado|usda\s+organic)\b/gi, what: "safety or eco claims" },
+    /* R29-BEGIN claims36 */
+    /* Run 36 (Dec 21, 2026): the claims that shipped on ready and
+       not-ready cards after round 28 — a spotless result stated
+       without "ensure", hand work stated without "handmade",
+       expert titles, a reply-time promise with no number in it,
+       grandmother without the article, a sourdough starter, a
+       perfect result tied to a trade noun, magic, and the plain
+       eco-friendly descriptor. The scan's facts exemption and
+       service-name protection still govern every entry, exactly
+       as for the families above. */
+    { re: /\bspotless\b|\bimpecables?\b/gi, what: "a spotless result (spotless, impecable)" },
+    { re: /\bby\s+hand\b|\ba\s+mano\b/gi, what: "made by hand (by hand, a mano)" },
+    { re: /\bexperts?\b|\bexpertos?\b/gi, what: "expert titles (experts, expertos)" },
+    { re: /\b(?:reply|replies|respond|responds|get\s+back)\b[^.]{0,40}?\bwithin\s+(?:\d+\s+)?(?:hours?|hrs?|minutes?|mins?)\b|\b(?:respond\w+|contest\w+)\b[^.]{0,40}?\ben\s+(?:pocas\s+)?(?:horas|minutos)\b/gi, what: "a reply-time promise (reply within hours)" },
+    { re: /\bde\s+abuela\b/gi, what: "grandmother's (de abuela)" },
+    { re: /\bmasa\s+madre\b|\bsourdough\b/gi, what: "a sourdough starter (masa madre, sourdough)" },
+    { re: /\b(?:corteza|masa|sabor|acabado|resultado)\s+perfect[oa]s?\b|\bperfect\s+(?:fade|finish|shine|crust|results?)\b/gi, what: "a perfect result (corteza perfecta, perfect fade)" },
+    { re: /\bmagia\b|\bmagic\b/gi, what: "magic (magia, magic)" },
+    { re: /\beco[-\s]?friendly\b|\becol[óo]gic[oa]s?\b/gi, what: "eco-friendly (eco-friendly, ecológico)" }
+    /* R29-END claims36 */
   ];
 
   var SAMPLE_LABEL = /sample design|example design|demo design|fictional (demo|company|business)|dise[nñ]o de (muestra|ejemplo)|empresa ficticia|negocio ficticio/i;
@@ -600,7 +620,7 @@
     if (claimHits.length) add(BLOCK, "claims",
       "It makes claims nobody gave us (like licensed and insured, years in business, time promises, ratings or reviews).",
       "Tiene afirmaciones que nadie nos dio (licencia y seguro, años, promesas de tiempo, estrellas o reseñas).",
-      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1 and other superlatives (la mejor, a place's favorite, most), years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties (including satisfaction guaranteed and 100% satisfaction), star ratings, reviews or testimonials, eco/safety claims, traditional-process claims, imported-origin claims and invented process times, heritage and recipe claims (family recipes or recipes shared/passed across generations, family traditions), locally-sourced claims, handmade claims (hecha a mano, handmade), a satisfaction guarantee or any guarantee stated as a noun phrase, favorite used as a popularity title (a favorite, la favorita), traditional attached to an object, tool or process (horno tradicional, a traditional oven), and 'to perfection' result claims, secret recipes or sauces (secret sauce, salsa secreta), guarantees stated as a verb (garantizar, to guarantee), artesanal or artisanal as a grade, traditional attached to a nationality or a food (pizza tradicional italiana, a traditional razor shave), family recipes wearing a heritage tail (brought to life, with love), generations of techniques or another duration tied to a craft noun, local farms or granjas locales, finest and top-notch grades, satisfaction stated as a promise (for your satisfaction, para su satisfacción), authentic or auténtico grades and the authenticity noun (autenticidad, authenticity), invented process times and rituals (a stated starting hour like desde las 4 de la mañana, a stated resting time like masas descansan durante 24 horas, an incomparable flavor), premier or master rank titles (premier, master barber), tradition standing alone as a heritage claim (the Miami tradition, una tradición), hand-made stated as a daily process (baked by hand daily, horneado a mano), premium used as a grade (premium, de alta calidad, high-quality, estilo perfecto), a perfect-result promise (we leave it perfect, queda perfecto), and satisfaction stated as something the business ensures (ensure your satisfaction, satisfaction ensured, satisfacción asegurada) — that is a result guarantee. Replace them with plain descriptions of the services. Do this in English and Spanish.",
+      "Delete every claim the business did not give us in this chat: licensed/insured, certified, awards, best/#1 and other superlatives (la mejor, a place's favorite, most), years in business, customer or job counts, time promises (within X hours, same day, 24/7), guarantees or warranties (including satisfaction guaranteed and 100% satisfaction), star ratings, reviews or testimonials, eco/safety claims, traditional-process claims, imported-origin claims and invented process times, heritage and recipe claims (family recipes or recipes shared/passed across generations, family traditions), locally-sourced claims, handmade claims (hecha a mano, handmade), a satisfaction guarantee or any guarantee stated as a noun phrase, favorite used as a popularity title (a favorite, la favorita), traditional attached to an object, tool or process (horno tradicional, a traditional oven), and 'to perfection' result claims, secret recipes or sauces (secret sauce, salsa secreta), guarantees stated as a verb (garantizar, to guarantee), artesanal or artisanal as a grade, traditional attached to a nationality or a food (pizza tradicional italiana, a traditional razor shave), family recipes wearing a heritage tail (brought to life, with love), generations of techniques or another duration tied to a craft noun, local farms or granjas locales, finest and top-notch grades, satisfaction stated as a promise (for your satisfaction, para su satisfacción), authentic or auténtico grades and the authenticity noun (autenticidad, authenticity), invented process times and rituals (a stated starting hour like desde las 4 de la mañana, a stated resting time like masas descansan durante 24 horas, an incomparable flavor), premier or master rank titles (premier, master barber), tradition standing alone as a heritage claim (the Miami tradition, una tradición), hand-made stated as a daily process (baked by hand daily, horneado a mano), premium used as a grade (premium, de alta calidad, high-quality, estilo perfecto), a perfect-result promise (we leave it perfect, queda perfecto), and satisfaction stated as something the business ensures (ensure your satisfaction, satisfaction ensured, satisfacción asegurada) — that is a result guarantee, a spotless result (spotless, impecable), hand work stated any other way (by hand, a mano), expert titles (experts, expertos), reply-time promises (reply within hours, respondemos en pocas horas), grandmother without the article (sabor de abuela), a sourdough starter (masa madre, sourdough), a perfect-result noun pair (corteza perfecta, the perfect fade), magic (magia, magic), and eco-friendly claims (eco-friendly, ecológico). Replace them with plain descriptions of the services. Do this in English and Spanish.",
       claimHits);
 
     /* 2a-bis. a word doubled on the spot (Run 30, Dec 20,
@@ -786,6 +806,70 @@
       "Una frase se corta a mitad, terminando en una palabra como 'con', 'la' o 'de' sin nada después.",
       "Finish every sentence: a line may not end on a preposition, article or conjunction ('with', 'the', 'a', 'de', 'con', 'y'), however short the line is, and a short fragment that opens on a possessive and never reaches a verb ('your satisfaction.', 'our master') is not a finished line either. Complete the thought or cut the fragment. Do this in English and Spanish.",
       dangleHits);
+
+    /* R29-BEGIN frag */
+    /* Run 36 (Dec 21, 2026): the hero subhead itself, judged in
+       both language copies. Site 2's retry showed "From shine" —
+       the head of a sentence with its body cut away. The
+       dangling-end rule above judges visible segments and only
+       a line's END; this rule judges the lede's stored pair (the
+       copy the switcher will show in each language): a lede of
+       three words or fewer that opens or closes on a function
+       word is a fragment, not a subhead. Finished short ledes
+       ("Manicures, pedicures and lashes.") carry no function
+       word at either end and stand. The facts exemption
+       applies, as everywhere. */
+    (function () {
+      var FUNC = { from: 1, with: 1, for: 1, the: 1, a: 1, an: 1, of: 1, to: 1, in: 1, on: 1, by: 1, and: 1, or: 1,
+                   desde: 1, con: 1, para: 1, por: 1, de: 1, en: 1, a: 1, al: 1, del: 1, el: 1, la: 1, los: 1, las: 1, un: 1, una: 1, y: 1, o: 1, que: 1 };
+      var fragHits = [];
+      var fre = /<p class="lede"[^>]*data-en="([^"]*)"\s+data-es="([^"]*)"/g, fmm;
+      while ((fmm = fre.exec(html))) {
+        [fmm[1], fmm[2]].forEach(function (s0) {
+          var s = norm(decodeEntities(s0));
+          if (!s) return;
+          if (facts && facts.indexOf(s.toLowerCase()) >= 0) return;
+          var w = s.toLowerCase().replace(/[^a-záéíóúüñ\s]/g, " ").split(/\s+/).filter(Boolean);
+          if (w.length && w.length <= 3 && (FUNC[w[0]] || FUNC[w[w.length - 1]])) fragHits.push(s0);
+        });
+      }
+      if (fragHits.length) add(BLOCK, "hero-fragment",
+        "The hero subhead is a cut-off fragment (like 'From shine').",
+        "El subtítulo principal es un fragmento cortado (como 'From shine').",
+        "Write the hero subhead as a finished line in both languages: a few words that open and close on content words, never a fragment that starts or ends on a word like 'from', 'with', 'the', 'desde', 'con' or 'de'.",
+        uniq(fragHits));
+    })();
+    /* R29-END frag */
+
+    /* R29-BEGIN case */
+    /* Run 36 (Dec 21, 2026): headline casing. Site 5's ready
+       card opened "fresh Cakes" — a headline whose first letter
+       is lowercase reads as a typo on the largest text on the
+       page. Judged on the h1's stored pair: a headline of two
+       or more words whose first letter is a lowercase letter
+       blocks. One-word headlines and supplied wording (the
+       facts exemption) are not judged. */
+    (function () {
+      var caseHits = [];
+      var hre2 = /<h1[^>]*data-en="([^"]*)"\s+data-es="([^"]*)"/g, hmm2;
+      while ((hmm2 = hre2.exec(html))) {
+        [hmm2[1], hmm2[2]].forEach(function (s0) {
+          var s = norm(decodeEntities(s0));
+          if (!s) return;
+          if (facts && facts.indexOf(s.toLowerCase()) >= 0) return;
+          var fm = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.exec(s);
+          if (!fm) return;
+          var ch = fm[0];
+          if (s.split(/\s+/).filter(Boolean).length >= 2 && ch === ch.toLowerCase() && ch !== ch.toUpperCase()) caseHits.push(s0);
+        });
+      }
+      if (caseHits.length) add(BLOCK, "headline-case",
+        "The headline starts with a lowercase letter.",
+        "El titular empieza con una letra minúscula.",
+        "Capitalize the first letter of the headline in both languages, exactly as a finished headline is written.",
+        uniq(caseHits));
+    })();
+    /* R29-END case */
 
     /* 2b. an accent color must exist (Run 29, Dec 20, 2026).
        Run 29's barber shipped monochrome: black, white and grey
@@ -1007,12 +1091,67 @@
           });
         }
       });
+      /* R29-BEGIN nomatch */
+      /* Run 36 (Dec 21, 2026): the relations above only judge a
+         heading against a name it resembles. Run 36 also shipped
+         whole price lists whose headings resembled no service at
+         all ("Standard Clean" beside Deep Cleaning, a size-only
+         "Mediana" beside named pizzas, one cleaning row matching
+         nothing). When the page names services and prices, at
+         least one price heading must be a service's exact name
+         (or Seba-supplied wording); otherwise the prices list is
+         not the services list priced, and every heading is
+         reported under this same rule. A bundle row standing
+         beside exact service rows is untouched, because the
+         exact row satisfies the test. */
+      var anyExactHeading = false, allPriceHeadings = [];
+      (html.match(/<ul class="pl">[\s\S]*?<\/ul>/g) || []).forEach(function (frag) {
+        var hre = /<h3[^>]*data-en="([^"]*)"\s+data-es="([^"]*)"/g, hmm;
+        while ((hmm = hre.exec(frag))) {
+          [hmm[1], hmm[2]].forEach(function (h0) {
+            var hh = norm(decodeEntities(h0)).toLowerCase();
+            if (!hh) return;
+            allPriceHeadings.push(h0);
+            if (protectedNames[hh] || (facts && facts.indexOf(hh) >= 0)) anyExactHeading = true;
+          });
+        }
+      });
+      if (allPriceHeadings.length && !anyExactHeading) {
+        allPriceHeadings.forEach(function (h0) { if (headHits.indexOf(h0) < 0) headHits.push(h0); });
+      }
+      /* R29-END nomatch */
       if (headHits.length) add(BLOCK, "price-name-mismatch",
         "A price heading is a damaged copy of a service name (its last word is missing or swapped).",
         "Un encabezado de precio es una copia dañada del nombre de un servicio (le falta la última palabra o está cambiada).",
         "Copy each service's name into its price heading exactly, word for word, in both languages — never a shortened or reworded copy ('Move-In / Move-Out Clean', never 'Move-In / Move-Out'; 'Interior Window Wash', never 'Interior Window Set').",
         headHits);
     })();
+
+    /* R29-BEGIN unit */
+    /* Run 36 (Dec 21, 2026): a monthly unit on a one-off trade.
+       Site 7's nail rows billed "al mes" — a subscription unit
+       on services a customer books one visit at a time. The rule
+       is facts-gated on purpose: it only judges pages whose own
+       supplied facts name a booking trade (nails, lashes, salon,
+       barber, beauty), so a real membership business Seba
+       describes as one is never judged by a trade it is not in.
+       A monthly unit inside a price row on such a page blocks. */
+    (function () {
+      if (!facts) return;
+      if (!/nail|uña|salon|salón|barber|pestañ|lash|beauty|belleza|manicur|peluquer/i.test(facts)) return;
+      var unitHits = [];
+      (html.match(/<ul class="pl">[\s\S]*?<\/ul>/g) || []).forEach(function (frag) {
+        priceRowStrings(frag).forEach(function (s) {
+          if (/\bper\s+month\b|\bal\s+mes\b|\bpor\s+mes\b|\bmonthly\b|\bmensual\b/i.test(s)) unitHits.push(s);
+        });
+      });
+      if (unitHits.length) add(BLOCK, "price-unit-mismatch",
+        "A one-off service is billed with a monthly unit ('al mes' / 'per month').",
+        "Un servicio de una sola visita se cobra con una unidad mensual ('al mes').",
+        "One-off services (nails, lashes, cuts) are priced per visit: remove the monthly unit from the row. A real membership must be its own service, named as a membership, with the monthly unit on that row only.",
+        uniq(unitHits));
+    })();
+    /* R29-END unit */
 
     /* 5. legal: forms need a real privacy link; Terms/Privacy must be links */
     var hasForm = /<form\b|<input\b(?![^>]*type=["']?(hidden|range)\b)|<textarea\b|<select\b/i.test(html);
