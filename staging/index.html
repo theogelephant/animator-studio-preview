@@ -4723,7 +4723,43 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     turnSerial++; /* late answers of this turn are dropped where they land */
     capStop();
   }
+  /* R33-BEGIN caprestart: Run 40 (Dec 21, 2026): the landscaping
+     build ran past the app's own 7-minute cap and the turn died
+     on the capStop line with no card and no second chance — both
+     cap paths (the job poll's finish and the ticker's hard stop)
+     land in capStop below, and the gateway's own timeout errors
+     land in onReply. A BUILD turn stopped by a limit now
+     restarts the job internally ONCE with a shorter instruction
+     set: the original ask goes back as a qc-kind turn (Seba's
+     words and the collected facts stay untouched, qc turns never
+     enter sebaSaid) demanding the smallest complete block, and
+     the clock restarts with it. A second stop ends the turn on
+     the plain line, exactly as before. Chat turns never restart:
+     their budget is the chat budget, not this cap. What the app
+     cannot fix lives at the door: a job whose generation itself
+     runs past the cap, or fails outright at the engine, is the
+     gateway's — the restart only buys the build a second,
+     smaller job. */
+  var capRestarts = 0;
+  function capRestart(rounds){
+    if (turnIsChat || capRestarts >= 1) return false;
+    var ask = (typeof pendingText === "string" && pendingText) ? pendingText : (sebaSaid().said || "");
+    if (!looksLikeBuild(ask)) return false;
+    capRestarts++;
+    dropStream();
+    contState = null; contIdx = -1; contBubble = null; qcState = null; nudgeOn = false;
+    chatLog.push({ role: "user", kind: "qc", n: 1, id: newMsgId(), text: "That build ran too long and was stopped, so this is the same request again, kept SHORT: " + ask + " Reply with the complete ```site-json block now, in its smallest complete form: a short headline and sub (a few words each), 4 services with one-line texts, 3 process steps, 4 prices, and the contact fields. Nothing else — no announcement, no summary: the block itself." });
+    saveChat();
+    renderEntry(chatLog[chatLog.length - 1]);
+    scrollDown();
+    startStatus();
+    setStage("stWorking");
+    attemptChat(rounds || 2);
+    return true;
+  }
+  /* R33-END caprestart */
   function capStop(){
+    if (capRestart(2)) return;
     dropStream();
     if (contState && contIdx >= 0 && chatLog[contIdx]) { chatLog[contIdx].incomplete = true; saveChat(); }
     contState = null; contIdx = -1; contBubble = null; qcState = null; nudgeOn = false;
@@ -6514,6 +6550,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     var streamEl = activeStream ? activeStream.el : null;
     if (!res || !res.reply) {
+      /* R33: a build stopped by the app's cap (or the gateway's
+         own timeout) restarts once with the short instruction
+         set instead of dying card-less — see capRestart. */
+      if (res && (res.error === tt("capStop") || res.error === tt("gwSlow")) && capRestart(rounds)) return;
       dropStream();
       if (contState && contIdx >= 0 && chatLog[contIdx]) { chatLog[contIdx].incomplete = true; saveChat(); }
       contState = null; contIdx = -1; contBubble = null;
@@ -6827,7 +6867,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     inputEl.value = ""; autoGrow();
     scrollDown();
     turnIsChat = fastLane(text);
-    qcState = null; nudgeOn = false; nudgedThisTurn = false; buildRetries = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
+    qcState = null; nudgeOn = false; nudgedThisTurn = false; buildRetries = 0; capRestarts = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
     attemptChat(0);

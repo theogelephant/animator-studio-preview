@@ -1014,7 +1014,23 @@
       if (tx) out.push(tx);
       return out;
     }
-    function priceRowBad(s) {
+    /* R33 (Dec 21, 2026): the same strings, labeled by the
+       language they claim to be — a data-en string is judged
+       as English, a data-es string as Spanish, and the visible
+       text as the page's own language. Run 40's "From $199 |
+       Desde $250" row is only catchable this way: each string
+       reads fine until it is judged in its own language. */
+    function priceRowPairs(frag, pageLang) {
+      var out = [], am = /data-(en|es)="([^"]*)"/g, mm;
+      while ((mm = am.exec(frag))) { var v = decodeEntities(mm[2]); if (v) out.push({ s: v, lang: mm[1] }); }
+      /* the visible text is judged only when the page declares
+         its language — an undeclared page's visible strings
+         carry no language claim to judge against */
+      var tx = norm(stripTags(frag));
+      if (tx && pageLang) out.push({ s: tx, lang: pageLang });
+      return out;
+    }
+    function priceRowBad(s, lang) {
       var seen = {}, dup = false;
       findAll(/\$\s?\d[\d,.]*/g, s).forEach(function (h) { var v = h.hit.replace(/[^\d.]/g, ""); if (seen[v]) dup = true; seen[v] = 1; });
       if (dup) return true;
@@ -1038,10 +1054,32 @@
          unit, trailing the amount. A price label whose amount is
          followed by "price"/"precio" has no real unit; the word
          is the fill's placeholder for one. */
-      return /\$\s?\d[\d,.]*\s+(?:desde|from|starting|starts|a\s+partir|precio\s+inicial|precio|price)\b/i.test(s);
+      if (/\$\s?\d[\d,.]*\s+(?:desde|from|starting|starts|a\s+partir|precio\s+inicial|precio|price)\b/i.test(s)) return true;
+      /* R33 (Dec 21, 2026): run 40's bakery rows — "From $12.00
+         | 3.50" and "From $199 | Desde $250". Three shapes the
+         older tests could not see: (1) TWO DIFFERENT amounts in
+         one row string — the same-amount dup test above let a
+         restated price at another figure walk; a pure dash
+         range ("$199 - $299", nothing else in the string) is
+         the one legitimate two-amount shape and never fires.
+         (2) A bare decimal riding beside a $ amount — a second
+         figure that lost its $. (3) A marker from the OTHER
+         language inside a string labeled with this one (lang
+         comes from priceRowPairs; unlabeled callers skip it). */
+      var amtVals = [], seenAmt = {};
+      findAll(/\$\s?\d[\d,.]*/g, s).forEach(function (h) { var v = parseFloat(h.hit.replace(/[^\d.]/g, "")); if (!isNaN(v) && !seenAmt[v]) { seenAmt[v] = 1; amtVals.push(v); } });
+      if (amtVals.length > 1 && !/^\s*(?:from|desde|starting\s+(?:at|from|price)|starts\s+(?:at|from)|a\s+partir\s+de|precio\s+inicial)?\s*\$\s?\d[\d,.]*\s*[-–]\s*\$\s?\d[\d,.]*\s*$/i.test(s)) return true;
+      if (/\$\s?\d/.test(s) && /(^|[^\d$,.])(\d+\.\d{2})\b/.test(s)) return true;
+      if (lang === "en" && /\bdesde\b|\ba\s+partir\s+de\b|\bprecio\s+inicial\b/i.test(s)) return true;
+      if (lang === "es" && /\bfrom\b|\bstarting\s+(?:at|from|price)\b|\bstarts\s+(?:at|from)\b/i.test(s)) return true;
+      return false;
     }
     var rowFrags = (html.match(/<div class="pv">[\s\S]*?<\/div>/g) || []).concat(html.match(/<span class="pr"[^>]*>[\s\S]*?<\/span>/g) || []);
     rowFrags.forEach(function (frag) { priceRowStrings(frag).forEach(function (s) { if (priceRowBad(s)) rowHits.push(s); }); });
+    /* R33: the language-labeled pass — the same rows judged
+       string by string in the language each string claims. */
+    var pageLangC = (html.match(/<html lang="(en|es)"/) || [])[1] || null;
+    rowFrags.forEach(function (frag) { priceRowPairs(frag, pageLangC).forEach(function (pr) { if (priceRowBad(pr.s, pr.lang) && rowHits.indexOf(pr.s) < 0) rowHits.push(pr.s); }); });
     /* Run 33 (Dec 20, 2026): the parenthetical test also runs
        over the prices list's whole rows. A row is more than
        its .pv block: the note renders as a paragraph beside
@@ -1192,6 +1230,184 @@
         "Copy each service's name into its price heading exactly, word for word, in both languages — never a shortened or reworded copy ('Move-In / Move-Out Clean', never 'Move-In / Move-Out'; 'Interior Window Wash', never 'Interior Window Set').",
         headHits);
     })();
+
+    /* R33-BEGIN run40 */
+    /* Run 40 (Dec 21, 2026) — the round-33 static checks:
+       the logo's completeness, service/price pairing, the
+       toggle's pair languages, contact completeness, and a
+       light trade-sanity list. Each is written against the
+       run's own shapes and gated to stay silent on clean
+       fills. */
+    (function () {
+      /* --- A: the logo's name must render complete --- */
+      var wmHits = [], wmRe = /<a class="wm"[^>]*aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, wmM;
+      while ((wmM = wmRe.exec(html))) {
+        var wmLabel = norm(decodeEntities(wmM[1])), wmInner = wmM[2];
+        var hidRe = /<span[^>]*aria-hidden="true"[^>]*>([\s\S]*?)<\/span>/g, hidM, hidLetter = "";
+        while ((hidM = hidRe.exec(wmInner))) { var ht = norm(stripTags(hidM[1])); if (ht) { hidLetter = ht; break; } }
+        var wmText = norm(stripTags(wmInner));
+        if (hidLetter || wmText !== wmLabel) wmHits.push(wmLabel + (hidLetter ? " (a letter hides inside the mark: '" + hidLetter + "')" : " (renders as '" + wmText + "')"));
+      }
+      if (wmHits.length) add(BLOCK, "logo-complete",
+        "The logo's mark covers or hides a letter of the business name, so the name reads incomplete.",
+        "La marca del logo tapa o esconde una letra del nombre del negocio, y el nombre se lee incompleto.",
+        "Keep the logo mark as its own small shape beside the name, never over a letter: the full business name must render as plain, complete text in the header and footer wordmarks.",
+        uniq(wmHits));
+
+      /* --- shared row extraction for B and G --- */
+      function pairEls(chunk) {
+        var els = [], em = /<(h3|p|span)[^>]*?data-en="([^"]*)"[^>]*?data-es="([^"]*)"[^>]*?>([\s\S]*?)<\/\1>/g, m;
+        while ((m = em.exec(chunk))) {
+          var tag = m[1], open = m[0].slice(0, m[0].indexOf(">") + 1);
+          var cls = (open.match(/class="([^"]*)"/) || [])[1] || "";
+          els.push({ tag: tag, cls: cls, en: decodeEntities(m[2]), es: decodeEntities(m[3]) });
+        }
+        return els;
+      }
+      var svcRows = [];
+      (function () {
+        var sec = (html.match(/<section[^>]*id="services"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || "";
+        var chunks = sec.match(/<article class="card[^"]*"[^>]*>[\s\S]*?<\/article>|<li class="s(?:row|vc-item)[^"]*"[^>]*>[\s\S]*?<\/li>/g) || [];
+        chunks.forEach(function (chunk) {
+          var els = pairEls(chunk);
+          if (!els.length) return;
+          var name = null, text = null;
+          els.forEach(function (e) { if (!name && (e.tag === "h3" || /(^|\s)nm(\s|$)/.test(e.cls))) name = e; });
+          els.forEach(function (e) { if (e !== name && !text && (/(^|\s)tx(\s|$)/.test(e.cls) || e.tag === "p")) text = e; });
+          var am = /\$\s?(\d[\d,.]*)/.exec(chunk);
+          if (name) svcRows.push({ name: name, text: text, price: am ? parseFloat(am[1].replace(/,/g, "")) : null });
+        });
+      })();
+      var priceRows = [];
+      (function () {
+        var sec = (html.match(/<section[^>]*id="prices"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || "";
+        var chunks = sec.match(/<li[^>]*>[\s\S]*?<\/li>/g) || [];
+        chunks.forEach(function (chunk) {
+          var els = pairEls(chunk);
+          if (!els.length) return;
+          var name = null, text = null;
+          els.forEach(function (e) { if (!name && e.tag === "h3") name = e; });
+          els.forEach(function (e) { if (e !== name && !text && e.tag === "p") text = e; });
+          var am = /\$\s?(\d[\d,.]*)/.exec(chunk);
+          if (name) priceRows.push({ name: name, text: text, price: am ? parseFloat(am[1].replace(/,/g, "")) : null });
+        });
+      })();
+
+      /* --- B: name/description pairing --- */
+      var FAM33 = [
+        { id: "interior", re: /\b(?:interior|upholstery|dashboard|cabin|tapicer[ií]a|tablero)\b/i },
+        { id: "exterior", re: /\bexterior\b/i },
+        { id: "engine", re: /\b(?:engine|motor)\b/i },
+        { id: "ceramic", re: /ceramic|cer[aá]mic/i },
+        { id: "paintwork", re: /\b(?:swirl|polish|buffing|paint correction|pulido|remolinos)\b/i }
+      ];
+      function famsOf(s) { var out = []; FAM33.forEach(function (f) { if (f.re.test(s || "")) out.push(f.id); }); return out; }
+      var famHits = [];
+      svcRows.concat(priceRows).forEach(function (r) {
+        if (!r.text) return;
+        var nf = famsOf(r.name.en + " " + r.name.es), tf = famsOf(r.text.en + " " + r.text.es);
+        if (nf.length && tf.length && !tf.some(function (x) { return nf.indexOf(x) >= 0; })) famHits.push(r.name.en + " — described as: " + r.text.en.slice(0, 60));
+      });
+      if (famHits.length) add(BLOCK, "service-family-mismatch",
+        "A service's description belongs to a different service (the words name one job, the description does another).",
+        "La descripción de un servicio pertenece a otro servicio (el nombre dice un trabajo y la descripción otro).",
+        "Give each service the description of its OWN job: the description's key words (interior, exterior, engine, ceramic, paint) must match the service name's. If two descriptions were swapped, swap them back.",
+        uniq(famHits));
+      var T2W = /\b(?:deep|full|complete|deluxe|premium|ultimate|total|profund[oa]|complet[oa]|integral)\b|de lujo/i;
+      var T0W = /\b(?:maintenance|upkeep|basic|express|touch[-\s]?up|mantenimiento|b[aá]sic[oa]|expr[eé]s|retoque)\b/i;
+      function scopeFlags(s) { return { hi: T2W.test(s || ""), lo: T0W.test(s || "") }; }
+      var scopeHits = [];
+      svcRows.concat(priceRows).forEach(function (r) {
+        if (!r.text) return;
+        var ns = scopeFlags(r.name.en + " " + r.name.es), ds = scopeFlags(r.text.en + " " + r.text.es);
+        if ((ns.hi && !ns.lo && ds.lo && !ds.hi) || (ns.lo && !ns.hi && ds.hi && !ds.lo)) scopeHits.push(r.name.en + " — described as: " + r.text.en.slice(0, 60));
+      });
+      if (scopeHits.length) add(BLOCK, "service-scope-mismatch",
+        "A service's description gives it the opposite scope from its name (a deep service described as upkeep, or an upkeep service described as deep work).",
+        "La descripción de un servicio le da el alcance contrario a su nombre (un servicio profundo descrito como mantenimiento, o al revés).",
+        "Match each description's scope to its name: a deep/full service is described with deep, top-to-bottom work; a maintenance/upkeep service with regular upkeep work. Never cross the two.",
+        uniq(scopeHits));
+      var orderHits = [];
+      var scoped = priceRows.filter(function (r) { return r.price !== null; }).map(function (r) { var f = scopeFlags(r.name.en + " " + r.name.es); return { r: r, scope: f.hi && !f.lo ? 2 : f.lo && !f.hi ? 0 : null }; }).filter(function (x) { return x.scope !== null; });
+      scoped.forEach(function (a) { scoped.forEach(function (b) { if (a.scope === 2 && b.scope === 0 && a.r.price < b.r.price) orderHits.push(a.r.name.en + " $" + a.r.price + " priced below " + b.r.name.en + " $" + b.r.price); }); });
+      if (orderHits.length) add(BLOCK, "price-scope-order",
+        "A broader-scope service is priced below a narrower-scope one, against what their names and descriptions say.",
+        "Un servicio de mayor alcance cuesta menos que uno de menor alcance, contra lo que dicen sus nombres y descripciones.",
+        "Price by scope: the deep/full service costs more than the standard one, and the standard more than maintenance/upkeep. If the prices are right, fix the names and descriptions so the scopes read in the same order.",
+        uniq(orderHits));
+
+      /* --- D: every toggle pair must be in its own language --- */
+      var ES_FN33 = ["el", "la", "los", "las", "de", "del", "en", "y", "con", "para", "por", "un", "una", "tu", "tus", "su", "sus", "que", "es", "son", "al", "nuestro", "nuestra", "nuestros", "nuestras", "cada", "como", "sin", "sobre", "entre", "hasta", "desde", "cuando", "donde"];
+      var EN_FN33 = ["the", "and", "of", "for", "with", "your", "our", "you", "we", "are", "is", "this", "that", "from", "all", "every"];
+      var ES_TW33 = ["limpieza", "lavado", "corte", "cortes", "barba", "unas", "pestañas", "pizza", "horno", "masa", "pastel", "pan", "césped", "jardín", "piscina", "techo", "pintura", "reparación", "reserva", "llama", "hoy", "bienvenidos", "casas", "casa", "profunda", "completa", "cera", "pulido", "detallado", "precio", "precios", "servicio", "servicios", "trabajo", "cocina", "baño"];
+      var EN_TW33 = ["cleaning", "wash", "detailing", "clean", "cut", "cuts", "trim", "shave", "nails", "lash", "lashes", "brows", "pizza", "oven", "fresh", "dough", "cakes", "cake", "bread", "lawn", "yard", "garden", "pool", "roof", "paint", "repair", "book", "call", "today", "welcome", "homes", "home", "deep", "full", "hand", "wax", "polish", "price", "prices", "service", "services", "work", "kitchen", "bath"];
+      function words33(t) { return String(t || "").toLowerCase().match(/[a-záéíóúñü']+/g) || []; }
+      function fnHits(t, list) { var w = words33(t), n = 0; list.forEach(function (x) { if (w.indexOf(x) >= 0) n++; }); return n; }
+      function twHits(t, list) { var n = 0; list.forEach(function (x) { if (new RegExp("\\b" + x + "\\b", "i").test(t)) n++; }); return n; }
+      var pairLangHits = [], pairRe = /data-en="([^"]*)"\s+data-es="([^"]*)"|data-es="([^"]*)"\s+data-en="([^"]*)"/g, pm;
+      while ((pm = pairRe.exec(html))) {
+        var pEn = decodeEntities(pm[1] !== undefined ? pm[1] : pm[4]), pEs = decodeEntities(pm[2] !== undefined ? pm[2] : pm[3]);
+        [[pEn, "en"], [pEs, "es"]].forEach(function (side) {
+          var t = side[0]; if (!t || words33(t).length < 3) return;
+          if (side[1] === "en" && ((fnHits(t, ES_FN33) >= 2 && twHits(t, ES_TW33) >= 1) || fnHits(t, ES_FN33) >= 3)) pairLangHits.push("EN slot holds Spanish: " + t.slice(0, 60));
+          if (side[1] === "es" && ((fnHits(t, EN_FN33) >= 2 && twHits(t, EN_TW33) >= 1) || fnHits(t, EN_FN33) >= 3)) pairLangHits.push("ES slot holds English: " + t.slice(0, 60));
+        });
+      }
+      if (pairLangHits.length) add(BLOCK, "toggle-pair-language",
+        "A language slot holds the other language's text, so the language toggle can never show that string correctly.",
+        "Un espacio de idioma trae el texto del otro idioma, así que el cambio de idioma nunca puede mostrar ese texto bien.",
+        "Put each string's true translation in its own slot: the English text in the English field and the Spanish text in the Spanish field, for every headline, paragraph, button and label — the toggle swaps the slots exactly as written.",
+        uniq(pairLangHits).slice(0, 5));
+
+      /* --- H: the contact section must be complete --- */
+      var cSec = (html.match(/<section[^>]*id="contact"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || "";
+      if (cSec) {
+        var miss = [];
+        if (!/href="tel:/.test(cSec)) miss.push("phone");
+        if (!/\b(?:mon|tue|wed|thu|fri|sat|sun|lun|mar|mi[eé]|jue|vie|s[aá]b|dom|daily|every day|todos los d[ií]as)\b|\d\s?(?:am|pm)\b/i.test(cSec)) miss.push("hours");
+        if (!/data-en="[^"]*(?:service area|address|direcci|zona|ubicaci)[^"]*"/i.test(cSec) && !/\d+\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+\s+(?:st|street|ave|avenue|blvd|road|rd|drive|dr|ln|ct)\b/i.test(cSec)) miss.push("service area / address");
+        if (miss.length) add(BLOCK, "contact-incomplete",
+          "The contact section is missing: " + miss.join(", ") + ".",
+          "A la sección de contacto le falta: " + miss.join(", ") + ".",
+          "Give the contact section all three: the phone number, the opening hours (business.hours), and the service area or street address (business.area). On a sample, plain example hours and area are fine — but all three must be there.",
+          ["missing: " + miss.join(", ")]);
+      }
+
+      /* --- G: light trade sanity --- */
+      var sanityBlock = [], sanityWarn = [];
+      var allRows = svcRows.concat(priceRows);
+      allRows.forEach(function (r) {
+        var both = (r.name.en + " " + r.name.es + " " + (r.text ? r.text.en + " " + r.text.es : "")).toLowerCase();
+        if (/\b(?:vegan|vegana|vegano|vegetarian|vegetariana|vegetariano)\b/.test(both)) {
+          var ing = /\b(eggs?|huevos?|cheese|queso|milk|leche|butter|mantequilla|cream|crema|honey|miel|meat|carne|chicken|pollo|bacon|tocino|ham|jam[oó]n|sausage|salchicha|pepperoni|anchov\w*|anchoas?|gelatin|gelatina|mayonnaise|mayonesa|yogurt|yogur)\b/g, im;
+          while ((im = ing.exec(both))) {
+            var before = both.slice(Math.max(0, im.index - 24), im.index);
+            var after = both.slice(im.index + im[0].length, im.index + im[0].length + 14);
+            /* a named vegan substitute is not a contradiction:
+               "vegan cheese" (EN) or "queso vegano" (ES) */
+            if (/\b(?:vegan|vegana|vegano|plant[-\s]?based|sin)\s*$/.test(before) || /^\s*(?:vegan|vegana|vegano)\b/.test(after)) continue;
+            sanityBlock.push(r.name.en + " — vegan/vegetarian with '" + im[1] + "'");
+            break;
+          }
+        }
+        var nmHit = [r.name.en, r.name.es].some(function (nm) { return /^(?:complimentary|complimentar|compliment|gratis|free|cortes[ií]a)$/.test(String(nm || "").trim().toLowerCase()); });
+        if (nmHit) sanityBlock.push("a service named '" + r.name.en + "' — that word is not a service");
+      });
+      if (sanityBlock.length) add(BLOCK, "content-sanity",
+        "A listing contradicts itself (a vegan dish with animal ingredients, or a 'service' that is not a service).",
+        "Un listado se contradice (un plato vegano con ingredientes de origen animal, o un 'servicio' que no es un servicio).",
+        "Fix the contradiction in the fill: a vegan or vegetarian dish lists only plant ingredients (or vegan substitutes named as such), and every service name is a real service a customer can book.",
+        uniq(sanityBlock));
+      var pageText = visibleSegments(html).join(" ").toLowerCase();
+      if (/\b(?:bakery|pasteler[ií]a|panader[ií]a)\b/.test(facts + " " + pageText) && /\b(?:charcoal|carb[oó]n)\b/.test(pageText)) sanityWarn.push("a bakery baking with charcoal");
+      if (/\b(?:restaurant|pizzer[ií]a|bakery|caf[eé])\b/.test(facts) && /\b(?:to|until|till|hasta)\s+(?:noon|mediod[ií]a)\b/i.test(pageText)) sanityWarn.push("a food business whose hours close at noon");
+      if (sanityWarn.length) add(WARN, "content-sanity-warn",
+        "Something reads implausible for the trade: " + sanityWarn.join("; ") + ".",
+        "Algo se lee poco creíble para el oficio: " + sanityWarn.join("; ") + ".",
+        "Check the fill's trade facts: a bakery's ovens are gas, electric or wood — not charcoal; a restaurant's hours do not end at noon. Correct the wording if it is wrong.",
+        uniq(sanityWarn));
+    })();
+    /* R33-END run40 */
 
     /* R29-BEGIN unit */
     /* Run 36 (Dec 21, 2026): a monthly unit on a one-off trade.
@@ -1755,7 +1971,29 @@
       "es son está esta este estos hacemos nosotros cotiza cotizar estimado nombre teléfono telefono correo mensaje enviar ver").split(" ");
     var SPANGLISH = ["wipe", "booking", "book", "click", "free", "quote", "deal", "drag", "now", "today", "call", "estimate", "schedule"];
     var out = { vw: innerWidth, errors: [], font: [], untranslated: [], spanglish: [], desde: [], edge: [], overflow: 0,
-      photos: 0, heroPhoto: false, brokenImgs: [], stickyCall: false, sideBySide: 0, toggle: false, langAttr: "", sectionVoids: [] };
+      photos: 0, heroPhoto: false, brokenImgs: [], stickyCall: false, sideBySide: 0, toggle: false, langAttr: "", sectionVoids: [],
+      enStuck: [], logoBad: [], gridVoid: [], wmCenter: null };
+    /* R33 (Dec 21, 2026): the together veil's giant name,
+       caught while the opening still stands — it is gone
+       within ~2s, long before run() measures anything. The
+       veil is built synchronously by the page's own runtime
+       during parse and this probe rides at the end of the
+       body, so the layer is here now. Recorded as the name's
+       center point inside the hero photo's box (fractions),
+       when both exist; liveIssues judges the center region. */
+    try {
+      var veil0 = document.querySelector(".intro-together .wm");
+      var heroImg0 = document.querySelector(".hero-p img, .hero img");
+      if (veil0 && heroImg0) {
+        var vr0 = veil0.getBoundingClientRect(), ir0 = heroImg0.getBoundingClientRect();
+        /* judged only over a FULL-BLEED hero photo (the poster
+           shape, run 40's fault): on a split hero the screen-
+           centered name stands over the page's own copy column
+           as much as over the photo, and the photo's center is
+           not where the name lands */
+        if (vr0.width > 0 && ir0.width >= innerWidth * 0.8 && ir0.height > 0) out.wmCenter = { cx: (vr0.left + vr0.width / 2 - ir0.left) / ir0.width, cy: (vr0.top + vr0.height / 2 - ir0.top) / ir0.height };
+      }
+    } catch (e) {}
 
     function vis(el) {
       if (!el || !el.getClientRects || !el.getClientRects().length) return false;
@@ -1938,6 +2176,51 @@
         });
       }
       /* R32-END sectionvoid */
+      /* R33-BEGIN livemeasures (Dec 21, 2026): three measures
+         run 40 asked for. (1) The H1's page position, recorded
+         only at the top of the page: poster and showcase
+         heroes pushed it below the first viewport on 4 builds.
+         (2) The wordmark, judged as a reader meets it: the
+         name text outside any aria-hidden subtree must equal
+         the aria-label, and the mark chip's box must not reach
+         into the name's box. (3) The poster services grid's
+         last row: one visible card alone in a row, narrower
+         than half the grid, is the stranded 3+1 row. */
+      if (out.h1Top === undefined && scrollY < 4) {
+        var h1m = document.querySelector("h1");
+        if (h1m) { out.h1Top = Math.round(h1m.getBoundingClientRect().top + scrollY); out.vh = vh; }
+      }
+      document.querySelectorAll(".wm").forEach(function (wm) {
+        var label = (wm.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
+        if (!label || out.logoBad.length > 4) return;
+        var visText = "";
+        var tw2 = document.createTreeWalker(wm, NodeFilter.SHOW_TEXT, { acceptNode: function (nd) { for (var p = nd.parentElement; p && p !== wm; p = p.parentElement) { if (p.getAttribute && p.getAttribute("aria-hidden") === "true") return NodeFilter.FILTER_REJECT; } return NodeFilter.FILTER_ACCEPT; } });
+        var nn2;
+        while ((nn2 = tw2.nextNode())) visText += nn2.nodeValue;
+        visText = visText.replace(/\s+/g, " ").trim();
+        if (visText !== label) { out.logoBad.push(label + " renders as '" + visText + "'"); return; }
+        var mk = wm.querySelector(".wm-mark"), nmEl = wm.querySelector(".wm-name");
+        if (mk && nmEl) {
+          var mr = mk.getBoundingClientRect(), nr = nmEl.getBoundingClientRect();
+          if (mr.width > 0 && nr.width > 0 && mr.right > nr.left + 1) out.logoBad.push(label + " (the mark overlaps the name)");
+        }
+      });
+      if (vw >= 900) {
+        document.querySelectorAll(".cards").forEach(function (g) {
+          var cards = [].filter.call(g.children, function (k) { return vis(k); });
+          if (cards.length < 4) return;
+          var rowsM = {};
+          cards.forEach(function (k) { var t = Math.round(k.getBoundingClientRect().top); (rowsM[t] = rowsM[t] || []).push(k); });
+          var tops = Object.keys(rowsM).map(Number).sort(function (a, b) { return a - b; });
+          if (tops.length < 2) return;
+          var firstRow = rowsM[tops[0]], lastRow = rowsM[tops[tops.length - 1]];
+          if (firstRow.length >= 2 && lastRow.length === 1) {
+            var cw = lastRow[0].getBoundingClientRect().width, gw = g.getBoundingClientRect().width;
+            if (gw > 0 && cw < gw * 0.5) out.gridVoid.push(cards.length + " cards: the last row holds one card " + Math.round(cw) + "px wide in a " + Math.round(gw) + "px grid");
+          }
+        });
+      }
+      /* R33-END livemeasures */
     }
     function stickyCallCheck() {
       var els = document.querySelectorAll("body *");
@@ -1991,6 +2274,7 @@
         var brandWords = (cfg.brand || "").toLowerCase().match(/[a-záéíóúñü']+/g) || [];
         var esBtn = findToggle("es"), enBtn = findToggle("en");
         out.toggle = !!esBtn;
+        out.initialLang = document.documentElement.lang || "";
         if (esBtn) {
           if (enBtn && enBtn !== esBtn) { enBtn.click(); await sleep(500); }
           var enTexts = collectTexts();
@@ -2011,6 +2295,24 @@
           });
           var dedupe = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }).slice(0, 30); };
           out.untranslated = dedupe(out.untranslated); out.spanglish = dedupe(out.spanglish); out.desde = dedupe(out.desde);
+          /* R33 (Dec 21, 2026): the reverse pass. The checks
+             above judge the SPANISH view; run 40's pizzeria
+             failed the other way — the page loaded in Spanish
+             and its ENGLISH view kept the Spanish headline and
+             body (only the nav swapped). On a Spanish-default
+             page, the texts collected in the English view must
+             not read as plain Spanish sentences: 4+ words,
+             2+ Spanish function words, no English ones. Short
+             strings and dish names stay out — a name is a name
+             in both languages. */
+          if (out.initialLang === "es") {
+            enTexts.forEach(function (t) {
+              var w = words(t), e = 0, sp = 0;
+              w.forEach(function (x) { if (EN_WORDS.indexOf(x) >= 0) e++; if (ES_WORDS.indexOf(x) >= 0) sp++; });
+              if (w.length >= 4 && sp >= 2 && e === 0) out.enStuck.push(t.slice(0, 70));
+            });
+            out.enStuck = dedupe(out.enStuck);
+          }
           if (enBtn && enBtn !== esBtn) enBtn.click(); else esBtn.click();
         }
       }
@@ -2094,6 +2396,29 @@
     if (voids.length) add(BLOCK, "section-void",
       "A section's content hugs one side with the rest of its width empty.", "El contenido de una sección se pega a un lado y el resto de su ancho queda vacío.",
       "Lay the section out across its full width (columns or a grid that spans the section), so no wide section stands half empty:", voids);
+    /* R33-BEGIN liveissues (Dec 21, 2026): run 40's live
+       measures — the logo as rendered, the H1's fold line,
+       the stranded grid row, the veil over the photo's
+       center, and the English view of a Spanish page. */
+    var logoBad = [].concat(phone ? phone.logoBad : [], desk ? desk.logoBad : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (logoBad.length) add(BLOCK, "logo-complete-live",
+      "The logo's name does not render complete (a letter is hidden or the mark overlaps the name).", "El nombre del logo no se ve completo (una letra se esconde o la marca tapa el nombre).",
+      "Keep the logo mark as its own small shape beside the name with clear space, never over a letter: the full business name must render as plain, complete text in the header and footer wordmarks.", logoBad);
+    var foldHits = [];
+    [["phone", phone], ["desktop", desk]].forEach(function (pr) { var p = pr[1]; if (p && p.h1Top !== undefined && p.h1Top !== null && p.vh && p.h1Top >= p.vh) foldHits.push(pr[0] + ": the headline starts at " + p.h1Top + "px in a " + p.vh + "px viewport"); });
+    if (foldHits.length) add(BLOCK, "hero-fold",
+      "The headline starts below the first screen — a visitor sees the hero photo but not the headline.", "El titular empieza debajo de la primera pantalla: el visitante ve la foto pero no el titular.",
+      "Shorten the hero so the headline (H1) begins inside the first viewport at phone and desktop heights: the hero section, plus the strip and nav above it, must not exceed the screen height.", foldHits);
+    var gridVoid = [].concat(phone ? phone.gridVoid : [], desk ? desk.gridVoid : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (gridVoid.length) add(BLOCK, "grid-void",
+      "A card grid ends in a stranded row: one card alone with the rest of the row empty.", "Una cuadrícula de tarjetas termina en una fila abandonada: una tarjeta sola y el resto de la fila vacío.",
+      "Deal the cards evenly: with 4 cards use 2 by 2; with a count that leaves one over, let the last card span the full row. Never leave a row two-thirds empty.", gridVoid);
+    var wmHits2 = [];
+    [["phone", phone], ["desktop", desk]].forEach(function (pr) { var p = pr[1]; if (p && p.wmCenter && p.wmCenter.cx > 0.3 && p.wmCenter.cx < 0.7 && p.wmCenter.cy > 0.3 && p.wmCenter.cy < 0.7) wmHits2.push(pr[0] + ": the opening name's center sits at " + Math.round(p.wmCenter.cx * 100) + "% across, " + Math.round(p.wmCenter.cy * 100) + "% down the hero photo"); });
+    if (wmHits2.length) add(BLOCK, "watermark-center",
+      "The opening's giant name crosses the middle of the hero photo, where faces are.", "El nombre gigante de la apertura cruza el medio de la foto principal, donde van las caras.",
+      "Keep the giant opening name out of the photo's central region: anchor it to the bottom band (or a corner) of the hero, never across the middle of the photo.", wmHits2);
+    /* R33-END liveissues */
     if (desk && desk.sideBySide < 2) add(BLOCK, "stretched",
       "The desktop version is just the phone layout stretched wide.", "La versión de computadora es el diseño del teléfono estirado.",
       "Make a real desktop layout at 1280px: hero split into columns, side-by-side cards and media, wider grid. Different from the phone layout.", []);
@@ -2102,6 +2427,9 @@
       if (l.untranslated.length) add(BLOCK, "es-untranslated",
         "Parts of the Spanish version are still in English.", "Partes de la versión en español siguen en inglés.",
         "After switching to ES these texts are still English. Translate every one into natural Latin American Spanish (as a Miami native would say it), including tickers, buttons, dropdown options, alt and aria labels:", l.untranslated);
+      if (l.enStuck && l.enStuck.length) add(BLOCK, "en-untranslated",
+        "Parts of the English version are still in Spanish.", "Partes de la versión en inglés siguen en español.",
+        "After switching to EN these texts are still Spanish. Translate every one into plain English, including headlines, paragraphs and buttons — the toggle must swap every string, not just the nav:", l.enStuck);
       if (l.spanglish.length) add(BLOCK, "es-spanglish",
         "The Spanish mixes in English words.", "El español mezcla palabras en inglés.",
         "Rewrite these Spanish lines with no English words, in natural wording a native speaker would use:", l.spanglish);
@@ -2123,7 +2451,7 @@
   function makeReport(issues, mode, live) {
     var ids = {}, merged = [];
     /* the live font/price checks repeat static ones: keep one of each */
-    var dupOf = { "font-live": "font-missing", "es-price-order-live": "es-price-order" };
+    var dupOf = { "font-live": "font-missing", "es-price-order-live": "es-price-order", "logo-complete-live": "logo-complete" };
     issues.forEach(function (i) { if (dupOf[i.id] && ids[dupOf[i.id]]) return; ids[i.id] = 1; merged.push(i); });
     var blocking = merged.filter(function (i) { return i.level === BLOCK; });
     var warnings = merged.filter(function (i) { return i.level === WARN; });

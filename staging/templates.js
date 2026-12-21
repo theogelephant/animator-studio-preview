@@ -249,6 +249,22 @@
     var sand = /^\s*(\$\s*\d[\d,]*(?:\.\d{1,2})?)\s+(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s+(\$\s*\d[\d,]*(?:\.\d{1,2})?)\s*$/i.exec(s);
     if (sand && amtOf(sand[1]) !== null && amtOf(sand[1]) === amtOf(sand[2])) s = sand[1];
     s = s.replace(/(\$\s*\d[\d,]*(?:\.\d{1,2})?)\s+(?:desde|from)[\s.:]*$/i, "$1");
+    /* R33 (Dec 21, 2026): run 40's bakery rows carried TWO
+       figures in one price string — "From $12.00 | 3.50" (a
+       stray bare decimal after a pipe) and "From $199 | Desde
+       $250" (the price restated in the other language, at a
+       different amount, which the same-amount sandwich above
+       could not collapse). A price is ONE amount: when a pipe
+       is followed by anything amount-like (a $ figure, a bare
+       decimal, or a marker word), everything from the pipe is
+       a restatement and comes off; and a marker + second
+       amount after the first amount — piped or not — comes
+       off the same way, whatever the second amount says. A
+       dash range ("$199 - $299") carries no marker and no
+       pipe, and is untouched. */
+    var pipeAt = s.indexOf("|");
+    if (pipeAt > 0 && /\$|\d+\.\d{2}|\b(?:from|desde|starting|starts|a\s+partir|precio)\b/i.test(s.slice(pipeAt + 1))) s = s.slice(0, pipeAt).replace(/[\s:;,.-]+$/, "");
+    s = s.replace(/^\s*(?:(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s+)?(\$\s*\d[\d,]*(?:\.\d{1,2})?)\s+(?:from|desde|starting\s+at|starting\s+from|starting\s+price|starts\s+at|starts\s+from|a\s+partir\s+de|precio\s+inicial)\s+\$[\s\S]*$/i, "$1");
     if (markerOnly(s)) return "";
     return str(s, max);
   }
@@ -560,21 +576,23 @@
       '" loading="' + (eager ? "eager" : "lazy") + '" decoding="async" crossorigin="anonymous"' + (extra || "") + '>';
   }
 
-  /* ---------------- wordmark: one letter becomes the trade's object ---------------- */
+  /* ---------------- wordmark: a mark chip, then the whole name ---------------- */
   function wordmark(name, mark, idx, plain) {
-    /* R32: plain = the accent letter would not read against the
-       surface (see wmcontrast); the name renders as clean text. */
+    /* R33 (Dec 21, 2026): the mark is its own chip BEFORE the
+       name, never a letter of it. The old shape wrapped one
+       letter in an aria-hidden span and drew the trade shape
+       over it; in run 40's renders the shape ate the letter
+       on 7 of 8 previews ("iami Pressure Wash Co.", "scend
+       Auto Care", "ade & Beard", "oral Salon"), and a
+       plain-text reader lost the letter entirely. The chip is
+       an EMPTY aria-hidden square carrying the shape; the name
+       beside it is whole, plain text in .wm-name, so nothing
+       can cover a letter and nothing hides from a reader.
+       idx/mark_letter is no longer consulted: no letter is
+       special any more. plain (R32) still wins when the accent
+       cannot read against the surface: clean text, no chip. */
     if (plain) return esc(name);
-    var letters = Array.from(name);
-    if (typeof idx !== "number" || idx < 0 || idx >= letters.length || /\s/.test(letters[idx])) {
-      idx = -1;
-      for (var i = 0; i < letters.length; i++) if (/[iIlLoO]/.test(letters[i])) { idx = i; break; }
-      if (idx < 0) idx = letters.length - 1;
-    }
-    return letters.map(function (ch, i) {
-      if (i !== idx) return esc(ch);
-      return '<span class="wm-x wm-' + mark + '" aria-hidden="true"><span class="wm-ch">' + esc(ch) + '</span></span>';
-    }).join("");
+    return '<span class="wm-mark wm-' + mark + '" aria-hidden="true"></span><span class="wm-name">' + esc(name) + "</span>";
   }
 
   function schemaText() {
@@ -1337,6 +1355,41 @@
       if (k2) seenSvc["s:" + k2] = 1;
       return true;
     });
+    /* R33 (Dec 21, 2026): run 40's detailing fill swapped two
+       services' descriptions — the interior service carried the
+       exterior wash text and the exterior service the interior
+       text. When two services' texts each belong wholly to the
+       OTHER service's keyword family and to neither of their
+       own, the texts trade back: the swap is the only reading
+       under which both cards make sense. A one-sided mismatch
+       is left exactly as written (the checker's pairing BLOCK
+       judges it); only the clean two-way swap heals here. The
+       families are detailing-specific, so the heal is gated to
+       that trade — "polish" is a nail word everywhere else. */
+    if (trade === "auto detailing") {
+      var SVC_FAM = [
+        { id: "interior", re: /\b(?:interior|upholstery|dashboard|cabin|tapicer[ií]a|tablero)\b/i },
+        { id: "exterior", re: /\bexterior\b/i },
+        { id: "engine", re: /\b(?:engine|motor)\b/i },
+        { id: "ceramic", re: /ceramic|cer[aá]mic/i },
+        { id: "paintwork", re: /\b(?:swirl|polish|buffing|paint correction|pulido|remolinos)\b/i }
+      ];
+      var famsIn = function (txt) { var out = []; SVC_FAM.forEach(function (f) { if (f.re.test(txt || "")) out.push(f.id); }); return out; };
+      var nameFams = services.map(function (s) { return famsIn(s.name.en + " " + s.name.es); });
+      var textFams = services.map(function (s) { return famsIn(s.text.en + " " + s.text.es); });
+      var subsetOf = function (a, b) { return a.every(function (x) { return b.indexOf(x) >= 0; }); };
+      var disjoint = function (a, b) { return !a.some(function (x) { return b.indexOf(x) >= 0; }); };
+      for (var si = 0; si < services.length; si++) for (var sj = si + 1; sj < services.length; sj++) {
+        if (!nameFams[si].length || !nameFams[sj].length || !disjoint(nameFams[si], nameFams[sj])) continue;
+        if (!textFams[si].length || !textFams[sj].length) continue;
+        if (subsetOf(textFams[si], nameFams[sj]) && disjoint(textFams[si], nameFams[si]) && subsetOf(textFams[sj], nameFams[si]) && disjoint(textFams[sj], nameFams[sj])) {
+          var holdT = services[si].text; services[si].text = services[sj].text; services[sj].text = holdT;
+          var holdF = textFams[si]; textFams[si] = textFams[sj]; textFams[sj] = holdF;
+          warnings.push("service descriptions swapped back: " + services[si].name.en + " <-> " + services[sj].name.en);
+        }
+      }
+    }
+    /* R33-END svcswap */
     /* Run 14: a marker-only service price ("Starting at", no amount)
        is dropped entirely — no Starting-at/From/Desde label hangs on a
        card with no amount. A words-only real price ("Call for quote")
@@ -1816,14 +1869,18 @@
          own height plus a small breathing gap. The footer legal
          blocks carry ids too and get the same offset. */
       "section[id],#privacy,#terms{scroll-margin-top:calc(var(--nav) + 14px)}",
-      ".wm{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "800" : "400") + " 27px/1 var(--disp);letter-spacing:-.035em;text-decoration:none;display:inline-flex;align-items:flex-end;min-height:44px;padding:8px 0;white-space:nowrap}",
-      ".wm-x{position:relative;display:inline-block}.wm-x .wm-ch{color:var(--acc)}",
-      ".wm-x::after{content:'';position:absolute;left:50%;transform:translateX(-50%);background:var(--acc)}",
-      ".wm-drop::after{top:-9px;width:8px;height:8px;border-radius:50% 50% 50% 0;transform:translateX(-50%) rotate(-45deg)}",
-      ".wm-dot::after{top:-8px;width:7px;height:7px;border-radius:50%}",
-      ".wm-bar::after{top:-7px;width:16px;height:3px;border-radius:2px}",
-      ".wm-leaf::after{top:-10px;width:9px;height:9px;border-radius:0 70% 0 70%}",
-      ".wm-ring::after{top:-10px;width:9px;height:9px;border-radius:50%;background:none;border:2px solid var(--acc)}",
+      ".wm{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "800" : "400") + " 27px/1 var(--disp);letter-spacing:-.035em;text-decoration:none;display:inline-flex;align-items:center;gap:.38em;min-height:44px;padding:8px 0;white-space:nowrap}",
+      /* R33: the mark chip — an accent square with the trade
+         shape cut in the surface ink, standing BEFORE the name
+         with the flex gap as clear space. It holds no letter,
+         so it can never eat one (run 40's top fault). */
+      ".wm-mark{position:relative;flex:0 0 auto;width:.68em;height:.68em;border-radius:24%;background:var(--acc)}",
+      ".wm-mark::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink)}",
+      ".wm-drop::after{width:.30em;height:.30em;border-radius:50% 50% 50% 0;transform:translate(-50%,-50%) rotate(-45deg)}",
+      ".wm-dot::after{width:.27em;height:.27em;border-radius:50%}",
+      ".wm-bar::after{width:.42em;height:.09em;border-radius:2px}",
+      ".wm-leaf::after{width:.30em;height:.30em;border-radius:0 70% 0 70%}",
+      ".wm-ring::after{width:.30em;height:.30em;border-radius:50%;background:none;border:.07em solid var(--ink)}",
       ".links{display:none;gap:28px;margin-left:auto}.links a{text-decoration:none;font-size:15px;color:var(--stone);padding:12px 0;transition:color .2s}.links a:hover{color:var(--paper)}",
       ".navr{display:flex;gap:10px;align-items:center;margin-left:auto}",
       ".lang{display:flex;border:1px solid color-mix(in srgb,var(--paper) 22%,transparent);border-radius:999px;padding:3px}",
@@ -1866,7 +1923,11 @@
       ".hero-media{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:4/5;animation:clipin 1.3s cubic-bezier(.7,0,.2,1) both .2s}",
       ".hero-media img{width:100%;height:100%;object-fit:cover;transform:scale(1.08);animation:settle 2.2s cubic-bezier(.2,.8,.2,1) both .2s}",
       "@keyframes clipin{from{clip-path:inset(100% 0 0 0 round 22px)}to{clip-path:inset(0 0 0 0 round 22px)}}@keyframes settle{to{transform:scale(1)}}",
-      "@media(min-width:900px){.hero{grid-template-columns:1.08fr .92fr;align-items:end;padding:56px var(--pad) 90px;min-height:calc(100vh - var(--nav) - 34px)}.hero-media{aspect-ratio:auto;height:100%;min-height:520px}}",
+      /* R33: the -34px allowance forgot the sample strip in
+         flow above the nav; counting it, the hero ends at the
+         first viewport's edge and the bottom-anchored H1
+         begins inside it (run 40: showcase H1s below fold). */
+      "@media(min-width:900px){.hero{grid-template-columns:1.08fr .92fr;align-items:end;padding:56px var(--pad) 90px;min-height:calc(100vh - var(--nav) - 92px)}.hero-media{aspect-ratio:auto;height:100%;min-height:520px}}",
       ".hero-media img.hero-photo{animation:settle 2.2s cubic-bezier(.2,.8,.2,1) both .2s,kb 22s ease-in-out 2.4s infinite alternate}",
       "@keyframes kb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.09) translate(-1.6%,-1.2%)}}",
       ".hero-sig{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}",
@@ -1877,12 +1938,15 @@
       ".intro.out{clip-path:inset(0 0 100% 0)}",
       ".intro .wm{font-size:var(--fs,22vw);min-height:0;padding:0;line-height:.9}",
       ".intro .ch{display:inline-block;opacity:0;transform:translateY(60%);animation:chin .7s cubic-bezier(.2,.9,.2,1) forwards;animation-delay:calc(var(--i)*var(--step,70ms) + 120ms)}",
-      ".intro .wm-x{opacity:0;transform:translateY(-120%) rotate(-12deg);animation:chdrop .8s cubic-bezier(.3,1.6,.4,1) forwards;animation-delay:calc(var(--i)*var(--step,70ms) + 120ms)}",
-      ".intro .wm-x::after{transform:translateX(-50%) scale(var(--ms,3))}.intro .wm-drop::after{transform:translateX(-50%) rotate(-45deg) scale(var(--ms,3))}",
+      ".intro .wm-mark{opacity:0;transform:translateY(-120%) rotate(-12deg);animation:chdrop .8s cubic-bezier(.3,1.6,.4,1) forwards;animation-delay:calc(var(--i)*var(--step,70ms) + 120ms)}",
+      ".intro .wm-mark::after{transform:translate(-50%,-50%) scale(var(--ms,1))}.intro .wm-drop::after{transform:translate(-50%,-50%) rotate(-45deg)}",
       "@keyframes chin{to{opacity:1;transform:none}}@keyframes chdrop{to{opacity:1;transform:none}}",
       ".intro .tg{font:600 13px/1.3 var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--acc);opacity:0;animation:chin .6s ease forwards;animation-delay:var(--td,1.1s)}",
       /* moving band of services */
-      ".marq{overflow:hidden;padding:26px 0;background:var(--ink);border-top:1px solid color-mix(in srgb,var(--paper) 9%,transparent);border-bottom:1px solid color-mix(in srgb,var(--paper) 9%,transparent)}",
+      /* R33: the marquee's moving words used to clip hard at
+         the viewport edges (run 40, detailing + cleaning); the
+         edge fade mask lets them dissolve instead of slicing. */
+      ".marq{overflow:hidden;padding:26px 0;background:var(--ink);border-top:1px solid color-mix(in srgb,var(--paper) 9%,transparent);border-bottom:1px solid color-mix(in srgb,var(--paper) 9%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}",
       ".marq-in{display:flex;width:max-content;animation:marq 26s linear infinite}",
       ".marq-in span{font:" + (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0 ? "800" : "400") + " clamp(40px,8vw,104px)/1 var(--disp);letter-spacing:-.03em;white-space:nowrap;padding-right:.5em}",
       ".marq-in span.ol{color:transparent;-webkit-text-stroke:1.5px var(--acc)}",
@@ -2158,15 +2222,21 @@
        leak into each other. */
     var d8 = (fonts.dispW.indexOf("800") >= 0 || fonts.dispW.indexOf("900") >= 0) ? "800" : "400";
     if (skeleton === "poster") css += "\n" + [
-      ".hero-p{position:relative;min-height:min(92vh,880px);display:flex;align-items:flex-end;overflow:hidden;background:var(--ink2)}",
+      /* R33: the poster hero was min(92vh) PLUS the strip and
+         nav in flow above it, so the section ran past the
+         first viewport and the bottom-anchored H1 began below
+         the fold (run 40, 2 builds). The hero now ends where
+         the first viewport ends and the copy's top pad
+         shrinks to match. */
+      ".hero-p{position:relative;min-height:min(calc(100svh - var(--nav) - 52px),880px);display:flex;align-items:flex-end;overflow:hidden;background:var(--ink2)}",
       ".hero-p .hp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb2 26s ease-in-out infinite alternate}",
       "@keyframes kb2{from{transform:scale(1.02)}to{transform:scale(1.12) translate(-1.6%,-1.2%)}}",
       ".hero-p::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,12,.34),rgba(10,10,12,.08) 42%,rgba(10,10,12,.78));pointer-events:none}",
-      ".hero-p .hp-copy{position:relative;z-index:1;padding:110px var(--pad) 52px;max-width:940px;color:#fff}",
+      ".hero-p .hp-copy{position:relative;z-index:1;padding:72px var(--pad) 52px;max-width:940px;color:#fff}",
       ".hero-p .kick{display:inline-block;background:rgba(0,0,0,.45);padding:7px 13px;border-radius:999px;color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}",
       ".hero-p h1{font:" + d8 + " clamp(44px,8.6vw,118px)/.96 var(--disp);letter-spacing:-.04em;margin:0;text-wrap:balance}",
       ".hero-p .lede{color:rgba(255,255,255,.88);margin-top:20px}",
-      "@media(max-width:899px){.hero-p{min-height:84vh}.hero-p .hp-copy{padding-top:84px}}",
+      "@media(max-width:899px){.hero-p{min-height:calc(100svh - var(--nav) - 52px)}.hero-p .hp-copy{padding-top:64px}}",
       ".cards{display:grid;gap:20px;margin-top:36px}",
       ".card{border:1px solid color-mix(in srgb,var(--paper) 12%,transparent);border-radius:20px;overflow:hidden;background:var(--ink2)}",
       ".card img{width:100%;aspect-ratio:16/10;object-fit:cover}",
@@ -2174,7 +2244,14 @@
       ".card h3{font:" + d8 + " clamp(22px,2.2vw,28px)/1.15 var(--disp);letter-spacing:-.02em;margin:0 0 8px}",
       ".card p{margin:0 0 12px;color:color-mix(in srgb,var(--paper) 72%,transparent)}",
       ".card .pr{color:var(--acc);font-size:15px}",
-      "@media(min-width:900px){.cards{grid-template-columns:repeat(3,1fr)}}",
+      "@media(min-width:900px){.cards{grid-template-columns:repeat(3,1fr)}" +
+      /* R33: a 4-card grid on 3 columns leaves the 3+1 orphan
+         row — one card stranded over two empty thirds (run
+         40's barber). Four cards deal 2 by 2; a count of
+         3k+1 above four lets the last card take the full row
+         instead of stranding. The count rides on data-n,
+         stamped where the grid is built. */
+      ".cards[data-n=\"4\"]{grid-template-columns:repeat(2,1fr)}.cards[data-n=\"7\"] .card:last-child,.cards[data-n=\"10\"] .card:last-child{grid-column:1/-1}}",
       ".gx{display:grid;gap:16px;padding:8px var(--pad) 22px;grid-template-columns:1fr 1fr}",
       ".gx figure{margin:0;border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:var(--light2)}",
       ".gx img{width:100%;height:100%;object-fit:cover}",
@@ -2304,6 +2381,14 @@
       "@keyframes ipRise{from{transform:translateY(46px);opacity:0}to{transform:none;opacity:1}}",
       ".intro-photo[data-flavor=\"sheen\"] .ip-img{animation:flsheen 1.4s ease both}",
       ".intro-together{background:transparent;color:var(--paper)}",
+      /* R33: on a poster build the veil is transparent over a
+         full-bleed hero photo, and its centered giant name
+         crossed the photo's middle — where faces live (run 40,
+         detailing). The veil's name anchors to the bottom band
+         instead: over the hero's copy zone, never the photo's
+         central region. Other skeletons' heroes are not
+         full-bleed photos, so their veils keep the center. */
+      "html[data-skeleton=\"poster\"] .intro-together{align-content:end;justify-items:center;padding-bottom:8vh}",
       ".intro-together .wm{animation:ipUp .8s cubic-bezier(.2,.8,.2,1) both;text-shadow:0 2px 30px rgba(0,0,0,.4)}",
       ".intro-together .tg{color:var(--paper);text-shadow:0 1px 18px rgba(0,0,0,.4)}",
       "@keyframes ipUp{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}",
@@ -2606,7 +2691,7 @@
     }
     var svcInner;
     if (skeleton === "poster") {
-      svcInner = '<div class="cards">' + services.map(function (s, i) {
+      svcInner = '<div class="cards" data-n="' + services.length + '">' + services.map(function (s, i) {
         return '<article class="card rv" style="transition-delay:' + (i % 3) * 70 + 'ms">' + (s.photo ? img(s.photo) : "") + '<div class="cb">' + t2(s.name, "h3") + (s.text.en ? t2(s.text, "p") : "") + svcPriceSpan(s) + "</div></article>";
       }).join("") + "</div>";
     } else if (skeleton === "ledger") {
@@ -2690,7 +2775,7 @@
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
     html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail, opening: opening, ovariant: openingVar, flavor: flavor, hero: heroPhoto.url }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r32" /* R29-END stamp */ };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r33" /* R29-END stamp */ };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */
@@ -3003,25 +3088,30 @@
       } else {
       var big = mark.cloneNode(true); big.removeAttribute("href"); big.removeAttribute("aria-label");
       var n = 0;
+      var splitLetters = function (host, text) { var f = d.createDocumentFragment(); Array.from(text).forEach(function (ch) { var sp = d.createElement("span"); sp.className = "ch"; sp.style.setProperty("--i", n++); sp.textContent = ch === " " ? "\u00a0" : ch; f.appendChild(sp); }); host.appendChild(f); };
       [].slice.call(big.childNodes).forEach(function (nd) {
-        if (nd.nodeType === 3) { var f = d.createDocumentFragment(); Array.from(nd.textContent).forEach(function (ch) { var sp = d.createElement("span"); sp.className = "ch"; sp.style.setProperty("--i", n++); sp.textContent = ch === " " ? "\u00a0" : ch; f.appendChild(sp); }); big.replaceChild(f, nd); }
+        if (nd.nodeType === 3) { var f2 = d.createDocumentFragment(); Array.from(nd.textContent).forEach(function (ch) { var sp = d.createElement("span"); sp.className = "ch"; sp.style.setProperty("--i", n++); sp.textContent = ch === " " ? "\u00a0" : ch; f2.appendChild(sp); }); big.replaceChild(f2, nd); }
+        /* R33: the name now rides in its own .wm-name span and
+           the mark is the empty .wm-mark chip before it. The
+           chip takes the first step of the sequence (it drops
+           in like the old mark letter did); the name's letters
+           are split inside .wm-name so the name still assembles
+           letter by letter, whole and in order. */
+        else if (nd.classList && nd.classList.contains("wm-name")) { var nm = nd.textContent; nd.textContent = ""; splitLetters(nd, nm); }
         else { nd.style.setProperty("--i", n++); }
       });
       var last = n;
-      /* Run 27 (Dec 20, 2026): the mark letter keeps its OWN
-         position in the sequence. The frame used to override
-         its --i to the last index (and its CSS delay carried an
-         extra +400ms over the other letters), so the trade's
-         letter landed long after the name read complete — and
-         when the mark sat on the FIRST letter, which is the
-         wordmark's own default for any name whose first
-         i/l/o-shaped letter is its first character, both of run
-         27's curtain sites opened with the name missing its
-         first letter. The mark still drops in from above while
-         its neighbours rise — it reads as the special letter —
-         but it arrives in its place, on the same delay base as
-         every other letter (see the .wm-x rule), so the name
-         is whole in order from the first letter on. */
+      /* Run 27 (Dec 20, 2026): the mark keeps its OWN position
+         in the sequence — the frame used to override its --i to
+         the last index (and its CSS delay carried an extra
+         +400ms over the other letters), so the trade's mark
+         landed long after the name read complete. It still
+         drops in from above while the letters rise, but it
+         arrives in its place, on the same delay base as every
+         other step (see the .intro .wm-mark rule), so the name
+         is whole in order from the first step on. R33 moved
+         the mark off the letter entirely: it is the chip now,
+         first in the sequence by construction. */
       /* Run 20 (Dec 19, 2026): the intro is capped by construction.
          The per-letter step used to be a fixed 70ms, so the whole
          sequence grew ~70ms per character with no bound — run 19's
