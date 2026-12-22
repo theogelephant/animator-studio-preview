@@ -1503,6 +1503,74 @@
     })();
     /* R34-END run41 */
 
+    /* R35-BEGIN run42 (Dec 21, 2026): run 42's two cards
+       carried two static faults no rule owned. (a) The nail
+       salon's GALLERY showed unrelated tower/mosque-like
+       photos — the round-34 sanity pass judged the hero, the
+       sliders and the before/after pair, but never the
+       gallery's own pictures. A gallery photo whose own alt
+       names a landmark/foreign subject (a tower, a mosque, a
+       castle…) and no word of any trade's work or rooms is a
+       clear mismatch and blocks. (b) The same card's form
+       shipped blank labels and an unlabeled black-bar submit:
+       a field with no label, placeholder or aria-label, or a
+       submit control with no text at all, blocks. Hidden and
+       honeypot fields are not fields a visitor fills and are
+       skipped. */
+    (function () {
+      function attr35(tag, name) { var m = new RegExp(name + '="([^"]*)"', "i").exec(tag); return m ? m[1] : ""; }
+      /* (a) gallery photo sanity */
+      var FOREIGN35 = /\b(tower|mosque|church|cathedral|castle|temple|mountain|waterfall|skyline|lighthouse|monument|pyramid|volcano|glacier|canyon|skyscraper|torre|mezquita|iglesia|catedral|castillo|templo|monta[ñn]a|cascada|faro|monumento|pir[áa]mide)\b/i;
+      var TRADE35 = /\b(kitchen|bathroom|room|home|house|floor|driveway|interior|yard|garden|lawn|grass|car|auto|hood|roof|patio|pool|salon|chair|table|counter|oven|bread|cake|pizza|dish|plate|food|nail|manicure|lash|hair|barber|cut|style|cleaning|cleaner|mop|tile|paint|wall|door|window|service|work|team|client|hands?|cocina|ba[ñn]o|cuarto|casa|piso|entrada|jard[íi]n|c[ée]sped|techo|sal[óo]n|u[ñn]as|manicura|pesta[ñn]as|cabello|corte|pastel|comida|plato|horno|limpieza|pared|puerta)\b/i;
+      var galHits35 = [], gim35 = /<img\b[^>]*>/gi, gx35;
+      while ((gx35 = gim35.exec(html))) {
+        var back35 = html.slice(Math.max(0, gx35.index - 1200), gx35.index);
+        if (!/(?:class|id)\s*=\s*"[^"]*(?:gallery|work|gx|filmstrip|photos|portfolio)/i.test(back35)) continue;
+        if (/<\/section>/i.test(back35.slice(back35.lastIndexOf("<section")))) continue;
+        var gAlt35 = attr35(gx35[0], "alt");
+        if (gAlt35 && FOREIGN35.test(gAlt35) && !TRADE35.test(gAlt35) && galHits35.length < 4) galHits35.push(gAlt35.slice(0, 80));
+      }
+      if (galHits35.length) add(BLOCK, "gallery-mismatch",
+        "The gallery shows photos that are not this trade's work: " + galHits35.join("; ") + ".",
+        "La galería muestra fotos que no son el trabajo de este oficio: " + galHits35.join("; ") + ".",
+        "Every gallery photo must show the trade's own work or rooms (the finished nails, the cut, the cleaned room, the washed driveway). Landmarks and unrelated stock scenes never belong in a gallery: pick gallery photos from the same trade as the services.",
+        galHits35);
+      /* (b) form completeness */
+      var labelFor35 = {};
+      var lf35 = /<label[^>]*\bfor="([^"]+)"/gi, lx35;
+      while ((lx35 = lf35.exec(html))) labelFor35[lx35[1]] = 1;
+      var formHits35 = [];
+      (html.match(/<form\b[\s\S]*?<\/form>/gi) || []).forEach(function (form) {
+        var spans35 = [], lm35 = /<label\b[\s\S]*?<\/label>/gi, lx2;
+        while ((lx2 = lm35.exec(form))) spans35.push([lm35.lastIndex - lx2[0].length, lm35.lastIndex]);
+        var fm35 = /<(input|textarea|select)\b[^>]*>/gi, fx35;
+        while ((fx35 = fm35.exec(form))) {
+          var tag35 = fx35[0], kind35 = fx35[1].toLowerCase();
+          var type35 = (attr35(tag35, "type") || (kind35 === "input" ? "text" : "")).toLowerCase();
+          if (type35 === "hidden" || type35 === "submit" || type35 === "button" || type35 === "reset" || type35 === "image") continue;
+          if (/display\s*:\s*none/i.test(attr35(tag35, "style")) || attr35(tag35, "name") === "botcheck") continue;
+          var id35 = attr35(tag35, "id");
+          var wrapped35 = spans35.some(function (sp) { return fx35.index > sp[0] && fx35.index < sp[1]; });
+          if ((id35 && labelFor35[id35]) || wrapped35 || attr35(tag35, "placeholder").trim() || attr35(tag35, "aria-label").trim()) continue;
+          if (formHits35.length < 4) formHits35.push("a " + kind35 + (attr35(tag35, "name") ? " named \"" + attr35(tag35, "name") + "\"" : "") + " with no label");
+        }
+        var sm35 = /<input\b[^>]*type="submit"[^>]*>/gi, sx35;
+        while ((sx35 = sm35.exec(form))) { if (!attr35(sx35[0], "value").trim() && !attr35(sx35[0], "aria-label").trim() && formHits35.length < 4) formHits35.push("a submit button with no text"); }
+        var bm35 = /<button\b([^>]*)>([\s\S]*?)<\/button>/gi, bx35;
+        while ((bx35 = bm35.exec(form))) {
+          var bType35 = (attr35("<button" + bx35[1] + ">", "type") || "submit").toLowerCase();
+          if (bType35 !== "submit") continue;
+          if (!norm(bx35[2].replace(/<[^>]+>/g, " ")).trim() && !attr35("<button" + bx35[1] + ">", "aria-label").trim() && formHits35.length < 4) formHits35.push("a submit button with no text");
+        }
+      });
+      if (formHits35.length) add(BLOCK, "form-unlabeled",
+        "The form has fields or a submit button with no label: " + formHits35.join("; ") + ".",
+        "El formulario tiene campos o un botón de enviar sin texto: " + formHits35.join("; ") + ".",
+        "Every form field needs a visible label (a <label> tied to the field, or a real placeholder), and the submit button needs its word (Send / Enviar). A blank field or a blank black bar is not a form a visitor can use.",
+        formHits35);
+    })();
+    /* R35-END run42 */
+
     /* R29-BEGIN unit */
     /* Run 36 (Dec 21, 2026): a monthly unit on a one-off trade.
        Site 7's nail rows billed "al mes" — a subscription unit
@@ -2418,9 +2486,10 @@
       await sleep(900);
       measureLayout();
       if (cfg.phone) {
+        out.stickyCall = stickyCallCheck(); /* R35: judged at the top too — a bar that hides itself on scroll-down is still a bar the visitor gets */
         scrollTo(0, Math.min(1400, document.documentElement.scrollHeight));
         await sleep(700);
-        out.stickyCall = stickyCallCheck();
+        out.stickyCall = out.stickyCall || stickyCallCheck();
         scrollTo(0, 0);
         await sleep(200);
       }

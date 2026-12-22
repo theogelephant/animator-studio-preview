@@ -3466,7 +3466,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var secs = Math.max(0, Math.floor((Date.now() - statusStart) / 1000));
     statusEl.textContent = tt(statusStage) + " " + secs + "s";
   }
-  function setStage(k){ statusStage = k; renderStatus(); }
+  function setStage(k){ if (k !== statusStage) lastOutputAt = Date.now(); statusStage = k; renderStatus(); } /* R35: a phase change is progress — the stall watchdog (see stallwatch below) restarts its clock */
   /* Keep the phone screen on while the Animator works (a locked phone
      kills the build request). Free browser feature; silently skipped
      where it is not supported. */
@@ -3489,6 +3489,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (statusTimer) clearInterval(statusTimer);
     statusTimer = setInterval(function () {
       if (!longNoteShown && Date.now() - statusStart >= 20000) { longNoteShown = true; statusStage = turnIsChat ? "stLongChat" : "stLong"; }
+      if (!turnIsChat && busy && !overCap() && stallDue(Date.now())) { stallKill(); return; } /* R35: a build phase silent past the stall threshold is dead — end it, never let it hang (see stallwatch below) */
       if (!turnIsChat && busy && Date.now() - statusStart > BUILD_CAP_MS + Math.min(45000, BUILD_CAP_MS / 4)) { hardStop(); return; } /* run 3: nothing outlives the cap */
       renderStatus();
     }, 500);
@@ -3573,13 +3574,24 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     return out;
   }
 
+  /* R35-BEGIN stalltrack (Dec 21, 2026): the stall
+     watchdog's heartbeat, kept beside the streaming layer it
+     measures (the harness extracts this slice on its own).
+     sinkText stamps lastOutputAt whenever the reply text
+     GROWS; a repaint of the same text is not output. The
+     threshold and the enforcers live in the stallwatch block
+     by capRestart. */
+  var lastOutputAt = 0, lastOutputLen = 0;
+  function noteOutput(len){ if (len > lastOutputLen) { lastOutputLen = len; lastOutputAt = Date.now(); } }
+  /* R35-END stalltrack */
   /* the live streaming bubble: created on the first token, repainted throttled */
   var activeStream = null;
-  function startStream(){ activeStream = { el: null, text: "", queued: false }; }
+  function startStream(){ activeStream = { el: null, text: "", queued: false }; lastOutputAt = Date.now(); lastOutputLen = 0; } /* R35: a fresh attempt restarts the stall clock */
   function sinkText(full){
     if (!activeStream) return;
     if (flightEpoch !== chatEpoch) return; /* cleared mid-flight: never paint into the wiped chat */
     activeStream.text = full;
+    if (typeof noteOutput === "function") noteOutput(full ? full.length : 0); /* R35: streamed growth is the watchdog's heartbeat (guarded: the harness extracts this function on its own) */
     if (contState) return; /* a continuation part is raw file text: it never paints (the status line shows the part) */
     if (fixTurn()) return; /* a fix round only ever lands as the card (Dec 18 batch) */
     if (!activeStream.el) activeStream.el = bubble("model", "");
@@ -4196,8 +4208,17 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     document.addEventListener("visibilitychange", onVis);
     function tick(){
       if (settled) return;
+      if (mySerial !== turnSerial) { clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); return; } /* R35: a superseded poll (the stall watchdog killed this job) stops asking — its late text must never feed the next attempt's stream or heartbeat */
       /* run 3: a hidden tab kept polling off, and the cap with it. Ask in the background too, just slower. */
       if (flightEpoch !== chatEpoch) { finish({ error: "" }); return; }
+      /* R35 stallwatch: the job's text has not grown for longer
+         than STALL_MS — the door job is dead in place (run 42:
+         21-24 minutes of "Polishing a few details…" with no
+         card and no failure). End it here as a failed attempt:
+         the plain build-failure error feeds onReply's round-34
+         retry budget, and when the budget is spent the same
+         error is the line that surfaces. */
+      if (!turnIsChat && stallDue(Date.now())) { finish({ error: tt("buildNone"), stall: true }); return; }
       /* the door holds a job 1 hour; a picked-up job gets 12 more minutes of asking */
       if (!turnIsChat && statusStart && Date.now() - statusStart > BUILD_CAP_MS + 20000) { finish({ error: tt("capStop") }); return; }
       if (Date.now() - startedAt > 62 * 60000 || Date.now() - pollStart > 12 * 60000) { finish(seen ? { reply: seen.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true } : { error: tt("gwSlow") }); return; }
@@ -4744,6 +4765,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      conversation, up to QC_MAX_ROUNDS times. Only a clean build gets
      "Your website is ready" and the Publish button. */
   var QC_MAX_ROUNDS = 2, qcState = null;
+  /* R35: true while the local checker is judging a landed
+     build. That phase streams nothing by design and is
+     bounded by the checker's own timeouts, so the stall
+     watchdog never judges it (see stallwatch). */
+  var qcChecking = false;
   /* Hard cap (Seba's Dec 17 test: a build ran 1,432 seconds): a build turn
      gets 7 minutes in all, parts, photo rounds and fix rounds included.
      Past it, nothing new starts: the turn stops and says so plainly. */
@@ -4845,6 +4871,65 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     return true;
   }
   /* R33-END caprestart */
+  /* R35-BEGIN stallwatch (Dec 21, 2026): Run 42's dominant
+     fault — prompts 4, 5 and 8 sat in "Polishing a few
+     details…" for ~23, ~21 and ~24 minutes: no card, no
+     failure message, nothing. A door job in that state never
+     finishes, so the round-34 retry path (which engages when
+     a job ENDS) never fired, and the turn's total limits were
+     the only judges left. The direct streaming path already
+     holds a build to an idle standard — GW_IDLE_BUILD_MS of
+     silence aborts it — but the job path had no idle standard
+     at all: pollJob watched totals, never growth.
+     The watchdog: streamed output is the heartbeat. sinkText
+     stamps lastOutputAt whenever the reply text GROWS (a fix
+     round's text counts too — sinkText records it before its
+     no-paint returns), startStream restarts the clock for a
+     fresh attempt, and a phase change in setStage counts as
+     progress. The threshold is that same existing constant:
+     STALL_MS = GW_IDLE_BUILD_MS (150s — the silence the app
+     already calls dead on a build stream). Two enforcers:
+     pollJob ends a job whose text has not grown past the
+     threshold (see there), and the status ticker calls
+     stallKill for any busy build phase gone silent the same
+     span. A stall counts as a failed attempt: it engages the
+     round-34 buildRetries budget, and with the budget spent
+     it settles on the plain buildNone line (or the last
+     checked build's card, when one exists). A job whose text
+     keeps growing is never judged here — slow is the cap's
+     business, silent is this one's. One phase stands outside
+     the watchdog entirely: the local checker judging a
+     landed build (qcChecking) streams nothing by design and
+     is bounded by its own timeouts, so it is never judged —
+     probe35's first A1 run showed why: an unguarded
+     watchdog killed three healthy turns mid-check. */
+  var STALL_MS = GW_IDLE_BUILD_MS; /* 150s: the build-stream idle standard, reused as the stall threshold */
+  try { var stallT = parseInt(localStorage.getItem("animator_test_stall_ms") || "0", 10); if (stallT > 0) STALL_MS = stallT; } catch (e) {} /* tests only */
+  function stallDue(now){ return !qcChecking && !!lastOutputAt && (now - lastOutputAt > STALL_MS); }
+  function stallKill(){
+    if (!busy || turnIsChat) return;
+    lastOutputAt = Date.now(); lastOutputLen = 0; /* this attempt gets its own full window */
+    turnSerial++; /* the stalled attempt's late answer is dropped where it lands */
+    dropStream();
+    contState = null; contIdx = -1; contBubble = null; qcState = null; nudgeOn = false;
+    saveJob(null); /* the dead job is never picked up again */
+    if (!overCap() && buildRetries < 3) {
+      buildRetries++;
+      var stallAsk = (typeof pendingText === "string" && pendingText) ? pendingText : (sebaSaid().said || "");
+      chatLog.push({ role: "user", kind: "qc", n: 1, id: newMsgId(), text: "The build job stalled: it stopped sending anything back, so the app ended it. This is the original request again: " + stallAsk + " Reply with the complete site-json block for it now — the ```site-json fenced block with name, city, headline, sub, services, process, prices and contact — and nothing else. No announcement, no summary: the block itself." });
+      saveChat();
+      renderEntry(chatLog[chatLog.length - 1]);
+      scrollDown();
+      setStage("stWorking");
+      attemptChat(2);
+      return;
+    }
+    if (showLast(-1, null)) return;
+    collapseTurnPills(chatLog[chatLog.length - 1]);
+    pushError(tt("buildNone"));
+    finishTurn();
+  }
+  /* R35-END stallwatch */
   function capStop(){
     if (capRestart(2)) return;
     dropStream();
@@ -5779,6 +5864,62 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if ((b.textContent || "").trim()) return;
     b.innerHTML = esc(entry.ackLead);
   }
+  /* R35-BEGIN stickyheal (Dec 21, 2026): Run 42's two cards
+     both reached Seba with NO sticky call bar. Template builds
+     are safe — assemble() emits .pbar whenever the fill carries
+     a phone — but a raw-HTML build from the engine owns its own
+     markup, and both of run 42's were raw: a phone number
+     printed on the page, no bar anywhere. The checker's
+     sticky-call block can only fail such a build and send it
+     back; the brain that omitted the bar omits it again. So
+     the assembly heals it here, from the page's OWN number:
+     a tel: href when one exists, else the printed number in
+     the page text. A page that already carries a bar — the
+     templates' .pbar, or any fixed/sticky element (a sticky
+     header counts: the checker's own test accepts it) that
+     wraps a tel: link — is returned untouched, and a page
+     with no number anywhere is left exactly as it came (a
+     number is never invented). The injected bar follows the
+     templates' shape: fixed bottom pill, hidden at desktop
+     widths, EN/ES pair on the label. */
+  function healStickyBar(html){
+    if (!html) return html;
+    if (/\bpbar\b/.test(html)) return html;
+    var telHref = null, tm = /href\s*=\s*"(tel:[^"]+)"/i.exec(html);
+    if (tm) telHref = tm[1];
+    if (!telHref) {
+      var text = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
+      var pm = /\(?(\d{3})\)?[\s.\-](\d{3})[\s.\-](\d{4})/.exec(text);
+      if (!pm) return html;
+      telHref = "tel:+1" + pm[1] + pm[2] + pm[3];
+    }
+    /* a bar already: an inline-styled fixed/sticky element
+       whose chunk holds a tel: link, or a class the page's own
+       CSS makes fixed/sticky on an element holding one */
+    var chunks = html.split(/(?=<)/), acc = "", i, j;
+    var fixedCls = {};
+    var styleText = (html.match(/<style[\s\S]*?<\/style>/gi) || []).join("\n");
+    var cr = /\.([a-zA-Z0-9_-]+)\s*\{[^}]*position\s*:\s*(?:fixed|sticky)/gi, cm;
+    while ((cm = cr.exec(styleText))) fixedCls[cm[1]] = 1;
+    for (i = 0; i < chunks.length; i++) {
+      acc += chunks[i];
+      if (/href\s*=\s*"tel:/i.test(chunks[i])) {
+        var back = acc.slice(Math.max(0, acc.length - 1600));
+        if (/style\s*=\s*"[^"]*position\s*:\s*(?:fixed|sticky)/i.test(back)) return html;
+        var opens = back.match(/<[a-zA-Z][^>]*class\s*=\s*"[^"]+"[^>]*>/gi) || [];
+        for (j = 0; j < opens.length; j++) {
+          var cls = /class\s*=\s*"([^"]+)"/i.exec(opens[j]);
+          if (cls && cls[1].split(/\s+/).some(function (c) { return !!fixedCls[c]; })) return html;
+        }
+      }
+    }
+    var bar = '<style>.pbar-heal{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;gap:8px}@media(min-width:900px){.pbar-heal{display:none}}.pbar-heal a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font:600 15px/1 system-ui,sans-serif}</style>' +
+      '<nav class="pbar-heal" aria-label="Quick actions"><a href="' + telHref + '" data-en="Call now" data-es="Llamar ahora">Call now</a>' +
+      (/\bid\s*=\s*"contact"/i.test(html) ? '<a href="#contact" data-en="Book" data-es="Reservar">Book</a>' : "") + "</nav>";
+    if (/<\/body\s*>/i.test(html)) return html.replace(/<\/body\s*>(?![\s\S]*<\/body)/i, bar + "</body>");
+    return html + bar;
+  }
+  /* R35-END stickyheal */
   function afterBuild(bubbleEl, html, idx){
     var facts = [];
     for (var fi = 0; fi < chatLog.length; fi++) if (chatLog[fi].role === "user" && !chatLog[fi].kind) facts.push(chatLog[fi].text);
@@ -5796,10 +5937,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        price rows before the checker runs (see
        stripPriceRowTails above). */
     if (html) html = stripPriceRowTails(html);
+    /* R35: heal a missing sticky call bar from the page's own
+       number before the checker runs (see healStickyBar). */
+    if (html) html = healStickyBar(html);
     if (!window.AnimatorChecker) { keepAck(bubbleEl, idx); addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); return; }
     setStage("stChecking");
     var epoch = chatEpoch, mySerial = turnSerial;
+    qcChecking = true; /* R35: the watchdog stands down while the local checker judges (see qcChecking) */
     window.AnimatorChecker.run(html, { facts: facts.join("\n"), city: parsedCity(), batchTrios: readBatchTrios() }).then(function (rep) {
+      qcChecking = false;
       if (mySerial !== turnSerial) return; /* the turn timer already ended this turn */
       if (epoch !== chatEpoch) { qcState = null; finishTurn(); return; }
       var entry = chatLog[idx];
@@ -5826,7 +5972,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       scrollDown();
       setStage("stWorking");
       attemptChat(2); /* rounds >= 2: no photo-marker loop, no new turn budget */
-    }, function () { qcState = null; keepAck(bubbleEl, idx); addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); });
+    }, function () { qcChecking = false; qcState = null; keepAck(bubbleEl, idx); addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); });
   }
   function splitHtmlBuild(text){
     if (!text) return null;
