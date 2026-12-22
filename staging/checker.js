@@ -1409,6 +1409,100 @@
     })();
     /* R33-END run40 */
 
+    /* R34-BEGIN run41 (Dec 21, 2026): run 41's static faults.
+       The placeholder phone and the stale-year footer in EVERY
+       mode (both shipped on raw brain builds, which no template
+       emits); the stacked-bilingual page (both languages printed
+       as body copy under a toggle that claims to switch); the
+       before/after showcase whose "after" photo is not the
+       trade's room at all; and the batch trio warning the app
+       feeds in. */
+    (function () {
+      /* (3) the placeholder phone, any punctuation. The
+         sanctioned sample number is (305) 555-0100; 555-1234
+         is the filler the brain reaches for and it is never a
+         business's number. */
+      if (/(?:\+?1[\s.\-]?)?\(?305\)?[\s.\-]*555[\s.\-]*1234\b/.test(html)) add(BLOCK, "placeholder-phone",
+        "The page shows the placeholder phone (305) 555-1234. That is not a real business number.",
+        "La página muestra el teléfono de relleno (305) 555-1234. Ese no es un número real del negocio.",
+        "Never print (305) 555-1234. On a sample use the labelled example number (305) 555-0100; on a real build use the business's own number, or leave the phone out.",
+        ["(305) 555-1234"]);
+      /* (3) a copyright footer naming any year but the
+         current one. Run 41 shipped "© 2024" twice. */
+      var yr34 = new Date().getFullYear(), stale34 = [];
+      var ym34 = /(?:©|&copy;|Copyright)\s*(20\d{2})/gi, yx34;
+      var yrText34 = tp.visible + "\n" + tp.attrs.join("\n");
+      while ((yx34 = ym34.exec(yrText34))) { if (parseInt(yx34[1], 10) !== yr34) stale34.push("© " + yx34[1]); }
+      if (stale34.length) add(BLOCK, "stale-year",
+        "The footer names the wrong year: " + uniq(stale34).join(", ") + ". The current year is " + yr34 + ".",
+        "El pie de página dice el año equivocado: " + uniq(stale34).join(", ") + ". El año actual es " + yr34 + ".",
+        "A © line must name the current year (" + yr34 + ") or carry no year at all. Never ship a past year.",
+        uniq(stale34));
+      /* (4b) stacked bilingual: the page HAS switch machinery
+         (toggle buttons or data-en/data-es pairs) yet its
+         visible body copy simply prints both languages, three
+         or more full sentences each. A switching page shows
+         one language; the other lives in the pairs. */
+      var hasSwitch34 = /data-(?:en|es)\s*=/.test(html) || /btn-(?:en|es)|lang-(?:en|es)|data-lang-btn|toggle/i.test(html);
+      if (hasSwitch34) {
+        var ESF34 = ["el", "la", "los", "las", "de", "del", "en", "y", "con", "para", "por", "una", "tu", "tus", "su", "sus", "que", "son", "nuestro", "nuestra", "nuestros", "cada", "como", "sin", "hasta", "desde"];
+        var ENF34 = ["the", "and", "of", "for", "with", "your", "our", "you", "we", "are", "this", "that", "from", "all", "every", "our"];
+        function fn34(t, list) { var w = String(t || "").toLowerCase().match(/[a-záéíóúñü']+/g) || [], n = 0; list.forEach(function (x) { if (w.indexOf(x) >= 0) n++; }); return n; }
+        var esSeg34 = 0, enSeg34 = 0, stackEx34 = [];
+        tp.segments.forEach(function (s) {
+          var w = (String(s).match(/[a-záéíóúñü']+/gi) || []).length;
+          if (w < 5) return;
+          if (fn34(s, ESF34) >= 3 && fn34(s, ENF34) === 0) { esSeg34++; if (stackEx34.length < 3) stackEx34.push(String(s).slice(0, 60)); }
+          else if (fn34(s, ENF34) >= 3 && fn34(s, ESF34) === 0) { enSeg34++; }
+        });
+        if (esSeg34 >= 3 && enSeg34 >= 3) add(BLOCK, "stacked-bilingual",
+          "The page prints both languages as body copy (" + enSeg34 + " English and " + esSeg34 + " Spanish sentences visible at once) instead of switching between them.",
+          "La página imprime los dos idiomas como texto (" + enSeg34 + " frases en inglés y " + esSeg34 + " en español visibles a la vez) en vez de cambiar entre ellos.",
+          "One language shows at a time: put every line in a data-en/data-es pair (or an html[lang] rule that hides the other language) and let the EN/ES toggle switch. Never stack the English line and the Spanish line one under the other.",
+          stackEx34);
+      }
+      /* (5b) the before/after showcase pair: when the two
+         photos differ and the AFTER photo's own alt names a
+         person or an outdoor scene with no word of the room
+         or the trade's work, the pair is not a showcase.
+         (The templates' own wipe uses ONE photo, dulled for
+         "before" — identical sources are that device, not
+         this fault, and are skipped.) */
+      var imgTags34 = [], im34 = /<img\b[^>]*>/gi, ix34;
+      while ((ix34 = im34.exec(html))) imgTags34.push(ix34[0]);
+      function attr34(tag, name) { var m = new RegExp(name + '="([^"]*)"', "i").exec(tag); return m ? m[1] : ""; }
+      var before34 = null, after34 = null;
+      imgTags34.forEach(function (tag) {
+        var probe34 = (attr34(tag, "alt") + " " + attr34(tag, "class") + " " + attr34(tag, "src")).toLowerCase();
+        if (!before34 && /\b(before|antes)\b/.test(probe34)) before34 = { src: attr34(tag, "src"), alt: attr34(tag, "alt") };
+        if (!after34 && /\b(after|despu[eé]s)\b/.test(probe34)) after34 = { src: attr34(tag, "src"), alt: attr34(tag, "alt") };
+      });
+      if (before34 && after34 && before34.src && after34.src && before34.src !== after34.src) {
+        var aAlt34 = after34.alt.toLowerCase();
+        var person34 = /\b(person|man|woman|portrait|selfie|smiling|people|hiker|hiking|outdoors?|forest|trees|park|street)\b/.test(aAlt34);
+        var room34 = /\b(kitchen|cocina|bathroom|baño|room|cuarto|home|casa|house|floor|piso|driveway|entrada|interior|yard|jard[ií]n|lawn|c[eé]sped|car|auto|hood|roof|techo|patio|pool|piscina|salon|sal[oó]n|chair|silla|table|mesa)\b/.test(aAlt34);
+        if (person34 && !room34) add(BLOCK, "showcase-mismatch",
+          "The before/after showcase's 'after' photo is not the finished work: its own description reads \"" + after34.alt.slice(0, 70) + "\".",
+          "La foto de «después» del antes/después no es el trabajo terminado: su descripción dice «" + after34.alt.slice(0, 70) + "».",
+          "The after photo must show the trade's finished space or work (the cleaned room, the washed driveway, the finished cut) — never a person outdoors or a stock portrait. Pick the after photo from the same trade and room as the before photo.",
+          [after34.alt.slice(0, 80)]);
+      }
+      /* (7) the batch trio warning: the app passes the trios
+         of the cards already landed in this batch; a page
+         whose own stamped trio repeats one of them warns
+         (the forcing itself lives in the templates). */
+      if (opts.batchTrios && opts.batchTrios.length) {
+        function stamp34(name) { var m = new RegExp("data-" + name + '="([^"]+)"').exec(html); return m ? m[1] : ""; }
+        var trio34 = [stamp34("skeleton"), stamp34("intro"), stamp34("bgtreat")].join("/");
+        if (trio34 !== "//" && opts.batchTrios.indexOf(trio34) >= 0) add(WARN, "trio-repeat",
+          "This card repeats a design trio already used in this batch (" + trio34 + ").",
+          "Esta tarjeta repite un trío de diseño ya usado en este lote (" + trio34 + ").",
+          "Each site in a batch deals a different skeleton + intro + background trio; re-deal this one until its trio differs from the batch's earlier cards.",
+          [trio34]);
+      }
+    })();
+    /* R34-END run41 */
+
     /* R29-BEGIN unit */
     /* Run 36 (Dec 21, 2026): a monthly unit on a one-off trade.
        Site 7's nail rows billed "al mes" — a subscription unit
@@ -1885,7 +1979,16 @@
        text or attributes and never fires. A words-only price
        ("Call for quote") carries no amount and fires on purpose:
        on a sample that is the same gap wearing words. */
-    if (mode === "demo" && html.indexOf('id="services"') >= 0 && !/\$\s?\d/.test(tp.visible) && !/\$\s?\d/.test(tp.attrs.join(" "))) add(BLOCK, "no-prices",
+    /* R34 (Dec 21, 2026): the services surface is wider than
+       one id. Run 41's bakery and cleaning pages carried no
+       id="services" the old test could see, and shipped with
+       no prices at all. A section whose id or class names
+       services, pricing, a menu or products — or a heading
+       that says so — is a services surface too. */
+    var svcSurface34 = html.indexOf('id="services"') >= 0 ||
+      /<(?:section|div)[^>]+(?:id|class)="[^"]*(?:service|servicio|pricing|prices|menu|product)/i.test(html) ||
+      (function () { var hm = /<h[23][^>]*>([^<]{2,60})<\/h[23]>/gi, hx; while ((hx = hm.exec(html))) { if (/\b(?:services|servicios|our menu|menu|prices|precios|products|productos|specials|especiales)\b/i.test(hx[1])) return true; } return false; })();
+    if (mode === "demo" && svcSurface34 && !/\$\s?\d/.test(tp.visible) && !/\$\s?\d/.test(tp.attrs.join(" "))) add(BLOCK, "no-prices",
       "This sample shows services but no prices at all. A sample needs example prices.",
       "Esta muestra muestra servicios pero ningún precio. Una muestra necesita precios de ejemplo.",
       "Add 3 to 5 example starting prices for the services (each marked as a starting price, 'From $…' / 'Desde $…'), the way a finished sample shows them. Keep the 'Sample design by Seba Sites' label on the page.",
@@ -1971,7 +2074,7 @@
       "es son está esta este estos hacemos nosotros cotiza cotizar estimado nombre teléfono telefono correo mensaje enviar ver").split(" ");
     var SPANGLISH = ["wipe", "booking", "book", "click", "free", "quote", "deal", "drag", "now", "today", "call", "estimate", "schedule"];
     var out = { vw: innerWidth, errors: [], font: [], untranslated: [], spanglish: [], desde: [], edge: [], overflow: 0,
-      photos: 0, heroPhoto: false, brokenImgs: [], stickyCall: false, sideBySide: 0, toggle: false, langAttr: "", sectionVoids: [],
+      photos: 0, heroPhoto: false, brokenImgs: [], brokenHero: [], clipped: [], toggleFound: false, toggleVis: false, stickyCall: false, sideBySide: 0, toggle: false, langAttr: "", sectionVoids: [],
       enStuck: [], logoBad: [], gridVoid: [], wmCenter: null };
     /* R33 (Dec 21, 2026): the together veil's giant name,
        caught while the opening still stands — it is gone
@@ -2090,7 +2193,19 @@
       var area = vw * vh;
       document.querySelectorAll("img").forEach(function (im) {
         var src = im.currentSrc || im.src || "";
-        if (im.complete && im.naturalWidth === 0 && src) { out.brokenImgs.push(src.slice(0, 90)); return; }
+        if (im.complete && im.naturalWidth === 0 && src) {
+          out.brokenImgs.push(src.slice(0, 90));
+          /* R34: a broken photo inside the hero or a slider /
+             showcase is the run-41 black void — tag it so the
+             live issues can block on it by name. */
+          var cxEl = im, hops = 0;
+          while (cxEl && hops < 5) {
+            var cnm = ((cxEl.className && cxEl.className.baseVal !== undefined ? cxEl.className.baseVal : cxEl.className) || "") + " " + (cxEl.id || "");
+            if (/hero|slider|showcase|story|gallery|slide|track/i.test(cnm)) { out.brokenHero.push(src.slice(0, 90)); break; }
+            cxEl = cxEl.parentElement; hops++;
+          }
+          return;
+        }
         if (/\.svg(\?|$)|^data:image\/svg/i.test(src)) return;
         if (im.naturalWidth >= 500 && vis(im)) {
           out.photos++;
@@ -2111,6 +2226,45 @@
         var r = el.getBoundingClientRect();
         if (r.top + scrollY < vh && r.width * r.height >= area * 0.12) out.heroPhoto = true;
       });
+      /* R34-BEGIN livemeasures (Dec 21, 2026): run 41's two
+         rendered faults the older measures could not see.
+         (a) The EN/ES toggle AS RENDERED: run 41's bakery
+         buttons existed in code but were not visible or
+         clickable in the header — findToggle finds code, this
+         judges the render. (b) Text clipped at a card's edge:
+         a leaf element whose own words overflow a fixed box
+         with hidden overflow and no ellipsis — the mid-word
+         cut in the cleaning page's service text. Tickers and
+         carousels clip on purpose and are excluded. */
+      try {
+        var tb34 = findToggle("es") || findToggle("en");
+        if (tb34) {
+          out.toggleFound = true;
+          var tr34 = tb34.getBoundingClientRect();
+          var hit34 = (tr34.width > 0 && tr34.height > 0) ? document.elementFromPoint(tr34.left + tr34.width / 2, tr34.top + tr34.height / 2) : null;
+          var covered34 = !!(hit34 && hit34 !== tb34 && !tb34.contains(hit34));
+          out.toggleVis = !!(vis(tb34) && tr34.width >= 12 && tr34.height >= 8 && !covered34);
+        }
+      } catch (e34) {}
+      /* the clip judgment needs true text metrics: when the
+         page's fonts failed to load, fallback metrics widen
+         every line and fixed boxes overflow spuriously — the
+         font rules already block that page on its own. */
+      var clip34 = [];
+      if (!out.font.length) document.querySelectorAll("p,li,span,div,figcaption,td").forEach(function (el) {
+        if (clip34.length >= 4 || !vis(el) || inTicker(el)) return;
+        var own34 = "";
+        for (var cn34 = 0; cn34 < el.childNodes.length; cn34++) { var nd34 = el.childNodes[cn34]; if (nd34.nodeType === 3) own34 += nd34.nodeValue; }
+        own34 = own34.trim();
+        if (own34.length < 20) return;
+        var cs34 = getComputedStyle(el);
+        if (!/hidden|clip/.test(cs34.overflowX + " " + cs34.overflowY)) return;
+        if (cs34.textOverflow === "ellipsis") return;
+        var exH34 = el.scrollHeight - el.clientHeight, exW34 = el.scrollWidth - el.clientWidth;
+        if (exH34 > Math.max(18, el.clientHeight * 0.4) || exW34 > Math.max(18, el.clientWidth * 0.25)) clip34.push(own34.slice(0, 60));
+      });
+      out.clipped = clip34;
+      /* R34-END livemeasures */
       /* side-by-side content blocks (a real desktop layout has them) */
       document.querySelectorAll("body *").forEach(function (el) {
         var kids = [].filter.call(el.children, function (k) { return vis(k) && k.getBoundingClientRect().width >= 160 && getComputedStyle(k).position !== "absolute" && getComputedStyle(k).position !== "fixed"; });
@@ -2378,7 +2532,10 @@
     if (desk && !desk.heroPhoto && photos > 0) add(WARN, "hero-photo",
       "The first screen has no real photo.", "La primera pantalla no tiene foto real.",
       "Put a large real photo (or real video) in the hero, covering a big part of the first screen.", []);
-    var broken = [].concat(phone ? phone.brokenImgs : [], desk ? desk.brokenImgs : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    /* R34: hero/slider breakage blocks under its own name
+       below; the generic list keeps the rest. */
+    var brokenHero = [].concat(phone ? phone.brokenHero : [], desk ? desk.brokenHero : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    var broken = [].concat(phone ? phone.brokenImgs : [], desk ? desk.brokenImgs : []).filter(function (x, i, a) { return a.indexOf(x) === i; }).filter(function (x) { return brokenHero.indexOf(x) < 0; });
     if (broken.length) add(BLOCK, "broken-img",
       "Some pictures are broken and do not show.", "Algunas imágenes están rotas y no se ven.",
       "These image URLs fail to load. Replace them with working real photo URLs.", broken);
@@ -2419,6 +2576,28 @@
       "The opening's giant name crosses the middle of the hero photo, where faces are.", "El nombre gigante de la apertura cruza el medio de la foto principal, donde van las caras.",
       "Keep the giant opening name out of the photo's central region: anchor it to the bottom band (or a corner) of the hero, never across the middle of the photo.", wmHits2);
     /* R33-END liveissues */
+    /* R34-BEGIN liveissues (Dec 21, 2026): run 41's rendered
+       faults — the hero/slider photo that never loads, the
+       toggle that exists in code but cannot be seen or
+       clicked, and text clipped mid-word at a card's edge. */
+    if (brokenHero.length) add(BLOCK, "hero-img-broken",
+      "A photo in the hero or a slider/showcase fails to load — the first screen shows a void where the main photo belongs.",
+      "Una foto del héroe o de un deslizador no carga: la primera pantalla muestra un vacío donde va la foto principal.",
+      "Every hero and slider/showcase image must load: replace the failing URL with a working real photo URL (the business's own first, then Pexels) and keep the same slot filled.",
+      brokenHero);
+    var togFound34 = [phone, desk].filter(function (p) { return p && p.toggleFound; });
+    if (togFound34.length && togFound34.every(function (p) { return !p.toggleVis; })) add(BLOCK, "toggle-hidden",
+      "The EN/ES toggle buttons exist in the code but are not visible or clickable in the header.",
+      "Los botones EN/ES existen en el código pero no se ven ni se pueden tocar en el encabezado.",
+      "Render the EN and ES buttons visibly in the header at phone and desktop widths (real size, not covered, not display:none) so a visitor can actually switch languages.",
+      []);
+    var clipped34 = [].concat(phone ? phone.clipped : [], desk ? desk.clipped : []).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (clipped34.length) add(BLOCK, "text-clipped",
+      "Text is clipped at a box's edge — words are cut off mid-sentence or mid-word in the rendered page.",
+      "Hay texto cortado al borde de una caja: palabras cortadas a mitad de frase o de palabra en la página.",
+      "Let text boxes grow with their content (no fixed height with overflow hidden on text), or shorten the text so it fits whole. A sentence must never end cut off at a card's edge.",
+      clipped34);
+    /* R34-END liveissues */
     if (desk && desk.sideBySide < 2) add(BLOCK, "stretched",
       "The desktop version is just the phone layout stretched wide.", "La versión de computadora es el diseño del teléfono estirado.",
       "Make a real desktop layout at 1280px: hero split into columns, side-by-side cards and media, wider grid. Different from the phone layout.", []);

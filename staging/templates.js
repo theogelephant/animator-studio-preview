@@ -1095,6 +1095,45 @@
     return pool[idx];
   }
 
+  /* ---------------- batch trio registry (R34, Dec 21, 2026) ----------------
+     Run 41's variety fault: six of eight prompts announced the
+     SAME plan trio (Flow field / Kinetic Type / Timed Showcase).
+     The individual pickers only promise "not the previous
+     build's pick"; a batch can still deal the same
+     skeleton + intro-treatment + background-treatment TRIO to
+     several different builds. The registry remembers the
+     trios dealt inside a batch window (animator_trio_v1, the
+     last 12 builds by key) and, in batch mode only
+     (opts.batch — the app passes it under ANIMATOR_BATCH), a
+     genuinely new build whose dealt trio is already
+     registered under a different build is stepped — first
+     through its trade's background pool, then through its
+     skeleton's other intro treatment — until the trio is
+     unique in the window. Stepped values are written back
+     into the pickers' own seen-maps, so a re-assembly of the
+     same build deals the same stepped trio. An explicit
+     opts pick (skeleton / intro / bgtreat) bypasses the
+     registry entirely, so pinned test builds stay hermetic. */
+  var TRIO_LS = "animator_trio_v1", TRIO_MAX = 12;
+  var trioReg = {}, trioOrder = [], trioLoaded = false;
+  function trioLoad() {
+    trioLoaded = true;
+    try {
+      var raw = localStorage.getItem(TRIO_LS);
+      if (!raw) return;
+      var v = JSON.parse(raw);
+      if (!v || !Array.isArray(v)) return;
+      v.forEach(function (e) { if (Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string") { trioReg[e[0]] = e[1]; trioOrder.push(e[0]); } });
+    } catch (e) { /* corrupted or unavailable storage: session-only behavior */ }
+  }
+  function trioSave() {
+    try { localStorage.setItem(TRIO_LS, JSON.stringify(trioOrder.map(function (k) { return [k, trioReg[k]]; }))); } catch (e) {}
+  }
+  function trioUsed(trio, exceptKey) {
+    for (var k in trioReg) { if (k !== exceptKey && trioReg[k] === trio) return k; }
+    return null;
+  }
+
   /* ---------------- opening variation (run 27, Dec 20, 2026) ----------------
      Run 27's top defect: the three openings rotate by name, but
      every site dealt the same treatment opens identically —
@@ -1700,6 +1739,48 @@
     if (wmPlain) warnings.push("accent " + accent + " cannot read as the wordmark letter on this theme; plain text wordmark used");
     /* R32-END wmplain */
     var bgtreat = pickBgTreat(opts, name + "|" + trade + "|" + city, trade);
+    /* R34-BEGIN trio: in batch mode, a new build whose dealt
+       trio already belongs to another build in the window is
+       stepped to a unique trio (see the registry note above). */
+    var trioStr = skeleton + "/" + intro + "/" + bgtreat, trioRepeat = null;
+    if (opts && opts.batch && !(opts.skeleton || opts.intro || opts.bgtreat)) {
+      if (!trioLoaded) trioLoad();
+      var bkey34 = name + "|" + trade + "|" + city;
+      if (typeof trioReg[bkey34] === "string") {
+        trioStr = trioReg[bkey34]; /* this build already has its trio */
+      } else {
+        var clash34 = trioUsed(trioStr, bkey34);
+        if (clash34) {
+          var pool34 = BGTREAT_POOLS[trade] || BGTREAT_POOL_DEFAULT;
+          var introList34 = INTRO_IDS[skeleton] || INTRO_IDS.showcase;
+          var fixed34 = false;
+          for (var ii34 = 0; ii34 < introList34.length && !fixed34; ii34++) {
+            for (var bi34 = 0; bi34 < pool34.length && !fixed34; bi34++) {
+              var candI34 = introList34[(introList34.indexOf(intro) + ii34) % introList34.length];
+              var candB34 = pool34[(pool34.indexOf(bgtreat) + bi34) % pool34.length];
+              if (candI34 === intro && candB34 === bgtreat) continue;
+              var candT34 = skeleton + "/" + candI34 + "/" + candB34;
+              if (!trioUsed(candT34, bkey34)) {
+                intro = candI34; bgtreat = candB34; trioStr = candT34; fixed34 = true;
+              }
+            }
+          }
+          if (fixed34) {
+            if (!introLoaded) introLoad();
+            introSeen[bkey34] = intro; lastIntroPair = skeleton + ":" + intro; introSave();
+            if (!bgTreatLoaded) bgTreatLoad();
+            bgTreatSeen[bkey34] = bgtreat; lastBgTreat = bgtreat; bgTreatSave();
+          } else {
+            trioRepeat = clash34; /* the window left no unique trio: say so */
+          }
+        }
+        trioReg[bkey34] = trioStr;
+        trioOrder.push(bkey34);
+        while (trioOrder.length > TRIO_MAX) { var dropK34 = trioOrder.shift(); if (trioOrder.indexOf(dropK34) < 0) delete trioReg[dropK34]; }
+        trioSave();
+      }
+    }
+    /* R34-END trio */
     var flavor = FLAVOR_BY[trade] || "fade";
     /* Run 27 (Dec 20, 2026): the no-repeat guarantee, enforced
        at assembly time. Seba's first note on the run 26 bakery
@@ -2775,7 +2856,7 @@
       (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : t2(ctaMain, "a", "", ' href="#contact"')) + "</nav>");
     html.push("<script>\n(" + runtime.toString() + ")(" + JSON.stringify({ lang: langDefault, tag: kicker, bg: fxBg, trail: fxTrail, opening: opening, ovariant: openingVar, flavor: flavor, hero: heroPhoto.url }) + ");\n<\/script>");
     html.push("</body>\n</html>");
-    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, /* R29-BEGIN stamp */ code: "r33" /* R29-END stamp */ };
+    return { html: html.join("\n"), warnings: warnings, trade: trade, mode: mode, bg: fxBg, trail: fxTrail, skeleton: skeleton, intro: intro, flavor: flavor, opening: opening, openingVar: openingVar, palette: palette.name, bgtreat: bgtreat, trio: trioStr, trioRepeat: trioRepeat, /* R29-BEGIN stamp */ code: "r34" /* R29-END stamp */ };
   }
 
   /* ---------------- the page's own script (stringified into the site) ---------------- */

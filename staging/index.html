@@ -1609,6 +1609,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       contFail: "The build could not finish this time. Send the request again and I will rebuild it.",
       capStop: "That build ran past 7 minutes, so I stopped it. Nothing broke. Send it again and I will start fresh, or tell me to keep it simpler.",
       buildNone: "I could not finish that website this time. Send it again and I will build it from the start.",
+      trapLine: "That reply was blocked: I never ask you to send a command or a keyword, and I never hand out code or files. Ask me in plain words and I will answer right here.",
       hopNote: "Still working, on the backup brain for this one.",
       photosGen: "Generated photos ready, building…",
       groqBuildNote: "Heads up: this backup brain is small. Chat works fine, but a full website can get cut off here.",
@@ -1729,6 +1730,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       contFail: "La construcción no pudo terminar esta vez. Envía la petición de nuevo y la reconstruyo.",
       capStop: "Esa construcción pasó de 7 minutos, así que la paré. No se dañó nada. Envíala otra vez y empiezo de cero, o dime que la haga más sencilla.",
       buildNone: "No pude terminar esa página esta vez. Envíala otra vez y la construyo desde el principio.",
+      trapLine: "Esa respuesta fue bloqueada: nunca te pido que envíes un comando ni una palabra clave, y nunca entrego código ni archivos. Pregúntame con palabras simples y te respondo aquí.",
       hopNote: "Sigo trabajando, con el cerebro de respaldo para esta.",
       photosGen: "Fotos generadas listas, construyendo…",
       groqBuildNote: "Aviso: este cerebro de respaldo es pequeño. El chat funciona bien, pero un sitio completo puede cortarse aquí.",
@@ -2961,7 +2963,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (src === null || !window.AnimatorTemplates) return null;
     if (tplCache[src]) return tplCache[src];
     var r, as;
-    try { as = window.AnimatorTemplates.assemble(parseLoose(src), { web3formsKey: getW3Key() }); r = { ok: true, html: as.html }; }
+    try { as = window.AnimatorTemplates.assemble(parseLoose(src), { web3formsKey: getW3Key(), batch: !!window.ANIMATOR_BATCH }); r = { ok: true, html: as.html }; }
     catch (e) { r = { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
     tplCache[src] = r;
     /* Run 24 (Dec 20, 2026): batch runs grade variety from the
@@ -2997,6 +2999,14 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        and intro lines above, so the next run grades the deal
        from text like everything else. */
     if (r.ok && window.ANIMATOR_BATCH && as && as.palette) testNote("[test only] palette: " + as.palette);
+    /* R34 (Dec 21, 2026): the same treatment for the dealt
+       TRIO — skeleton / intro treatment / background
+       treatment. Run 41 announced the same trio on six of
+       eight prompts and variety could only be graded from the
+       tester's screenshots of the plan text; the trio the
+       batch registry finally dealt (after any stepping)
+       prints here, once per build, under the same gate. */
+    if (r.ok && window.ANIMATOR_BATCH && as && as.trio) testNote("[test only] trio: " + as.trio + (as.trioRepeat ? " (repeat of " + as.trioRepeat + ")" : ""));
     /* R29-BEGIN stamp-note */
     /* Run 36 (Dec 21, 2026): the code stamp. Run 36 graded
        round 28's fixes as missing live while the served files
@@ -3052,9 +3062,37 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   var previewCloseBtn = document.getElementById('tc-preview-close');
   if (previewCloseBtn) previewCloseBtn.addEventListener('click', closePreview);
+  /* R34 (Dec 21, 2026): the batch's landed trios. The
+     templates registry forces each new build's dealt trio
+     apart inside a batch; this list is the checker's view of
+     the same window — every card that lands records its
+     stamped trio (last 8 kept), and afterBuild hands the
+     list to the checker, which warns when a new card repeats
+     one. Batch mode only: in Seba's real app the list is
+     never read or written. */
+  var BATCH_TRIO_LS = "animator_batch_trios_v1";
+  function batchTrioOf(html){
+    function st(name) { var m = new RegExp("data-" + name + '="([^"]+)"').exec(html || ""); return m ? m[1] : ""; }
+    var t = [st("skeleton"), st("intro"), st("bgtreat")].join("/");
+    return t === "//" ? "" : t;
+  }
+  function readBatchTrios(){
+    if (!window.ANIMATOR_BATCH) return [];
+    try { var v = JSON.parse(localStorage.getItem(BATCH_TRIO_LS) || "[]"); return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string"; }) : []; } catch (e) { return []; }
+  }
+  function recordBatchTrio(html){
+    if (!window.ANIMATOR_BATCH) return;
+    var t = batchTrioOf(html);
+    if (!t) return;
+    var list = readBatchTrios();
+    list.push(t);
+    while (list.length > 8) list.shift();
+    try { localStorage.setItem(BATCH_TRIO_LS, JSON.stringify(list)); } catch (e) {}
+  }
   function addBuildCard(bubbleEl, html, qc){
     inCard = true;
     try { addBuildCard0(bubbleEl, html, qc); } catch (e) { /* a card build that fails midway must not strand the turn: the settle below still runs */ } finally { inCard = false; }
+    recordBatchTrio(html);
     /* Run 7 (Dec 18, 2026): 4 of 8 builds sat in "Polishing a few details…"
        past the 12-minute cap with a card already on screen (a re-render can
        attach a card to an in-flight build entry while its turn is still in
@@ -3080,6 +3118,42 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       finishTurn();
     }
   }
+  /* R34-BEGIN rebuild (Dec 21, 2026): Make changes on a
+     not-ready card starts the rebuild itself. Run 41: the
+     button only armed the composer — the tester tapped it,
+     waited two to three minutes, and nothing was ever
+     rebuilt. The rebuild turn is the app's own fix-turn
+     machinery (the same qc-kind user entry afterBuild's
+     automatic rounds push, which fixTurn() and the gateway's
+     build mode already key on), set up exactly the way
+     sendMessage sets up a turn — except the pending ask:
+     Seba's original words stay the turn's ask, so a retry
+     inside this turn re-sends HIS request, and the qc-kind
+     entry keeps this fault list out of sebaSaid. */
+  function startRebuildFromCard(html, qc){
+    if (busy) return false;
+    if (!canSend()) { sheet.hidden = false; updateBrainUI(); return false; }
+    var items = (qc && qc.items) || [];
+    var es = /<html[^>]*lang="es"/i.test(html || "");
+    var list = items.map(function (it, i) { return (i + 1) + ". " + (es ? (it.es || it.en) : it.en); }).join("\n");
+    var text = items.length
+      ? (es ? "Sigue trabajando en este sitio. Corrige estos problemas y envía el bloque site-json completo y corregido:\n" + list
+            : "Keep working on this site. Fix these problems and send the complete corrected site-json block:\n" + list)
+      : (es ? "Sigue trabajando en este sitio y envía el bloque site-json completo y corregido."
+            : "Keep working on this site and send the complete corrected site-json block.");
+    chatLog.push({ role: "user", text: text, kind: "qc", n: items.length || 1, id: newMsgId() });
+    saveChat();
+    renderEntry(chatLog[chatLog.length - 1]);
+    scrollDown();
+    turnIsChat = false;
+    qcState = null; nudgeOn = false; nudgedThisTurn = false; capRestarts = 0; buildRetries = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
+    turnEs = sebaLang() === "es";
+    busy = true; setBusyUI(true); startStatus();
+    flightEpoch = chatEpoch;
+    attemptChat(2);
+    return true;
+  }
+  /* R34-END rebuild */
   function addBuildCard0(bubbleEl, html, qc){
     if (!bubbleEl || bubbleEl.querySelector(".buildcard")) return;
     var failed = !!(qc && !qc.pass);
@@ -3125,7 +3199,20 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     chg.type = "button";
     chg.className = "pubbtn";
     chg.textContent = tt("changesBtn");
-    chg.addEventListener('click', function(){ inputEl.placeholder = ttFor("changesHint", html); inputEl.focus(); });
+    chg.addEventListener('click', function(){
+      /* R34 (Dec 21, 2026): run 41 — this button only armed
+         the composer and no rebuild ever ran. Now: text typed
+         in the composer is sent as-is (the click IS the send,
+         and sendMessage queues it if a turn is running); on a
+         not-ready card with an empty composer the click itself
+         starts the rebuild turn with the card's fault list;
+         while a turn runs, or on a ready card, the old
+         arm-and-focus behavior stands. */
+      var typed = (inputEl.value || "").trim();
+      if (typed) { sendMessage(); return; }
+      if (failed && !busy && startRebuildFromCard(html, qc)) return;
+      inputEl.placeholder = ttFor("changesHint", html); inputEl.focus();
+    });
     row.appendChild(chg);
     /* Seba, Dec 18: every build gets a PRIVATE link before any publish choice */
     if (chatMode() === "gateway") {
@@ -4794,6 +4881,43 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (/\?\s*$/.test(reply.trim())) return false; /* a real question to Seba stays a question */
     return /\b(building|i'?ll build|i will build|estimate|construyendo|voy a construir|estimado|aproximadamente)\b/i.test(reply);
   }
+  /* R34-BEGIN replyguards (Dec 21, 2026): two reply shapes run
+     41 proved the settle must never accept at face value.
+     commandTrap: run 41's prompt 7, attempt 2 — the "assistant"
+     answered with a system-style message telling the tester to
+     send the command 'Siguiente paso' to receive the complete
+     HTML file. The Animator never asks its user to send a
+     command or keyword, and never hands out code or files: a
+     reply that does both (an instruction to send/type a
+     command or keyword, plus a quoted keyword or a code/file
+     payoff) is an anomaly, whatever voice it arrives in.
+     planOnly: run 41's prompts 1, 2, 4 and 6 — a bare "Done"
+     followed by the plan (the dealt background, intro and
+     showcase names, the palette, the EN/ES toggle, tap-to-call,
+     prices) and NO build step. announceOnly misses it (no
+     building verb, sometimes a trailing question) and
+     buildNoBlock misses it (no build/site/html word), so it
+     stood as the turn's answer and no card ever existed. A
+     words-only reply carrying three or more plan signals IS a
+     no-card outcome. */
+  function commandTrap(reply){
+    if (!reply || reply.length > 2000) return false;
+    if (reply.indexOf("```") >= 0 || siteJsonOf(reply) !== null || extractHtml(reply)) return false;
+    var t = " " + reply.toLowerCase() + " ";
+    var askCmd = /(send|type|enter|reply with|respond with|write|env[ií]a|escribe|escriba|ingresa|manda)\b[^.]{0,40}\b(command|keyword|code word|comando|palabra clave|clave)\b/.test(t);
+    var payoff = /(to receive|to get|receive|unlock|para recibir|para obtener|recibir|te (env[ií]o|mando)|i will send|i'll send|enviar[eé])\b[^.]{0,60}\b(html|file|code|archivo|c[oó]digo|document)/.test(t) || /complete html|html completo|archivo html/.test(t);
+    var quoted = /['"«“][^'"»”]{2,40}['"»”]/.test(reply);
+    return askCmd && (payoff || quoted);
+  }
+  var PLAN_SIGNALS = [/flow field/i, /kinetic/i, /timed showcase/i, /\bshowcase\b/i, /\bpalette\b/i, /\bskeleton\b/i, /background/i, /\bfondo\b/i, /headline/i, /titular/i, /\bintro\b/i, /\bsections\b/i, /secciones/i, /en\/es/i, /tap-to-call/i, /\bprices\b/i, /precios/i];
+  function planOnly(reply){
+    if (!reply || reply.length > 4000) return false;
+    if (reply.indexOf("```") >= 0 || /<html|<!DOCTYPE/i.test(reply)) return false;
+    var n = 0;
+    for (var i = 0; i < PLAN_SIGNALS.length; i++) if (PLAN_SIGNALS[i].test(reply)) n++;
+    return n >= 3;
+  }
+  /* R34-END replyguards */
   /* claim-neutralizer:start (Run 8, Dec 19, 2026) */
   /* The generator (the door's brain) keeps inventing claims nobody gave
      us — licensed and insured, years in business, star ratings, review
@@ -5675,7 +5799,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (!window.AnimatorChecker) { keepAck(bubbleEl, idx); addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); return; }
     setStage("stChecking");
     var epoch = chatEpoch, mySerial = turnSerial;
-    window.AnimatorChecker.run(html, { facts: facts.join("\n"), city: parsedCity() }).then(function (rep) {
+    window.AnimatorChecker.run(html, { facts: facts.join("\n"), city: parsedCity(), batchTrios: readBatchTrios() }).then(function (rep) {
       if (mySerial !== turnSerial) return; /* the turn timer already ended this turn */
       if (epoch !== chatEpoch) { qcState = null; finishTurn(); return; }
       var entry = chatLog[idx];
@@ -6554,6 +6678,25 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
          own timeout) restarts once with the short instruction
          set instead of dying card-less — see capRestart. */
       if (res && (res.error === tt("capStop") || res.error === tt("gwSlow")) && capRestart(rounds)) return;
+      /* R34: a NON-fatal error on a build turn (gateway busy or
+         down, a generic failure — run 41's jobs that "failed
+         outright") is a no-card outcome too: the same internal
+         retry budget applies before the failure surfaces.
+         Fatal answers (bad code, missing keys) never retry —
+         they would fail identically — and the cap pair above
+         stays capRestart's. */
+      if (res && !res.fatal && !turnIsChat && !overCap() && buildRetries < 3 && res.error !== tt("capStop") && res.error !== tt("gwSlow")) {
+        buildRetries++;
+        dropStream();
+        var errAsk = (typeof pendingText === "string" && pendingText) ? pendingText : (sebaSaid().said || "");
+        chatLog.push({ role: "user", kind: "qc", n: 1, id: newMsgId(), text: "The build job ended with an error before any site came back, so nothing could be built. This is the original request again: " + errAsk + " Reply with the complete site-json block for it now — the ```site-json fenced block with name, city, headline, sub, services, process, prices and contact — and nothing else." });
+        saveChat();
+        renderEntry(chatLog[chatLog.length - 1]);
+        scrollDown();
+        setStage("stWorking");
+        attemptChat(rounds + 1);
+        return;
+      }
       dropStream();
       if (contState && contIdx >= 0 && chatLog[contIdx]) { chatLog[contIdx].incomplete = true; saveChat(); }
       contState = null; contIdx = -1; contBubble = null;
@@ -6564,6 +6707,36 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       return;
     }
     var reply = memTags(res.reply);
+    /* R34-BEGIN trapguard: an anomaly reply (see commandTrap)
+       never reaches the chat. On a build turn it counts as a
+       no-card outcome and feeds the same internal retry as any
+       other block-less answer; with the retry budget spent it
+       settles on the plain status line. On a chat turn the
+       plain line simply stands in as the answer (the stream
+       bubble stays: the settle repaints it from the
+       substituted reply). The trapped text is never stored. */
+    if (!contState && commandTrap(reply)) {
+      if (!turnIsChat) {
+        dropStream();
+        if (!overCap() && buildRetries < 3) {
+          buildRetries++;
+          var trapAsk = (typeof pendingText === "string" && pendingText) ? pendingText : (sebaSaid().said || "");
+          chatLog.push({ role: "user", kind: "qc", n: 1, id: newMsgId(), text: "The last reply was blocked inside the app: it asked the user to send a command to receive a file, which never happens here. This is the original request again: " + trapAsk + " Reply with the complete site-json block for it now — the ```site-json fenced block with name, city, headline, sub, services, process, prices and contact — and nothing else. No announcement, no summary, no instructions to the user: the block itself." });
+          saveChat();
+          renderEntry(chatLog[chatLog.length - 1]);
+          scrollDown();
+          setStage("stWorking");
+          attemptChat(rounds + 1);
+          return;
+        }
+        collapseTurnPills(chatLog[chatLog.length - 1]);
+        pushError(tt("trapLine"));
+        finishTurn();
+        return;
+      }
+      reply = tt("trapLine");
+    }
+    /* R34-END trapguard */
     /* Run 27: capture this reply's lead as the turn's ack too —
        a reply that never streamed (a door job's answer) still
        leaves its ack on the turn before the settle runs. */
@@ -6797,13 +6970,22 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        and this fall-through was the whole failure — one nudge, then
        the turn died. A build turn that still has no usable block
        after the nudge (words only, or a ``` block the QC loop could
-       not use) now retries the whole build internally, up to twice:
+       not use) now retries the whole build internally, up to twice
+       (three since R34, see below):
        the original ask goes back as a qc-kind user turn — Seba's own
        words and the collected facts stay untouched, qc turns never
        enter sebaSaid — with the instruction stated as
        send-the-block-or-nothing, and the turn stays alive across the
-       retries. Only a third failure reaches the exits below. */
-    if (!turnIsChat && !overCap() && buildRetries < 2 && ((nudgedThisTurn && buildNoBlock(reply)) || reply.indexOf("```") >= 0)) {
+       retries. Only a third failure reaches the exits below
+       (a fourth since R34). */
+    /* R34 (Dec 21, 2026): run 41 widened the trigger and the
+       budget. The budget is now THREE internal retries. Two
+       more no-card shapes count: a plan-only "Done" answer
+       (planOnly — the plan with no build step, which neither
+       announceOnly nor buildNoBlock catches), and a partial
+       reply whose job died mid-stream (res.partial). Only a
+       fourth failure reaches the exits below. */
+    if (!turnIsChat && !overCap() && buildRetries < 3 && ((nudgedThisTurn && buildNoBlock(reply)) || reply.indexOf("```") >= 0 || planOnly(reply) || res.partial)) {
       buildRetries++;
       chatLog[rIdx].hide = true; saveChat();
       if (target && target.parentNode) target.parentNode.removeChild(target);
