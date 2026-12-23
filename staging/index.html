@@ -302,6 +302,12 @@ input,textarea,select{font-size:16px !important}
 .buildcard .bc-left{margin:0 0 10px;font-size:14px}.buildcard .bc-left summary{cursor:pointer;min-height:44px;display:flex;align-items:center;opacity:.8}
 .buildcard .bc-issues{margin:0 0 10px;padding-left:18px;font-size:14px;line-height:1.45}
 .buildcard .bc-note{margin:0 0 9px;font-size:13px;opacity:.75}
+.buildcard .bc-vers{margin-top:4px}
+.buildcard .bc-vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:7px 0;font-size:13px}
+.buildcard .bc-vcur{font-weight:700}
+.plancard .pq{display:block;margin:9px 0}
+.plancard .pq span{display:block;font-size:13px;margin-bottom:4px;opacity:.85}
+.plancard .pq input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--ch3);color:inherit;font-size:14px}
 .tpreview{position:fixed;inset:0;z-index:300;background:#101114;display:flex;flex-direction:column}
 .tpreview[hidden]{display:none}
 .tpreview .tp-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line2)}
@@ -1666,6 +1672,29 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       changesBtn: "Make changes",
       changesHint: "Type the changes you want and send.",
       previewBtn: "See the website",
+      planTitle: "Here is the plan. Nothing builds until you approve it.",
+      planFor: "Site for: %W%",
+      planPages: "Pages: one page with everything on it.",
+      planSections: "Sections: %S%",
+      planStyle: "Look: %S%",
+      planApprove: "Approve and build",
+      planChange: "Change the plan",
+      planApproved: "Plan approved. Building now.",
+      planSetAside: "Plan set aside. Your words are back in the box: change them and send again.",
+      planBlankOk: "Leave a box empty and I will pick for you.",
+      planQBiz: "What kind of business is it?",
+      planQCity: "What city?",
+      planQServices: "Which services matter most?",
+      planQStyle: "Any look you want? Colors or a feel.",
+      planDetailBiz: "business",
+      planDetailCity: "city",
+      planDetailServices: "main services",
+      planDetailStyle: "look",
+      versionsBtn: "Versions",
+      versionWord: "Version",
+      versionCurrent: "current",
+      restoreBtn: "Restore",
+      restoredNote: "Showing version %N% now. Nothing was deleted.",
       pvBtn: "Private link",
       pvMaking: "Making your private link…",
       pvOpen: "Open private link",
@@ -1787,6 +1816,29 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       changesBtn: "Hacer cambios",
       changesHint: "Escribe los cambios que quieres y envía.",
       previewBtn: "Ver el sitio",
+      planTitle: "Este es el plan. Nada se construye hasta que lo apruebes.",
+      planFor: "Sitio para: %W%",
+      planPages: "Páginas: una sola página con todo.",
+      planSections: "Secciones: %S%",
+      planStyle: "Estilo: %S%",
+      planApprove: "Aprobar y construir",
+      planChange: "Cambiar el plan",
+      planApproved: "Plan aprobado. Construyendo ahora.",
+      planSetAside: "Plan apartado. Tus palabras están de vuelta en la caja: cámbialas y envía de nuevo.",
+      planBlankOk: "Deja una caja vacía y yo elijo por ti.",
+      planQBiz: "¿Qué tipo de negocio es?",
+      planQCity: "¿Qué ciudad?",
+      planQServices: "¿Qué servicios son los más importantes?",
+      planQStyle: "¿Algún estilo que quieras? Colores o una sensación.",
+      planDetailBiz: "negocio",
+      planDetailCity: "ciudad",
+      planDetailServices: "servicios principales",
+      planDetailStyle: "estilo",
+      versionsBtn: "Versiones",
+      versionWord: "Versión",
+      versionCurrent: "actual",
+      restoreBtn: "Restaurar",
+      restoredNote: "Mostrando la versión %N% ahora. Nada se borró.",
       pvBtn: "Enlace privado",
       pvMaking: "Haciendo tu enlace privado…",
       pvOpen: "Abrir enlace privado",
@@ -2198,7 +2250,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (entry.kind === "photo-req") { var pr1 = noteBubble(tt("photoReqPre")); if (entry.id) pr1.setAttribute("data-eid", entry.id); return pr1; } /* never the search words (Dec 18 batch) */
     if (entry.kind === "photo-res") { var pr2 = noteBubble(entry.fallback ? tt("photosGen") : (entry.found > 0 ? tt("photosFound") : tt("photosNone"))); if (entry.id) pr2.setAttribute("data-eid", entry.id); return pr2; }
     if (entry.kind === "cont") { var pr3 = noteBubble(tt("contStatus").replace(/%N%/g, entry.part || 2)); if (entry.id) pr3.setAttribute("data-eid", entry.id); return pr3; }
-    if (entry.kind === "qc") { var qd = noteBubble(tt("qcFixNote").replace(/%N%/g, entry.n || 1)); if (entry.id) { qd.setAttribute("data-qid", entry.id); qd.setAttribute("data-eid", entry.id); } dedupeTurnPills(qd); return qd; } /* Run 13: stamp the pill with its entry id so collapseTurnPills can remove the exact node (see there). Run 29: the new pill replaces this turn's earlier ones (see dedupeTurnPills) */
+    if (entry.kind === "qc") { var qd = noteBubble(tt("qcFixNote").replace(/%N%/g, entry.n || 1)); if (entry.id) { qd.setAttribute("data-qid", entry.id); qd.setAttribute("data-eid", entry.id); } dedupeTurnPills(qd); return qd; }
+    /* UR1 (Upgrade Round 1, Dec 22, 2026): a plan entry renders
+       as the plan card (see planCardEl). The bubble itself is
+       empty; the card carries every word. */
+    if (entry.kind === "plan") { var pb = bubble("model", ""); if (entry.id) pb.setAttribute("data-eid", entry.id); pb.appendChild(planCardEl(entry)); return pb; } /* Run 13: stamp the pill with its entry id so collapseTurnPills can remove the exact node (see there). Run 29: the new pill replaces this turn's earlier ones (see dedupeTurnPills) */
     var b = bubble(entry.role, entry.fix ? "" : entry.text);
     if (entry.id) b.setAttribute("data-eid", entry.id);
     if (entry.role === "user" && entry.photos && entry.photos.length) {
@@ -3163,6 +3219,30 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     t.className = "bc-title";
     t.textContent = failed ? tt("qcNotReady") : tt("siteReady");
     card.appendChild(t);
+    /* UR1 (Upgrade Round 1, Dec 22, 2026): version history
+       (U3). cur is this card's CURRENT version: preview,
+       publish and the private link all read cur.html, so a
+       restore below moves the whole card. The finished build
+       is recorded under its site name before the card shows;
+       the Versions button lists what is kept and Restore
+       shows an older one. A restore never deletes or
+       rewrites the list. */
+    var cur = { html: html };
+    recordSiteVersion(cur.html);
+    var vrow = document.createElement("div");
+    vrow.className = "bc-row";
+    vrow.style.marginTop = "8px";
+    var vb = document.createElement("button");
+    vb.type = "button";
+    vb.className = "pubbtn";
+    vb.textContent = tt("versionsBtn");
+    var vpanel = document.createElement("div");
+    vpanel.className = "bc-vers";
+    vpanel.hidden = true;
+    vb.addEventListener('click', function(){ vpanel.hidden = !vpanel.hidden; if (!vpanel.hidden) renderVersionList(vpanel, cur); });
+    vrow.appendChild(vb);
+    card.appendChild(vrow);
+    card.appendChild(vpanel);
     if (failed) {
       /* AUTOMATIC CHECKER (Dec 16, 2026): a build that still fails after
          the fix rounds shows its problems in plain words and gets no
@@ -3187,13 +3267,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     pv.type = "button";
     pv.className = "pubbtn";
     pv.textContent = tt("previewBtn");
-    pv.addEventListener('click', function(){ openPreview(html); });
+    pv.addEventListener('click', function(){ openPreview(cur.html); });
     row.appendChild(pv);
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "pubbtn";
     btn.textContent = tt("pubBtn");
-    btn.addEventListener('click', function(){ openPubSheet(html); });
+    btn.addEventListener('click', function(){ openPubSheet(cur.html); });
     if (!failed) row.appendChild(btn);
     var chg = document.createElement("button");
     chg.type = "button";
@@ -3210,8 +3290,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
          arm-and-focus behavior stands. */
       var typed = (inputEl.value || "").trim();
       if (typed) { sendMessage(); return; }
-      if (failed && !busy && startRebuildFromCard(html, qc)) return;
-      inputEl.placeholder = ttFor("changesHint", html); inputEl.focus();
+      if (failed && !busy && startRebuildFromCard(cur.html, qc)) return;
+      inputEl.placeholder = ttFor("changesHint", cur.html); inputEl.focus();
     });
     row.appendChild(chg);
     /* Seba, Dec 18: every build gets a PRIVATE link before any publish choice */
@@ -3219,7 +3299,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       var pvb = document.createElement("button");
       pvb.type = "button"; pvb.className = "pubbtn"; pvb.textContent = tt("pvBtn");
       var pvOut = document.createElement("p"); pvOut.className = "bc-note"; pvOut.hidden = true;
-      pvb.addEventListener('click', function(){ privateLink(html, pvb, pvOut); });
+      pvb.addEventListener('click', function(){ privateLink(cur.html, pvb, pvOut); });
       row.insertBefore(pvb, row.children[1] || null);
       card.appendChild(row);
       card.appendChild(pvOut);
@@ -7186,6 +7266,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (!text) return;
     if (busy) { queueMessage(text); return; }
     if (!canSend()) { sheet.hidden = false; updateBrainUI(); return; }
+    /* UR1 (Upgrade Round 1, Dec 22, 2026): plan before build
+       (U2). A new-site ask lands as a plan card first;
+       generation starts only when Seba taps Approve on it.
+       The approved send returns through here with planBypass
+       set and skips the gate exactly once. */
+    if (planBypass) { planBypass = false; }
+    else if (planGateApplies(text)) { showPlanCard(text); inputEl.value = ""; autoGrow(); return; }
     var entry = { role: "user", text: text, id: newMsgId() };
     if (uploadedPhotos.length) entry.photos = uploadedPhotos.map(function (p) { return p.url; });
     chatLog.push(entry);
@@ -7200,6 +7287,216 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     flightEpoch = chatEpoch;
     attemptChat(0);
   }
+
+  /* ================= UR1: plan before build (U2) + version
+     history (U3) — Upgrade Round 1, Dec 22, 2026 ============= */
+  /* UR1-BEGIN plan */
+  var PLAN_TRADES = [
+    { key: "barber", re: /barber|barbero|barber[ií]a|fade/i, en: "a barber shop", es: "una barbería", styleEn: "sharp and classic: dark colors, strong letters", styleEs: "fino y clásico: colores oscuros, letras fuertes" },
+    { key: "salon", re: /nails?|u[ñn]as|lush|lash|pesta[ñn]as|salon|sal[oó]n|beauty|belleza|hair/i, en: "a nail and beauty salon", es: "un salón de uñas y belleza", styleEn: "soft and pretty: light colors, calm feel", styleEs: "suave y bonito: colores claros, sensación tranquila" },
+    { key: "bakery", re: /bakery|pasteler[ií]a|panader[ií]a|cakes?|pasteles|pastelitos/i, en: "a bakery", es: "una pastelería", styleEn: "warm and sweet: cream colors, cozy feel", styleEs: "cálido y dulce: colores crema, sensación acogedora" },
+    { key: "pizza", re: /pizz/i, en: "a pizzeria", es: "una pizzería", styleEn: "bold and tasty: warm reds and creams", styleEs: "fuerte y sabroso: rojos cálidos y cremas" },
+    { key: "detailing", re: /detailing|detailer|auto detail|car wash|detallado/i, en: "an auto detailing shop", es: "un taller de detailing de autos", styleEn: "clean and shiny: dark base, bright shine lines", styleEs: "limpio y brillante: base oscura, brillos marcados" },
+    { key: "cleaning", re: /cleaning|limpieza|pressure|power wash|house cleaning/i, en: "a cleaning company", es: "una compañía de limpieza", styleEn: "fresh and clean: bright whites and greens", styleEs: "fresco y limpio: blancos brillantes y verdes" },
+    { key: "landscaping", re: /landscap|jard[ií]n|lawn|garden|yard crew/i, en: "a landscaping crew", es: "un equipo de jardinería", styleEn: "natural and green: earth colors, open feel", styleEs: "natural y verde: colores tierra, sensación abierta" },
+    { key: "restaurant", re: /restaurant|restaurante|food|comida|taco|kitchen|cocina/i, en: "a restaurant", es: "un restaurante", styleEn: "warm and rich: deep colors, big food photos", styleEs: "cálido y rico: colores profundos, fotos grandes de comida" }
+  ];
+  var PLAN_CITIES = ["coral gables", "pinecrest", "calle ocho", "pembroke pines", "fort lauderdale", "miami lakes", "hialeah gardens", "little havana", "coconut grove", "cutler bay", "palmetto bay", "opa-locka", "miami", "hialeah", "doral", "kendall", "miramar", "homestead", "davie", "weston", "aventura", "brickell", "wynwood", "sweetwater", "hollywood", "sunrise", "plantation", "tampa", "orlando"];
+  function planTitleCase(w) { return w.replace(/\b[a-záéíóúñ]/g, function (ch) { return ch.toUpperCase(); }); }
+  function planFor(text) {
+    var t = " " + ("" + (text || "")).toLowerCase() + " ";
+    var bizKey = "";
+    for (var i = 0; i < PLAN_TRADES.length; i++) if (PLAN_TRADES[i].re.test(t)) { bizKey = PLAN_TRADES[i].key; break; }
+    var city = "";
+    for (var j = 0; j < PLAN_CITIES.length; j++) if (t.indexOf(" " + PLAN_CITIES[j] + " ") >= 0 || t.indexOf(" " + PLAN_CITIES[j] + ",") >= 0) { city = planTitleCase(PLAN_CITIES[j]); break; }
+    if (!city) {
+      var m = /\b(?:in|en)\s+([a-záéíóúñ]{3,})(?:\s+([a-záéíóúñ]{3,}))?/.exec(t);
+      var stop = { a: 1, an: 1, the: 1, my: 1, mi: 1, un: 1, una: 1, website: 1, web: 1, site: 1, sitio: 1, pagina: 1, business: 1, negocio: 1, shop: 1, company: 1 };
+      if (m && !stop[m[1]]) city = planTitleCase(m[1] + (m[2] && !stop[m[2]] ? " " + m[2] : ""));
+    }
+    var thin = !bizKey || !city;
+    var questions = [];
+    if (thin) {
+      if (!bizKey) questions.push("biz");
+      if (!city) questions.push("city");
+      questions.push("services");
+      questions.push("style");
+      questions = questions.slice(0, 4);
+    }
+    return { bizKey: bizKey, city: city, thin: thin, questions: questions };
+  }
+  function planIsNewSite(text) {
+    if (!text) return false;
+    var en = /\b(build|make|create|design|code|develop)\b[\s\S]{0,40}?\b(website|web site|site|webpage|web page|landing page|page|app)\b/i;
+    var es = /\b(construye|construir|crea|crear|haz|hacer|dise[ñn]a|dise[ñn]ar|arma|armar|desarrolla|desarrollar)\b[\s\S]{0,40}?\b(sitio|p[áa]gina|web|app|landing)\b/i;
+    if (en.test(text) || es.test(text)) return true;
+    var t = (" " + text.toLowerCase() + " ").replace(/[^a-z0-9ñáéíóú]+/g, " ");
+    var site = /\s(we?b?s?i?t?e?s?|webs?ite?s?|wesbite|webiste|websit|wbsite|site|sitio|pagina|página|paginita|landing|web)\s/;
+    var verb = /\s(build|buil|bild|biuld|make|mak|mke|create|creat|do|redo|design|need|want|wanna|gimme|give|crea|creame|haz|hazme|hasme|asme|hace|hacer|hacme|arma|armame|quiero|necesito|dame|construye|monta)\s/;
+    var question = /\?\s*$/.test(text) && /^\s*(what|how|why|which|do you|did you|is|are|can you tell|que|qué|cual|cuál|como|cómo|por ?qu[eé]|te gusta)\b/i.test(text);
+    if (site.test(t) && verb.test(t) && !question) return true;
+    return /^\s*(a |an |una? )?(web ?site|websit|webiste|sitio|p[aá]gina)\s+(for|pa|para|de)\s/i.test(text);
+  }
+  /* UR1-END plan */
+  /* UR1-BEGIN versions */
+  var SITE_VERSIONS_LS = "animator_site_versions_v1";
+  var SITE_VERSIONS_CAP = 8;
+  function siteVersionsAll() { try { var v = JSON.parse(localStorage.getItem(SITE_VERSIONS_LS) || "{}"); return (v && typeof v === "object" && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } }
+  function siteVersionsSave(all) { try { localStorage.setItem(SITE_VERSIONS_LS, JSON.stringify(all)); return true; } catch (e) { return false; } }
+  function siteVersions(slug) { var all = siteVersionsAll(); var e = all[slug]; return (e && Array.isArray(e.versions)) ? e.versions : []; }
+  function recordSiteVersion(html) {
+    var slug = suggestSlug(html);
+    if (!slug) return null;
+    var all = siteVersionsAll();
+    var e = all[slug] || { versions: [] };
+    var vs = e.versions;
+    for (var i = 0; i < vs.length; i++) if (vs[i].html === html) return { slug: slug, count: vs.length, added: false };
+    vs.push({ ts: Date.now(), html: html });
+    while (vs.length > SITE_VERSIONS_CAP) vs.shift();
+    all[slug] = e;
+    if (!siteVersionsSave(all)) { e.versions = vs.slice(-3); all[slug] = e; siteVersionsSave(all); return { slug: slug, count: e.versions.length, added: true }; }
+    return { slug: slug, count: vs.length, added: true };
+  }
+  /* UR1-END versions */
+  function versionWhen(ts) {
+    try { return new Date(ts).toLocaleString(lang() === "es" ? "es" : "en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; }
+  }
+  function renderVersionList(panel, cur) {
+    panel.innerHTML = "";
+    var list = siteVersions(suggestSlug(cur.html));
+    var curIdx = -1, i;
+    for (i = 0; i < list.length; i++) if (list[i].html === cur.html) curIdx = i;
+    for (i = list.length - 1; i >= 0; i--) {
+      (function (idx) {
+        var v = list[idx];
+        var row = document.createElement("div");
+        row.className = "bc-vrow";
+        var lab = document.createElement("span");
+        lab.textContent = tt("versionWord") + " " + (idx + 1) + " · " + versionWhen(v.ts) + (idx === curIdx ? " · " + tt("versionCurrent") : "");
+        if (idx === curIdx) lab.className = "bc-vcur";
+        row.appendChild(lab);
+        if (idx !== curIdx) {
+          var rb = document.createElement("button");
+          rb.type = "button";
+          rb.className = "pubbtn";
+          rb.textContent = tt("restoreBtn");
+          rb.addEventListener('click', function () {
+            cur.html = v.html;
+            renderVersionList(panel, cur);
+            var note = document.createElement("p");
+            note.className = "bc-note";
+            note.textContent = tt("restoredNote").replace(/%N%/g, idx + 1);
+            panel.appendChild(note);
+          });
+          row.appendChild(rb);
+        }
+        panel.appendChild(row);
+      })(i);
+    }
+    if (!list.length) {
+      var none = document.createElement("p");
+      none.className = "bc-note";
+      none.textContent = tt("versionWord") + " 1 · " + tt("versionCurrent");
+      panel.appendChild(none);
+    }
+  }
+  function planGateApplies(text) {
+    if (window.ANIMATOR_BATCH) return false; /* batch runs and probes drive builds directly */
+    return planIsNewSite(text);
+  }
+  function planTradeRow(key) { for (var i = 0; i < PLAN_TRADES.length; i++) if (PLAN_TRADES[i].key === key) return PLAN_TRADES[i]; return null; }
+  function planCardEl(entry) {
+    var plan = entry.plan || {};
+    var es = lang() === "es";
+    var row = planTradeRow(plan.biz);
+    var biz = row ? (es ? row.es : row.en) : (es ? "un negocio local" : "a local business");
+    var style = row ? (es ? row.styleEs : row.styleEn) : (es ? "limpio y moderno: un color fuerte, fácil de leer" : "clean and modern: one strong color, easy to read");
+    var card = document.createElement("div");
+    card.className = "buildcard plancard";
+    var t = document.createElement("p");
+    t.className = "bc-title";
+    t.textContent = tt("planTitle");
+    card.appendChild(t);
+    function line(txt) { var p = document.createElement("p"); p.className = "bc-note"; p.style.opacity = "1"; p.textContent = txt; card.appendChild(p); }
+    line(tt("planFor").replace(/%W%/g, biz + (plan.city ? (es ? " en " : " in ") + plan.city : "")));
+    line(tt("planPages"));
+    line(tt("planSections").replace(/%S%/g, es ? "primera pantalla con foto y botón de llamar · antes y después · servicios · cómo funciona · fotos · precios · contacto" : "first screen with photo and call button · before and after · services · how it works · photos · prices · contact"));
+    line(tt("planStyle").replace(/%S%/g, style));
+    if (entry.state === "ok") { var ok = document.createElement("p"); ok.className = "bc-note"; ok.textContent = tt("planApproved"); card.appendChild(ok); return card; }
+    if (entry.state === "changed") { var no = document.createElement("p"); no.className = "bc-note"; no.textContent = tt("planSetAside"); card.appendChild(no); return card; }
+    var qLabels = { biz: "planQBiz", city: "planQCity", services: "planQServices", style: "planQStyle" };
+    (plan.questions || []).forEach(function (q) {
+      var lab = document.createElement("label");
+      lab.className = "pq";
+      var sp = document.createElement("span");
+      sp.textContent = tt(qLabels[q] || "planQBiz");
+      var inp = document.createElement("input");
+      inp.type = "text";
+      inp.setAttribute("data-q", q);
+      lab.appendChild(sp);
+      lab.appendChild(inp);
+      card.appendChild(lab);
+    });
+    if ((plan.questions || []).length) { var hint = document.createElement("p"); hint.className = "bc-note"; hint.textContent = tt("planBlankOk"); card.appendChild(hint); }
+    var brow = document.createElement("div");
+    brow.className = "bc-row";
+    var ap = document.createElement("button");
+    ap.type = "button";
+    ap.className = "pubbtn";
+    ap.textContent = tt("planApprove");
+    ap.addEventListener('click', function () { planApprove(entry); });
+    brow.appendChild(ap);
+    var ch = document.createElement("button");
+    ch.type = "button";
+    ch.className = "pubbtn";
+    ch.textContent = tt("planChange");
+    ch.addEventListener('click', function () { planChange(entry); });
+    brow.appendChild(ch);
+    card.appendChild(brow);
+    return card;
+  }
+  function showPlanCard(text) {
+    var plan = planFor(text);
+    var entry = { role: "model", kind: "plan", id: newMsgId(), state: "wait", text: tt("planTitle"), plan: { ask: text, biz: plan.bizKey, city: plan.city, thin: plan.thin, questions: plan.questions } };
+    chatLog.push(entry);
+    saveChat();
+    renderEntry(entry);
+    scrollDown();
+  }
+  var planBypass = false;
+  function planApprove(entry) {
+    if (!entry || entry.state !== "wait") return;
+    if (!canSend()) { sheet.hidden = false; updateBrainUI(); return; }
+    var el = msgsEl.querySelector('[data-eid="' + entry.id + '"]');
+    var answers = {};
+    if (el) {
+      var inps = el.querySelectorAll("input[data-q]");
+      for (var i = 0; i < inps.length; i++) { var v = (inps[i].value || "").trim(); if (v) answers[inps[i].getAttribute("data-q")] = v; }
+    }
+    entry.state = "ok";
+    entry.answers = answers;
+    saveChat();
+    if (el && el.parentNode) el.parentNode.replaceChild(renderEntry(entry), el);
+    var det = [];
+    if (answers.biz) det.push(tt("planDetailBiz") + ": " + answers.biz);
+    if (answers.city) det.push(tt("planDetailCity") + ": " + answers.city);
+    if (answers.services) det.push(tt("planDetailServices") + ": " + answers.services);
+    if (answers.style) det.push(tt("planDetailStyle") + ": " + answers.style);
+    planBypass = true;
+    inputEl.value = entry.plan.ask + (det.length ? "\n" + det.join("; ") : "");
+    sendMessage();
+  }
+  function planChange(entry) {
+    if (!entry || entry.state !== "wait") return;
+    entry.state = "changed";
+    saveChat();
+    var el = msgsEl.querySelector('[data-eid="' + entry.id + '"]');
+    if (el && el.parentNode) el.parentNode.replaceChild(renderEntry(entry), el);
+    inputEl.value = entry.plan.ask;
+    autoGrow();
+    inputEl.focus();
+  }
+  /* UR1-END plan-ui */
 
   /* ---------- talk to Charizard ----------
      The header chip is a plain link to Muse (https://muse.ai) that
