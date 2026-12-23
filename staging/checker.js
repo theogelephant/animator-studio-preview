@@ -1027,7 +1027,22 @@
          its language — an undeclared page's visible strings
          carry no language claim to judge against */
       var tx = norm(stripTags(frag));
-      if (tx && pageLang) out.push({ s: tx, lang: pageLang });
+      /* UR3 (Dec 22, 2026): a fragment carrying BOTH data
+         attributes is a bilingual element of the templates'
+         own shape: its visible text is the EN member by
+         construction, and the page's runtime swaps it to the
+         page's language on load (the same convention the
+         title follows at assembly). That visible text is
+         already judged — through its two labeled strings,
+         each in its own language — so judging it a second
+         time as the page's language blocks every Spanish
+         template build on its English marker ("From $14"
+         read as Spanish), a fault of the raw string, never
+         of the rendered site. A fragment WITHOUT the pair
+         carries final visible text (a hand-written row) and
+         keeps the page-language judgment in full. */
+      var hasPair = /data-en="[^"]*"/.test(frag) && /data-es="[^"]*"/.test(frag);
+      if (tx && pageLang && !hasPair) out.push({ s: tx, lang: pageLang });
       return out;
     }
     function priceRowBad(s, lang) {

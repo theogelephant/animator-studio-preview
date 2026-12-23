@@ -308,6 +308,11 @@ input,textarea,select{font-size:16px !important}
 .plancard .pq{display:block;margin:9px 0}
 .plancard .pq span{display:block;font-size:13px;margin-bottom:4px;opacity:.85}
 .plancard .pq input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--ch3);color:inherit;font-size:14px}
+.stepscard{margin-top:10px;border:1px solid var(--line2);border-radius:12px;padding:12px;background:var(--ch3)}
+.stepscard .bc-title{font-weight:700;font-size:14.5px;margin:0 0 9px}
+.stepscard .bc-note{margin:0 0 9px;font-size:13px;opacity:.75}
+.stepscard .strow{margin:0 0 5px}
+.stepscard .st-fail{font-weight:600}
 .tpreview{position:fixed;inset:0;z-index:300;background:#101114;display:flex;flex-direction:column}
 .tpreview[hidden]{display:none}
 .tpreview .tp-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line2)}
@@ -1690,6 +1695,14 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       planDetailCity: "city",
       planDetailServices: "main services",
       planDetailStyle: "look",
+      stepsTitle: "Building your site:",
+      stepRead: "Reading your ask",
+      stepPhotos: "Picking photos",
+      stepWrite: "Writing your pages",
+      stepCheck: "Checking prices and buttons",
+      stepFix: "Fixing what the check found",
+      stepFinal: "Final check",
+      stepFailed: "This one did not finish.",
       versionsBtn: "Versions",
       versionWord: "Version",
       versionCurrent: "current",
@@ -1834,6 +1847,14 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       planDetailCity: "ciudad",
       planDetailServices: "servicios principales",
       planDetailStyle: "estilo",
+      stepsTitle: "Construyendo tu sitio:",
+      stepRead: "Leyendo tu pedido",
+      stepPhotos: "Eligiendo las fotos",
+      stepWrite: "Escribiendo tus páginas",
+      stepCheck: "Revisando precios y botones",
+      stepFix: "Corrigiendo lo que marcó la revisión",
+      stepFinal: "Revisión final",
+      stepFailed: "Esta no pudo terminar.",
       versionsBtn: "Versiones",
       versionWord: "Versión",
       versionCurrent: "actual",
@@ -2179,6 +2200,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (!want) return tt(k);
     return (TSTR[want] && TSTR[want][k]) || TSTR.en[k] || k;
   }
+  /* Upgrade Round 3 (Dec 22, 2026): ttAsk — the plan card's
+     strings resolve in the language of Seba's ASK, read by the
+     same detection (sebaLang) that makes a Spanish ask produce
+     a Spanish site. Run 45's Spanish pizzeria ask got an
+     English plan card: the card renders before the turn starts,
+     so tt() could only see the app's UI language and planCardEl
+     read lang() outright. The ask is the card's own record of
+     what Seba wrote, so the card now resolves through it. */
+  function ttAsk(k, askText){
+    var want = sebaLang(askText);
+    return (TSTR[want] && TSTR[want][k]) || TSTR.en[k] || k;
+  }
   function buildLead(t){
     t = ("" + (t || "")).replace(/^\s+/, "");
     var line = t.split(/\n/)[0] || "";
@@ -2255,6 +2288,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        as the plan card (see planCardEl). The bubble itself is
        empty; the card carries every word. */
     if (entry.kind === "plan") { var pb = bubble("model", ""); if (entry.id) pb.setAttribute("data-eid", entry.id); pb.appendChild(planCardEl(entry)); return pb; } /* Run 13: stamp the pill with its entry id so collapseTurnPills can remove the exact node (see there). Run 29: the new pill replaces this turn's earlier ones (see dedupeTurnPills) */
+    /* UR4 (Upgrade Round 4, Dec 23, 2026): a steps entry
+       renders as the build's live step list (see stepsCardEl
+       in the UR4 block). The bubble itself is empty; the
+       card carries every word. */
+    if (entry.kind === "steps") { var sb4 = bubble("model", ""); if (entry.id) sb4.setAttribute("data-eid", entry.id); sb4.appendChild(stepsCardEl(entry)); return sb4; }
     var b = bubble(entry.role, entry.fix ? "" : entry.text);
     if (entry.id) b.setAttribute("data-eid", entry.id);
     if (entry.role === "user" && entry.photos && entry.photos.length) {
@@ -2316,6 +2354,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     turnIsChat = fastLane(p.text);
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
+    stepsBegin(p.text); /* UR4: a resent build turn opens its step list too */
     attemptChat(0);
   }
 
@@ -3206,12 +3245,14 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     turnEs = sebaLang() === "es";
     busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
+    stepsBegin(text); /* UR4: a card rebuild is a build turn — it opens its step list too */
     attemptChat(2);
     return true;
   }
   /* R34-END rebuild */
   function addBuildCard0(bubbleEl, html, qc){
     if (!bubbleEl || bubbleEl.querySelector(".buildcard")) return;
+    turnCardLanded = true; /* UR4: a card on screen is the build's success mark for the step list (read at the finishTurn settle) */
     var failed = !!(qc && !qc.pass);
     var card = document.createElement("div");
     card.className = "buildcard";
@@ -3835,8 +3876,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     return false;
   }
-  function sebaLang(){
-    var t = " " + (sebaSaid().said || "").toLowerCase().replace(/[^a-z0-9ñáéíóúü]+/g, " ") + " ";
+  /* Upgrade Round 3 (Dec 22, 2026): sebaLang takes an optional
+     text. With no argument it reads Seba's last message exactly
+     as before — every existing caller is untouched. With a text
+     it reads THAT text with the same scoring, so a surface that
+     renders before the turn starts (the plan card, which stands
+     before the user entry is even pushed) can speak the language
+     of the ask it belongs to instead of the app's UI language. */
+  function sebaLang(text){
+    var t = " " + ((typeof text === "string" ? text : (sebaSaid().said || "")) || "").toLowerCase().replace(/[^a-z0-9ñáéíóúü]+/g, " ") + " ";
     var es = (t.match(/ (necesito|quiero|hazme|hasme|asme|haz|hace|hacer|pagina|página|una|unos|para|pa|los|las|del|el|la|con|que|qué|por|mi|y|sitio|uñas|pestañas|salón|salon|negocio|como|cómo|está|esta|también|pero|ahora|ponle|quita|cambia|más|mas|en|de|un|es|me|lo|le|se|hola|gracias|sí|si|no) /g) || []).length;
     var en = (t.match(/ (the|a|an|for|my|me|make|build|website|with|and|in|need|want|please|it|is|of|to|this|that|i|you|can|hi|hey|thanks|yes|do|change|add) /g) || []).length;
     return es > en ? "es" : "en";
@@ -4718,6 +4766,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
 
   /* ---------- one full chat turn (any engine) ---------- */
   function finishTurn(){
+    stepsSettle(); /* UR4: every settle closes the build's step list (see the UR4 block below) */
     busy = false; setBusyUI(false); stopStatus();
     clearPending();
     syncThreadPush();
@@ -6001,6 +6050,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   /* R35-END stickyheal */
   function afterBuild(bubbleEl, html, idx){
+    stepsTo(2); /* UR4: a complete build is in hand — the writing phase is reached (the raw-html and continuation paths land here) */
     var facts = [];
     for (var fi = 0; fi < chatLog.length; fi++) if (chatLog[fi].role === "user" && !chatLog[fi].kind) facts.push(chatLog[fi].text);
     /* Run 7 (Dec 18, 2026): the generator writes the Spanish price
@@ -6021,6 +6071,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        number before the checker runs (see healStickyBar). */
     if (html) html = healStickyBar(html);
     if (!window.AnimatorChecker) { keepAck(bubbleEl, idx); addBuildCard(bubbleEl, html); collapseTurnPills(chatLog[idx]); scrollDown(); finishTurn(); return; }
+    stepsCheckStart(); /* UR4: the checker phase — the first run is the check, a run after a fix round is the final check */
     setStage("stChecking");
     var epoch = chatEpoch, mySerial = turnSerial;
     qcChecking = true; /* R35: the watchdog stands down while the local checker judges (see qcChecking) */
@@ -6046,6 +6097,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       turnLast = { el: bubbleEl, html: html, idx: idx, qc: { pass: false, live: rep.live, items: rep.blocking.map(function (b) { return { en: b.en, es: b.es }; }) } };
       var fixText = rep.fixPrompt();
       if (entry && siteJsonOf(entry.text) !== null) fixText += "\n\nThis site was made from your site-json block. Fix these items by changing the site-json fields only, and send the complete corrected site-json block (not html).";
+      stepsTo(4); /* UR4: a fix round goes back — the polishing is named, not silent */
       chatLog.push({ role: "user", text: fixText, kind: "qc", n: rep.blocking.length, id: newMsgId() });
       saveChat();
       renderEntry(chatLog[chatLog.length - 1]);
@@ -6970,6 +7022,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (!turnIsChat && !overCap() && sitePhotoSearches(reply)) {
       /* Dec 18 run 3: the app picks the photos (one request per build, no repeats, no wrong subjects) */
       setStage("stPhotos");
+      stepsTo(1); /* UR4: the photo phase (the app picks the photos) */
       var photoSerial = turnSerial;
       resolveSitePhotos(reply, function (fixed, why) {
         if (photoSerial !== turnSerial) return;
@@ -7005,6 +7058,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       renderEntry(chatLog[chatLog.length - 1]);
       scrollDown();
       setStage("stPhotos");
+      stepsTo(1); /* UR4: the photo phase (the model asked for photos) */
       var genFallback = function () {
         /* Photo tool OFF everywhere: the model asked for photos anyway,
            and on the Dec 16 phone test it then stalled on "missing
@@ -7123,6 +7177,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       return;
     }
     if (isBuild) { afterBuild(target, h, rIdx); return; }
+    stepsTo(2); /* UR4: the app assembles the reply into pages — the writing phase */
     var tpBad = assembleSite(reply);
     if (tpBad && !tpBad.ok && /hero\.photo is missing/.test(tpBad.error) && lastPhotoStats && lastPhotoStats.placed === 0) {
       /* run 5 / smoke 1: no real photo came back at all. The brain cannot fix that, so no polishing rounds: say it plainly. */
@@ -7171,6 +7226,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
          context of what it sent. */
       chatLog[rIdx].hide = true;
       if (target && target.parentNode) target.parentNode.removeChild(target);
+      stepsTo(4); /* UR4: the assembly check sends a fix round — the polishing is named, not silent */
       chatLog.push({ role: "user", text: "QUALITY CHECK FAILED. Your site-json block could not be used: " + tpBad.error + ". Send the complete corrected site-json block, valid JSON, every field from the format.", kind: "qc", n: 1, id: newMsgId() });
       saveChat();
       renderEntry(chatLog[chatLog.length - 1]);
@@ -7285,6 +7341,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     qcState = null; nudgeOn = false; nudgedThisTurn = false; buildRetries = 0; capRestarts = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
+    stepsBegin(text); /* UR4: a build turn opens its step list (chat turns open none) */
     attemptChat(0);
   }
 
@@ -7344,8 +7401,36 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function siteVersionsAll() { try { var v = JSON.parse(localStorage.getItem(SITE_VERSIONS_LS) || "{}"); return (v && typeof v === "object" && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } }
   function siteVersionsSave(all) { try { localStorage.setItem(SITE_VERSIONS_LS, JSON.stringify(all)); return true; } catch (e) { return false; } }
   function siteVersions(slug) { var all = siteVersionsAll(); var e = all[slug]; return (e && Array.isArray(e.versions)) ? e.versions : []; }
+  /* UR2-BEGIN version-key */
+  /* Upgrade Round 2 (Dec 22, 2026): the version store keys by
+     siteVersionKey, not by the publish slug suggestion. The publish
+     suggestion's title pattern (<title> with no attributes) cannot
+     read the templates' own title tag (<title data-en=… data-es=…>),
+     so every template build keyed under "my-site" and all template
+     sites shared ONE version list. siteVersionKey reads the title
+     with or without attributes, falls back to the title's data-en
+     text when the visible text is empty, and decodes the esc()
+     entities the templates write (&amp;, &#39;, &quot;), so each
+     business keys under its own name. The slug transform below
+     mirrors sanitizeSlug on purpose: stored keys must never move
+     if publish naming rules ever change, or old lists would be
+     orphaned. The publish suggestion itself is NOT touched — it
+     also names the publish slug, and publish naming must not move
+     for any existing page. */
+  function siteVersionKey(html) {
+    html = html || "";
+    var m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
+    var t = m ? m[1] : "";
+    if (!t.replace(/\s+/g, "")) {
+      var a = /<title[^>]*\bdata-en\s*=\s*"([^"]*)"/i.exec(html) || /<title[^>]*\bdata-en\s*=\s*'([^']*)'/i.exec(html);
+      t = a ? a[1] : t;
+    }
+    t = t.replace(/&amp;/gi, "&").replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, '"').replace(/&lt;/gi, "<").replace(/&gt;/gi, ">");
+    return t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/g, "") || "my-site";
+  }
+  /* UR2-END version-key */
   function recordSiteVersion(html) {
-    var slug = suggestSlug(html);
+    var slug = siteVersionKey(html);
     if (!slug) return null;
     var all = siteVersionsAll();
     var e = all[slug] || { versions: [] };
@@ -7363,7 +7448,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   function renderVersionList(panel, cur) {
     panel.innerHTML = "";
-    var list = siteVersions(suggestSlug(cur.html));
+    var list = siteVersions(siteVersionKey(cur.html));
     var curIdx = -1, i;
     for (i = 0; i < list.length; i++) if (list[i].html === cur.html) curIdx = i;
     for (i = list.length - 1; i >= 0; i--) {
@@ -7407,7 +7492,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function planTradeRow(key) { for (var i = 0; i < PLAN_TRADES.length; i++) if (PLAN_TRADES[i].key === key) return PLAN_TRADES[i]; return null; }
   function planCardEl(entry) {
     var plan = entry.plan || {};
-    var es = lang() === "es";
+    /* Upgrade Round 3: the card speaks the ASK's language (read
+       by sebaLang from the ask the card itself stores), not the
+       app's UI language — the card stands before any turn, so
+       the turn's language was never set for it. */
+    var askText = plan.ask || "";
+    var es = sebaLang(askText) === "es";
+    var ptt = function (k) { return ttAsk(k, askText); };
     var row = planTradeRow(plan.biz);
     var biz = row ? (es ? row.es : row.en) : (es ? "un negocio local" : "a local business");
     var style = row ? (es ? row.styleEs : row.styleEn) : (es ? "limpio y moderno: un color fuerte, fácil de leer" : "clean and modern: one strong color, easy to read");
@@ -7415,21 +7506,21 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     card.className = "buildcard plancard";
     var t = document.createElement("p");
     t.className = "bc-title";
-    t.textContent = tt("planTitle");
+    t.textContent = ptt("planTitle");
     card.appendChild(t);
     function line(txt) { var p = document.createElement("p"); p.className = "bc-note"; p.style.opacity = "1"; p.textContent = txt; card.appendChild(p); }
-    line(tt("planFor").replace(/%W%/g, biz + (plan.city ? (es ? " en " : " in ") + plan.city : "")));
-    line(tt("planPages"));
-    line(tt("planSections").replace(/%S%/g, es ? "primera pantalla con foto y botón de llamar · antes y después · servicios · cómo funciona · fotos · precios · contacto" : "first screen with photo and call button · before and after · services · how it works · photos · prices · contact"));
-    line(tt("planStyle").replace(/%S%/g, style));
-    if (entry.state === "ok") { var ok = document.createElement("p"); ok.className = "bc-note"; ok.textContent = tt("planApproved"); card.appendChild(ok); return card; }
-    if (entry.state === "changed") { var no = document.createElement("p"); no.className = "bc-note"; no.textContent = tt("planSetAside"); card.appendChild(no); return card; }
+    line(ptt("planFor").replace(/%W%/g, biz + (plan.city ? (es ? " en " : " in ") + plan.city : "")));
+    line(ptt("planPages"));
+    line(ptt("planSections").replace(/%S%/g, es ? "primera pantalla con foto y botón de llamar · antes y después · servicios · cómo funciona · fotos · precios · contacto" : "first screen with photo and call button · before and after · services · how it works · photos · prices · contact"));
+    line(ptt("planStyle").replace(/%S%/g, style));
+    if (entry.state === "ok") { var ok = document.createElement("p"); ok.className = "bc-note"; ok.textContent = ptt("planApproved"); card.appendChild(ok); return card; }
+    if (entry.state === "changed") { var no = document.createElement("p"); no.className = "bc-note"; no.textContent = ptt("planSetAside"); card.appendChild(no); return card; }
     var qLabels = { biz: "planQBiz", city: "planQCity", services: "planQServices", style: "planQStyle" };
     (plan.questions || []).forEach(function (q) {
       var lab = document.createElement("label");
       lab.className = "pq";
       var sp = document.createElement("span");
-      sp.textContent = tt(qLabels[q] || "planQBiz");
+      sp.textContent = ptt(qLabels[q] || "planQBiz");
       var inp = document.createElement("input");
       inp.type = "text";
       inp.setAttribute("data-q", q);
@@ -7437,19 +7528,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       lab.appendChild(inp);
       card.appendChild(lab);
     });
-    if ((plan.questions || []).length) { var hint = document.createElement("p"); hint.className = "bc-note"; hint.textContent = tt("planBlankOk"); card.appendChild(hint); }
+    if ((plan.questions || []).length) { var hint = document.createElement("p"); hint.className = "bc-note"; hint.textContent = ptt("planBlankOk"); card.appendChild(hint); }
     var brow = document.createElement("div");
     brow.className = "bc-row";
     var ap = document.createElement("button");
     ap.type = "button";
     ap.className = "pubbtn";
-    ap.textContent = tt("planApprove");
+    ap.textContent = ptt("planApprove");
     ap.addEventListener('click', function () { planApprove(entry); });
     brow.appendChild(ap);
     var ch = document.createElement("button");
     ch.type = "button";
     ch.className = "pubbtn";
-    ch.textContent = tt("planChange");
+    ch.textContent = ptt("planChange");
     ch.addEventListener('click', function () { planChange(entry); });
     brow.appendChild(ch);
     card.appendChild(brow);
@@ -7457,7 +7548,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   function showPlanCard(text) {
     var plan = planFor(text);
-    var entry = { role: "model", kind: "plan", id: newMsgId(), state: "wait", text: tt("planTitle"), plan: { ask: text, biz: plan.bizKey, city: plan.city, thin: plan.thin, questions: plan.questions } };
+    var entry = { role: "model", kind: "plan", id: newMsgId(), state: "wait", text: ttAsk("planTitle", text), plan: { ask: text, biz: plan.bizKey, city: plan.city, thin: plan.thin, questions: plan.questions } };
     chatLog.push(entry);
     saveChat();
     renderEntry(entry);
@@ -7478,10 +7569,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     saveChat();
     if (el && el.parentNode) el.parentNode.replaceChild(renderEntry(entry), el);
     var det = [];
-    if (answers.biz) det.push(tt("planDetailBiz") + ": " + answers.biz);
-    if (answers.city) det.push(tt("planDetailCity") + ": " + answers.city);
-    if (answers.services) det.push(tt("planDetailServices") + ": " + answers.services);
-    if (answers.style) det.push(tt("planDetailStyle") + ": " + answers.style);
+    if (answers.biz) det.push(ttAsk("planDetailBiz", entry.plan.ask) + ": " + answers.biz);
+    if (answers.city) det.push(ttAsk("planDetailCity", entry.plan.ask) + ": " + answers.city);
+    if (answers.services) det.push(ttAsk("planDetailServices", entry.plan.ask) + ": " + answers.services);
+    if (answers.style) det.push(ttAsk("planDetailStyle", entry.plan.ask) + ": " + answers.style);
     planBypass = true;
     inputEl.value = entry.plan.ask + (det.length ? "\n" + det.join("; ") : "");
     sendMessage();
@@ -7497,6 +7588,119 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     inputEl.focus();
   }
   /* UR1-END plan-ui */
+
+  /* ================= UR4: visible build steps (U1) —
+     Upgrade Round 4, Dec 23, 2026 =================
+     U1's live step list, app side. A build used to wait in
+     one long "polishing" silence: the only words were the
+     status line's stage and the QC pills. Now a build turn
+     carries a step list in the chat — a card under Seba's
+     ask that names each phase as the build reaches it and
+     checks it off as the build moves on, in the language
+     of his ask (ttAsk, the Round 3 resolver: the list's
+     language is read from the ask the entry itself stores,
+     like the plan card's). The phases are the app's own,
+     no invented stages:
+       0 Reading your ask — the turn opens; the ask is with
+         the brain and its answer is on its way.
+       1 Picking photos — the photo phase (the two
+         setStage("stPhotos") sites in onReply).
+       2 Writing your pages — a complete build is in hand
+         and the app assembles it (the assembleSite call in
+         onReply; the top of afterBuild for the raw-html
+         and continuation paths).
+       3 Checking prices and buttons — the local checker
+         runs (afterBuild's stChecking stage).
+       4 Fixing what the check found — a fix round goes
+         back (the checker's fix prompt, or the assembly
+         check's QUALITY CHECK FAILED round): the
+         polishing, named.
+       5 Final check — the checker runs again after a fix
+         round.
+     A phase the build passes without pausing (a raw-html
+     build has no photo phase) reads as done when the build
+     moves past it: the advance is monotonic, and a step
+     behind the current one is a finished step. The list
+     settles in finishTurn, the funnel every settle passes:
+     a card landed this turn (turnCardLanded, set where a
+     card is actually built, in addBuildCard0) checks every
+     step off; anything else ends the list with the plain
+     did-not-finish line — never an engine name, a job id,
+     or a raw error. The stall watchdog is untouched: the
+     steps never call setStage, so they neither feed nor
+     starve its heartbeat. */
+  /* UR4-BEGIN steps */
+  var BUILD_STEP_KEYS = ["stepRead", "stepPhotos", "stepWrite", "stepCheck", "stepFix", "stepFinal"];
+  function stepsStateNew(){ return { cur: 0, done: false, failed: false }; }
+  function stepsStateAdvance(st, n){
+    if (!st || st.done || st.failed) return false;
+    if (typeof n !== "number" || n <= st.cur || n >= BUILD_STEP_KEYS.length) return false;
+    st.cur = n; return true;
+  }
+  function stepsStateSettle(st, ok){
+    if (!st || st.done || st.failed) return false;
+    if (ok) { st.done = true; st.cur = BUILD_STEP_KEYS.length; }
+    else st.failed = true;
+    return true;
+  }
+  /* UR4-END steps */
+  var turnSteps = null, turnCardLanded = false;
+  function stepsBegin(askText){
+    turnSteps = null; turnCardLanded = false;
+    if (turnIsChat) return;
+    var st = stepsStateNew(); st.ask = askText || "";
+    var entry = { role: "model", kind: "steps", id: newMsgId(), text: ttAsk("stepsTitle", st.ask), steps: st };
+    chatLog.push(entry);
+    saveChat();
+    renderEntry(entry);
+    scrollDown();
+    turnSteps = entry;
+  }
+  function stepsRefresh(entry){
+    if (!entry || !entry.id || typeof msgsEl === "undefined" || !msgsEl) return;
+    var el = msgsEl.querySelector('[data-eid="' + entry.id + '"]');
+    if (el && el.parentNode) el.parentNode.replaceChild(renderEntry(entry), el);
+  }
+  function stepsTo(n){
+    if (!turnSteps) return;
+    if (stepsStateAdvance(turnSteps.steps, n)) { saveChat(); stepsRefresh(turnSteps); }
+  }
+  function stepsCheckStart(){
+    if (!turnSteps) return;
+    stepsTo(turnSteps.steps.cur >= 4 ? 5 : 3);
+  }
+  function stepsSettle(){
+    if (!turnSteps) return;
+    var e = turnSteps; turnSteps = null;
+    if (stepsStateSettle(e.steps, turnCardLanded)) { saveChat(); stepsRefresh(e); }
+  }
+  function stepsCardEl(entry){
+    var st = entry.steps || stepsStateNew();
+    var askText = st.ask || "";
+    var card = document.createElement("div");
+    card.className = "stepscard";
+    var t = document.createElement("p");
+    t.className = "bc-title";
+    t.textContent = ttAsk("stepsTitle", askText);
+    card.appendChild(t);
+    for (var i = 0; i < BUILD_STEP_KEYS.length; i++) {
+      var state = (st.done || i < st.cur) ? "done" : (st.failed && i === st.cur) ? "stop" : (i === st.cur ? "cur" : "wait");
+      var p = document.createElement("p");
+      p.className = "bc-note strow st-" + state;
+      if (state === "cur") { p.style.opacity = "1"; p.style.fontWeight = "600"; }
+      p.textContent = (state === "done" ? "✓ " : "") + ttAsk(BUILD_STEP_KEYS[i], askText);
+      card.appendChild(p);
+    }
+    if (st.failed) {
+      var f = document.createElement("p");
+      f.className = "bc-note st-fail";
+      f.style.opacity = "1";
+      f.textContent = ttAsk("stepFailed", askText);
+      card.appendChild(f);
+    }
+    return card;
+  }
+  /* UR4-END build steps */
 
   /* ---------- talk to Charizard ----------
      The header chip is a plain link to Muse (https://muse.ai) that
