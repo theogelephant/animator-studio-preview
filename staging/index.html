@@ -353,6 +353,11 @@ input,textarea,select{font-size:16px !important}
 <link rel="stylesheet" href="look.css?v=1"> <!-- Stage look, Dec 23 -->
 <script src="checker.js"></script>
 <script src="templates.js"></script>
+<!-- Claude, Dec 23: trade designs (Seba-brain animator/designs). A build for one of these trades is drawn with its design; every other trade keeps the templates. -->
+<script src="designs/pressure-washing.js"></script>
+<script src="designs/landscaping.js"></script>
+<script src="designs/remodeling.js"></script>
+<script src="designs/salon.js"></script>
 </head>
 <body>
 
@@ -3214,7 +3219,28 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (src === null || !window.AnimatorTemplates) return null;
     if (tplCache[src]) return tplCache[src];
     var r, as;
-    try { as = window.AnimatorTemplates.assemble(parseLoose(src), { web3formsKey: getW3Key(), batch: !!window.ANIMATOR_BATCH }); r = { ok: true, html: as.html }; }
+    try {
+      var fillObj = parseLoose(src);
+      /* Claude, Dec 23, 2026: trade designs. When the fill's trade has a
+         finished design (window.AnimatorDesigns, files in designs/), the
+         page is drawn by that design from the same fill; the templates stay
+         for every other trade and for any fill the design can't draw
+         (no hero photo yet). Same fill, so edits and re-sends work as before. */
+      var D0 = window.AnimatorDesigns || {}, rawT = String((fillObj.business || {}).trade || "").toLowerCase();
+      var dKey = window.AnimatorTemplates.tradeOf ? String(window.AnimatorTemplates.tradeOf(rawT) || "") : "";
+      if (dKey === "other" && /nail|u\u00f1a|unas|lash|pesta|beauty|belleza|salon|sal\u00f3n/.test(rawT)) dKey = "salon";
+      var dFn = D0[dKey] || D0[dKey.replace(/\s+/g, "-")];
+      var hp = fillObj.hero && fillObj.hero.photo;
+      if (typeof dFn === "function" && hp && /^https:\/\//.test(hp.url || "")) {
+        var f2 = JSON.parse(JSON.stringify(fillObj)); f2.business = f2.business || {};
+        f2.sample = f2.sample !== false;
+        if (!String(f2.business.phone || "").replace(/\D/g, "") && f2.sample) f2.business.phone = "(305) 555-0100";
+        as = { html: dFn(f2), skeleton: "design:" + dKey.replace(/\s+/g, "-") };
+      } else {
+        as = window.AnimatorTemplates.assemble(fillObj, { web3formsKey: getW3Key(), batch: !!window.ANIMATOR_BATCH });
+      }
+      r = { ok: true, html: as.html };
+    }
     catch (e) { r = { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
     tplCache[src] = r;
     /* Run 24 (Dec 20, 2026): batch runs grade variety from the
