@@ -1,0 +1,32 @@
+/* Trading tab (Claude, Dec 23, 2026). Uses the Stage look's colors from look.css. Paired with trade.js. */
+.tr-kinds{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
+.tr-kinds button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line2);background:none;color:var(--mut);font-weight:600;font-size:15px}
+.tr-kinds [aria-pressed="true"]{background:var(--txt);color:var(--ch);border-color:var(--txt)}
+.tr-kind{margin:16px 0 0;color:var(--mut);font-size:15px;line-height:1.4}.tr-kind b{color:var(--txt)}
+.tr-sum{font-family:var(--serif);font-size:clamp(54px,16vw,72px);line-height:1.05;margin:10px 0 2px}
+.tr-sum.up,.tr-one em.ok{color:var(--up)}.tr-sum.down,.tr-one em.bad{color:var(--down)}
+.tr-sub{color:var(--mut);font-size:15px;margin:0 0 6px}
+#trade-root .lk-row em{font-size:16px;white-space:nowrap}
+#trade-root .lk-row em small{font-weight:500}
+.tr-bar{height:10px;border-radius:5px;background:var(--line);margin:14px 0 10px;overflow:hidden}
+.tr-bar i{display:block;height:100%;background:var(--txt);border-radius:5px}
+.tr-ends{display:flex;justify-content:space-between;gap:16px;color:var(--mut);font-size:14px;line-height:1.35}
+.tr-ends span:last-child{text-align:right}.tr-ends b{display:block;color:var(--txt);font-size:18px}
+.tr-ends .es,.tr-ends .en{text-align:inherit}
+.tr-one summary{cursor:pointer;list-style:none}.tr-one summary::-webkit-details-marker{display:none}
+.tr-one summary::after{content:"";flex:none;width:8px;height:8px;border:solid var(--mut);border-width:0 1.7px 1.7px 0;transform:rotate(45deg) translate(-2px,-2px);margin-right:3px}
+.tr-one[open] summary{border-bottom-color:transparent}.tr-one[open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
+.tr-body{padding:2px 0 22px}.tr-one[open] .tr-body{border-bottom:1px solid var(--line)}
+.tr-chart{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.tr-chart text{fill:var(--mut);font:12px var(--sans)}.tr-chart text.k{fill:var(--txt);font-weight:700}
+.tr-chart g path,.tr-chart g rect{stroke-width:1;vector-effect:non-scaling-stroke}
+.tr-chart .cu *{stroke:var(--up);fill:none}.tr-chart .cd *{stroke:var(--down)}.tr-chart .cd rect{fill:var(--down)}
+.tr-chart .ln{stroke:var(--dim);stroke-dasharray:4 4;fill:none}
+.tr-chart .go{stroke:var(--txt);stroke-width:2;fill:none}
+.tr-chart circle{stroke:var(--ch);stroke-width:2;fill:var(--txt)}.tr-chart .in{fill:var(--ch);stroke:var(--txt)}
+.tr-chart .cross{stroke:var(--txt);stroke-width:1;opacity:.55}
+.tr-read{margin:6px 0 0;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.tr-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin:16px 0}
+.tr-facts dt{color:var(--mut);font-size:14px}.tr-facts dd{margin:0;font-size:16px;font-weight:600}
+.tr-note{margin:12px 0 0;font-size:16px;line-height:1.45}.tr-note b{display:block;font-size:14px;color:var(--mut);font-weight:500}
+.tr-more{margin:20px 0 6px}
