@@ -206,7 +206,7 @@
     });
     [].forEach.call(msgs.querySelectorAll(".buildcard"), function (c) {
       if (c.querySelector(".lk-main")) return;
-      var rows = c.querySelectorAll(".bc-row"), r = c.classList.contains("plancard") ? rows[0] : rows[1], b = r && r.querySelector(".pubbtn"); if (b) b.classList.add("lk-main");
+      var rows = c.querySelectorAll(".bc-row"), r = c.classList.contains("plancard") ? rows[0] : (rows[1] || rows[0]), b = r && r.querySelector(".pubbtn"); if (b) b.classList.add("lk-main");
     });
     fit(); paint();
   }
