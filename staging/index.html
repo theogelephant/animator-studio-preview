@@ -365,7 +365,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
-<script src="designs/film.js?v=14"></script>
+<script src="designs/film.js?v=15"></script>
 <script src="designs/shop.js?v=1"></script>
 <script src="designs/bag.js?v=5"></script>
 <script src="designs/roof.js?v=2"></script>
@@ -7056,7 +7056,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     /* a film he directed keeps his own steps, trips and titles: the stock lines ("Get your free estimate") are for the ready-made pages */
     var ownFilm = !!(window.AnimatorFilm && AnimatorFilm.fits(fill)), hisWords = ownFilm ? JSON.parse(JSON.stringify({ process: fill.process, services: fill.services, contact: fill.contact, story: fill.story })) : null;
     if (window.AnimatorLines) try { window.AnimatorLines.apply(fill, (siteT || askT || {}).key || "", sebaAboutSite()); } catch (e) {}
-    if (hisWords && !/\b(premium|best|luxur\w*|guarantee\w*|licensed|insured|certified|award\w*|mejor(es)?|lujo\w*|garant\w*|licencia\w*|asegurad\w*)\b/i.test(JSON.stringify(hisWords))) for (var hw in hisWords) if (hisWords[hw]) fill[hw] = hisWords[hw];
+    /* a film keeps his own words, block by block. A block with a claim in it, or one he forgot, is left out: the shelf has a plain title for it (services keep the checked version) */
+    if (hisWords) for (var hw in hisWords) { var hwOk = hisWords[hw] && !/\b(premium|best|luxur\w*|guarantee\w*|licensed|insured|certified|award\w*|mejor(es)?|lujo\w*|garant\w*|licencia\w*|asegurad\w*)\b/i.test(JSON.stringify(hisWords[hw])); if (hwOk) fill[hw] = hisWords[hw]; else if (hw !== "services") delete fill[hw]; }
+    if (ownFilm) ["process", "contact", "story"].forEach(function (k) { if (!hisWords[k]) delete fill[k]; });
     /* his own film takes its photos from the shelf, so nothing is searched */
     if (!ownFilm) prepPhotos(fill);
     fill.prepared = true;
