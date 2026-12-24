@@ -7,7 +7,7 @@
    render(fill, opts) -> html. MOVES holds the names with one line each.
    Scenes: scenes/table.js (3D table), scenes/cut/*.webp (real cut-outs). */
 (function (root) {
-  var SCENE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "1";
+  var SCENE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "2";
   var MOVES = {
     "table":           ["open",  "a 3D table seen from above: one dish or service per scroll, real pieces sliding in, the name falling across it as a shadow"],
     "noon-to-night":   ["light", "table light goes from noon to sunset to candles (dinner places, evening trades)"],
@@ -17,6 +17,9 @@
     "burn":            ["story", "full screen photos that burn into the next one over glowing coals (fire, grill, welding)"],
     "wash":            ["story", "full screen photos that a wave of water uncovers (water, cleaning, pools, cars)"],
     "brush":           ["story", "full screen photos that a wide brush of the site color paints over (painters, beauty, everything else)"],
+    "one-light":       ["story", "a dark wall and one hanging bulb: it swings from photo to photo and lights each one as the camera follows (electricians, remodeling, bars, night work)"],
+    "fly-through":     ["story", "the camera flies between the photos hanging in a hall and into the last one (landscaping, roofing, tile, fitness, anything with several good photos)"],
+    "unveil":          ["story", "a loose real cloth hangs over each photo and is pulled off it (painters, remodeling, car detailing, furniture, salons)"],
     "sparks":          ["menu",  "price list where a line of sparks runs under the row you touch and a tap adds it to the request"],
     "tilt-cards":      ["menu",  "price cards that lean in 3D as they pass, a tap adds them"],
     "notes":           ["steps", "the steps as paper notes hanging on a rail that swing when you scroll"],
@@ -26,11 +29,13 @@
   };
   /* what each trade gets when the engine does not choose. Two options where it matters; the name decides. */
   var FIT = {
-    restaurant: { light: ["noon-to-night", "candlelight", "noon-to-night"], story: ["burn"], menu: ["sparks", "sparks", "tilt-cards"] },
-    bakery: { light: ["morning-to-gold"], story: ["brush"], menu: ["tilt-cards", "sparks"] },
-    water: { light: ["daylight", "morning-to-gold"], story: ["wash"], menu: ["tilt-cards", "sparks"] },
-    other: { light: ["morning-to-gold", "daylight", "noon-to-night"], story: ["brush"], menu: ["tilt-cards", "sparks"] }
+    restaurant: { light: ["noon-to-night", "candlelight", "noon-to-night"], story: ["burn", "one-light", "burn"], menu: ["sparks", "sparks", "tilt-cards"] },
+    bakery: { light: ["morning-to-gold"], story: ["brush", "unveil"], menu: ["tilt-cards", "sparks"] },
+    water: { light: ["daylight", "morning-to-gold"], story: ["wash", "wash", "unveil"], menu: ["tilt-cards", "sparks"] },
+    other: { light: ["morning-to-gold", "daylight", "noon-to-night"], story: ["unveil", "fly-through", "brush", "one-light"], menu: ["tilt-cards", "sparks"] }
   };
+  /* these three run in real space (scenes/table.js, story) and can take a fourth photo */
+  var SPACE = { "one-light": 4, "fly-through": 4, "unveil": 3 };
   var WATER = /wash|clean|pool|detail|plumb|presi|limpi/;
   /* real cut-outs and the words that call them, English and Spanish */
   var CUTS = [
@@ -67,7 +72,7 @@
     var L = fill.look || {}, B = fill.business || {}, tr = String(B.trade || "").toLowerCase(), h = hash(String(B.name || "") + "|" + tr);
     var fit = FIT[tr] || (/food|taco|pizza|steak|grill|cafe|bar\b|restaur/.test(tr) ? FIT.restaurant : /baker|cake|panad/.test(tr) ? FIT.bakery : WATER.test(tr) ? FIT.water : FIT.other);
     var got = {}, order = [];
-    var alias = { "noon to night": "noon-to-night", "night": "candlelight", "candles": "candlelight", "water": "wash", "paint": "brush", "ember": "burn", "embers": "burn", "fire": "burn", "spark-menu": "sparks", "cards": "tilt-cards", "clock-booking": "clock", "hanging-notes": "notes" };
+    var alias = { "noon to night": "noon-to-night", "night": "candlelight", "candles": "candlelight", "water": "wash", "paint": "brush", "ember": "burn", "embers": "burn", "fire": "burn", "spark-menu": "sparks", "cards": "tilt-cards", "clock-booking": "clock", "hanging-notes": "notes", "light": "one-light", "bulb": "one-light", "onelight": "one-light", "fly": "fly-through", "flythrough": "fly-through", "cloth": "unveil", "drop-cloth": "unveil" };
     (Array.isArray(L.moves) ? L.moves : String(L.moves || "").split(/[,;]+/)).forEach(function (m) { m = String(m || "").toLowerCase().trim().replace(/_/g, "-"); m = alias[m] || m.replace(/\s+/g, "-"); var k = MOVES[m] && MOVES[m][0]; if (!k || got[k]) return; got[k] = m; if (k !== "light" && k !== "open" && k !== "end") order.push(k); });
     var pick = function (a, s) { return a[(h >>> s) % a.length]; };
     if (!got.light) got.light = pick(fit.light, 3); if (!got.story) got.story = pick(fit.story, 5); if (!got.menu) got.menu = pick(fit.menu, 7); if (!got.steps) got.steps = pick(["notes", "stack"], 9);
@@ -105,7 +110,7 @@
     /* the first screen opens on a real cut-out when there is one */
     var ci = keep.findIndex(function (x) { return x.it.cut; }); if (ci > 0) keep.unshift(keep.splice(ci, 1)[0]);
     var stops = []; keep.forEach(function (x, i) { var o = x.it.cut ? { cut: x.it.cut, props: x.it.props } : { photo: src(x.it.ph), props: tab ? ["fork", "parsley"].slice(0, 1 + i % 2) : [] }; stops.push(o); if (!i && x.s) stops.push({ same: 1 }); });
-    var st = F.story || {}, pool = [st.after, st.photo, H.photo].concat(F.gallery || [], sv.map(function (s) { return s.photo; })).map(uniq).filter(Boolean).slice(0, 3);
+    var st = F.story || {}, pool = [st.after, st.photo, H.photo].concat(F.gallery || [], sv.map(function (s) { return s.photo; })).map(uniq).filter(Boolean).slice(0, SPACE[G.story] || 3);
     var beats = (st.beats || []).map(function (b) { return b && (b.title || b.text) ? b.title || b.text : b; }).filter(function (b) { return pair(b).en; });
     var prices = (F.prices || []).slice(0, 8), proc = (F.process || []).slice(0, 4), book = tab ? t("Book a table", "Reservar mesa") : food ? t("Order", "Encargar") : t("Get a price", "Pedir precio");
     var words = [], o = [];
@@ -126,7 +131,7 @@
     var part = {
       story: function () {
         if (!pool.length) return; var tt = [st.title || H.headline].concat(beats).slice(0, Math.max(pool.length + 0, 2)); while (tt.length > 4) tt.pop();
-        o.push('<section class="rv ' + G.story + '" id="story" style="--n:' + tt.length + '"><div class="stage"><canvas data-rv aria-hidden="true"></canvas><div class="pf">' + pool.map(function (p) { var a = pair(p.alt); return '<img src="' + esc(src(p)) + '" alt="' + esc(a[lang]) + '" data-en-alt="' + esc(a.en) + '" data-es-alt="' + esc(a.es) + '" crossorigin="anonymous" decoding="async">'; }).join("") + "</div>");
+        o.push('<section class="rv ' + G.story + '" id="story" style="--n:' + (SPACE[G.story] ? Math.max(tt.length, pool.length) + .5 : tt.length) + '"><div class="stage">' + (SPACE[G.story] ? '<div class="sp" data-space aria-hidden="true"></div>' : '<canvas data-rv aria-hidden="true"></canvas>') + '<div class="pf">' + pool.map(function (p) { var a = pair(p.alt); return '<img src="' + esc(src(p)) + '" alt="' + esc(a[lang]) + '" data-en-alt="' + esc(a.en) + '" data-es-alt="' + esc(a.es) + '" crossorigin="anonymous" decoding="async">'; }).join("") + "</div>");
         tt.forEach(function (b, i) { o.push('<div class="tx' + (i ? "" : " on") + '">' + bi(b, i ? "p" : "h2", "big") + "</div>"); }); o.push("</div></section>");
       },
       menu: function () {
@@ -174,7 +179,7 @@
       ".dots{position:absolute;right:12px;top:50%;display:grid;gap:8px;transform:translateY(-50%)}.dots i{width:6px;height:6px;border-radius:9px;background:var(--ink);opacity:.35;transition:.4s}.lt .dots i{background:#fff}.dots i.on{height:20px;opacity:1}html:not(.s3) .dots{display:none}",
       /* photos that burn, wash or brush into each other */
       ".rv{position:relative;background:var(--deep);color:#fff8ef;height:calc(var(--n)*58svh + 60svh)}.rv .stage{position:sticky;top:0;height:100svh;overflow:hidden}.rv canvas{position:absolute;inset:0;width:100%;height:100%}.rv .big{font-size:clamp(34px,9.4vw,46px);text-shadow:0 2px 24px rgba(0,0,0,.55)}.rv .tx{transition:opacity .35s,transform .6s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}",
-      ".pf{position:absolute;inset:76px 20px 34svh}.pf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.rv canvas{z-index:1}.rv .tx{z-index:2}.nogl canvas{display:none}",
+      ".pf{position:absolute;inset:76px 20px 34svh}.pf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.rv canvas{z-index:1}.rv .tx{z-index:2}.nogl canvas{display:none}.sp{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .6s}.sp.go{opacity:1}.sp canvas{width:100%!important;height:100%!important}.sp:after{content:'';z-index:2;position:absolute;inset:auto 0 0;height:46svh;opacity:var(--sc,1);background:linear-gradient(transparent,color-mix(in srgb,var(--deep) 82%,transparent) 62%);pointer-events:none}.sp:before{content:'';z-index:2;position:absolute;inset:0 0 auto;height:130px;background:linear-gradient(color-mix(in srgb,var(--deep) 72%,transparent),transparent);pointer-events:none}.pf{z-index:0}.sl .pf img.on{z-index:1;animation:pfin .5s both}@keyframes pfin{from{opacity:0}}",
       /* menu */
       ".mn{position:relative;background:var(--deep);color:#f8efe4;padding:92px 20px 80px;overflow:clip}.mh p{margin-top:10px;font-size:17px}.fine{opacity:.75}.mn ul{margin-top:26px;position:relative}.mn button{width:100%;min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;background:none;border:0;cursor:pointer;position:relative}.mn strong{font-weight:600;font-size:20px;display:block;line-height:1.2}.mn small{font-size:15px;opacity:.78}.pr{margin-left:auto;text-align:right;white-space:nowrap}.pr b{font-weight:600;font-size:20px;font-variant-numeric:tabular-nums}",
       ".pl{flex:none;width:28px;height:28px;border-radius:99px;box-shadow:inset 0 0 0 1.5px currentColor;position:relative;transition:.3s}.pl:before,.pl:after{content:'';position:absolute;left:8px;right:8px;top:13px;height:2px;background:currentColor;transition:.3s}.pl:after{transform:rotate(90deg)}[aria-pressed=true] .pl{background:var(--acc);box-shadow:none;color:var(--on)}[aria-pressed=true] .pl:before{transform:translate(-3px,1px) rotate(45deg) scaleX(.6)}[aria-pressed=true] .pl:after{transform:translate(2px,0) rotate(-52deg)}",
@@ -190,7 +195,7 @@
       ".chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.chips button{min-height:46px;min-width:46px;padding:0 16px;border-radius:99px;border:0;background:rgba(255,245,230,.12);cursor:pointer;font-weight:600}.chips button[aria-pressed=true]{background:var(--acc);color:var(--on)}.msg{font-size:19px;margin:18px 0;padding-left:16px;box-shadow:inset 3px 0 var(--lit)}.two{display:grid;gap:10px}.ask dl{margin-top:30px;display:grid;gap:14px}.ask dt{font-size:15px;opacity:.75}",
       ".ft{background:var(--deep);color:#f8efe4;padding:30px 20px calc(110px + env(safe-area-inset-bottom));font-size:15px;overflow:hidden}.gn{font-size:calc((100vw - 40px)/(var(--l)*.66));font-weight:" + K.big + ";line-height:.88;margin-bottom:26px!important;color:color-mix(in srgb,var(--acc) 26%,var(--deep));background:radial-gradient(circle 46vw at var(--gx,50%) var(--gy,50%),#fff2d8,var(--acc) 38%,color-mix(in srgb,var(--acc) 26%,var(--deep)) 78%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-bottom:.06em}.ft p{margin-top:8px}.ft summary{cursor:pointer;padding:12px 0;font-weight:600}.by a{display:inline-block;padding:8px 14px 8px 0}",
       ".bar{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px}.bar a{min-height:54px;display:flex;align-items:center;justify-content:center;border-radius:99px;text-decoration:none;font-weight:600;font-size:17px;background:var(--acc);color:var(--on);box-shadow:0 8px 22px -8px rgba(0,0,0,.5)}.bar a+a{background:var(--paper);color:var(--ink)}",
-      ".s3.at0 .tb .tx{bottom:calc(130px + env(safe-area-inset-bottom))}@media(min-width:860px){.s3.at0 .tb .tx{bottom:auto}.hd{height:76px;margin-bottom:-76px;padding:0 40px}.brand{font-size:28px}.hd .long{font-size:22px}.bk{display:inline-flex}.bar{display:none}.s3 .tb .tx,.rv .tx{left:6vw;right:auto;width:min(39vw,560px);bottom:auto;top:50%;transform:translateY(calc(-50% + 30px))}.s3 .tb .tx.on,.rv .tx.on{transform:translateY(-50%)}.s3 .tb .up,.rv .up{transform:translateY(calc(-50% - 30px))}.s3 .flip .tx{left:auto;right:6vw}.tb h1{font-size:clamp(52px,5.4vw,84px)}.dish h2{font-size:clamp(50px,5vw,78px)}.sub{font-size:21px}.s3 .tb .stage .tx:nth-of-type(1){top:58%}.dots{right:22px}.flip .dots{right:auto;left:22px}.still{left:70%;width:34vw;top:20svh}.pf{inset:14vh 5vw 14vh 47vw}.rv .big{font-size:clamp(46px,4.8vw,76px)}",
+      ".s3.at0 .tb .tx{bottom:calc(130px + env(safe-area-inset-bottom))}@media(min-width:860px){.s3.at0 .tb .tx{bottom:auto}.hd{height:76px;margin-bottom:-76px;padding:0 40px}.brand{font-size:28px}.hd .long{font-size:22px}.bk{display:inline-flex}.bar{display:none}.s3 .tb .tx,.rv .tx{left:6vw;right:auto;width:min(39vw,560px);bottom:auto;top:50%;transform:translateY(calc(-50% + 30px))}.s3 .tb .tx.on,.rv .tx.on{transform:translateY(-50%)}.s3 .tb .up,.rv .up{transform:translateY(calc(-50% - 30px))}.s3 .flip .tx{left:auto;right:6vw}.tb h1{font-size:clamp(52px,5.4vw,84px)}.dish h2{font-size:clamp(50px,5vw,78px)}.sub{font-size:21px}.s3 .tb .stage .tx:nth-of-type(1){top:58%}.dots{right:22px}.flip .dots{right:auto;left:22px}.still{left:70%;width:34vw;top:20svh}.pf{inset:14vh 5vw 14vh 47vw}.sp:after{inset:0 auto 0 0;width:62vw;height:auto;background:linear-gradient(90deg,color-mix(in srgb,var(--deep) 92%,transparent) 36%,color-mix(in srgb,var(--deep) 50%,transparent) 66%,transparent)}.rv .big{font-size:clamp(46px,4.8vw,76px)}",
       ".mn{padding:130px 6vw 130px}.mn.sparks{display:grid;grid-template-columns:minmax(260px,1fr) 1.55fr;gap:0 6vw;align-items:start}.sparks .mh{max-width:none;grid-column:1;grid-row:1}.sparks ul{margin:0;grid-column:2;grid-row:1}.plate{position:relative;grid-column:1;grid-row:1;top:auto;right:auto;align-self:end;height:21vw;width:21vw}.plate img{width:100%;right:auto;left:-2vw;top:0}.mn strong,.pr b{font-size:23px}.tilt-cards ul{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin-top:44px}.tilt-cards button{min-height:190px;flex-wrap:wrap;align-content:space-between;padding:28px}.tilt-cards button>span:first-child{flex:1 0 100%}.tilt-cards .pr{margin:0;text-align:left}",
       ".st{padding:130px 0}.st>h2{padding:0 6vw}.notes .rail{padding:0 6vw 60px}.notes ol{gap:34px;width:auto}.notes li:nth-child(even){margin-top:5px}.notes li{flex:1;min-height:236px;padding:54px 30px 34px}.stack ol{padding:50px 6vw 0;width:100%}.stack li{min-height:300px;padding:46px;display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:start}.stack h3{margin:0}.ask{display:grid;grid-template-columns:1fr 1fr;gap:20px 5vw;padding:130px 6vw;align-items:start}.dial{width:min(36vw,440px);margin:34px 0 0}.form{padding-top:8px}.two{grid-template-columns:auto auto;justify-content:start}.ft{padding:40px 6vw 60px}.gn{font-size:min(calc(86vw/(var(--l)*.66)),24vw)}}",
       "@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}html{scroll-behavior:auto}}"
@@ -247,16 +252,29 @@
     /* header reads light or dark from what is under it */
     var over = q(".rv,.mn.sparks,.ask,.ft" + (cfg.dark ? ",.mn,.st" : "")), tb = one(".tb"), tdark = cfg.dark; function head() { var d = tdark && tb.getBoundingClientRect().bottom > 40; over.forEach(function (s) { var r = s.getBoundingClientRect(); if (r.top < 34 && r.bottom > 34) d = true; }); H.classList.toggle("lt", d); H.classList.toggle("im", q(".tb,.rv").some(function (s) { var r = s.getBoundingClientRect(); return r.top < 60 && r.bottom > innerHeight * .9; })); H.classList.toggle("at0", tb.getBoundingClientRect().top > -innerHeight * .35); } addEventListener("scroll", head, { passive: true }); head();
 
+    /* photo stories in real space. Until they are ready, or when 3D is missing, the photos change in place. */
+    var rv = one(".rv"), sp = one("[data-space]"); if (sp) (function () {
+      var imgs = q(".pf img", rv), tx = q(".tx", rv), cur = -1, api = 0, busy = 0; rv.classList.add("sl");
+      var words = function (P) { var c = Math.min(tx.length - 1, Math.floor(P * tx.length)); if (c !== cur) { cur = c; show(tx, c); } }, near = function () { return clamp(1 - rv.getBoundingClientRect().top / innerHeight); };
+      W.KitStory = function () {
+        if (api || busy || !W.SebaTable || !W.SebaTable.story) return; busy = 1;
+        W.SebaTable.story(sp, { style: cfg.style, track: rv, pf: one(".pf"), imgs: imgs, base: cfg.base, v: cfg.v, acc: cfg.raw, deep: cfg.deep, seed: cfg.seed, reduced: calm, near: near, onP: words, onLost: function () { api = 0; sp.classList.remove("go"); } }).then(function (a) { api = W.__story = a; sp.classList.add("go"); }).catch(function (e) { console.warn("story: " + e.message); });
+      };
+      if ("IntersectionObserver" in W) new IntersectionObserver(function (e, o) { if (e[e.length - 1].isIntersecting) { rv.__near = 1; W.KitStory(); if (busy) o.disconnect(); } }, { rootMargin: "120% 0px" }).observe(rv);
+      tick(rv, function (dt) { if (api) return api.frame(dt); var P = prog(rv), i = Math.min(imgs.length - 1, Math.floor(P * imgs.length)); words(P); imgs.forEach(function (m, j) { m.classList.toggle("on", j === i); }); });
+    })();
+
     /* the 3D table */
     W.KitTable = function () {
+      if (rv && rv.__near && W.KitStory) W.KitStory();
       if (W.__kt || !W.SebaTable || !cfg.items.length) return; W.__kt = 1; try { if (!document.createElement("canvas").getContext("webgl2")) return; } catch (e) { return; }
       var host = one("[data-table]"), tx = q(".tb .tx"), dots = q(".dots i"), cur = -1; H.classList.add("s3");
-      cfg.track = tb; cfg.reduced = calm; cfg.onU = function (x, D) { var c = Math.min(tx.length - 1, Math.round(x)); if (c !== cur) { cur = c; show(tx, c); dots.forEach(function (d, i) { d.classList.toggle("on", i === c); }); } var n = cfg.dark || (D.sun[0] + D.sun[1]) / 2 + D.amb[1] < .62; if (n !== tdark) { tdark = n; head(); } };
+      cfg.track = tb; cfg.reduced = calm; cfg.onLost = function () { H.classList.remove("s3"); host.classList.remove("go"); q(".tb .tx").forEach(function (x) { x.classList.add("on"); }); }; cfg.onU = function (x, D) { var c = Math.min(tx.length - 1, Math.round(x)); if (c !== cur) { cur = c; show(tx, c); dots.forEach(function (d, i) { d.classList.toggle("on", i === c); }); } var n = cfg.dark || (D.sun[0] + D.sun[1]) / 2 + D.amb[1] < .62; if (n !== tdark) { tdark = n; head(); } };
       W.SebaTable.mount(host, cfg).then(function (a) { W.__scene = a; host.classList.add("go"); }).catch(function (e) { H.classList.remove("s3"); });
     };
 
     /* photos that burn, wash or brush into the next */
-    var rv = one(".rv"); if (rv) (function () {
+    if (rv && !sp) (function () {
       var cv = rv.querySelector("canvas"), imgs = q(".pf img", rv), tx = q(".tx", rv), gl = cv.getContext("webgl", { alpha: false, antialias: false }), n = imgs.length, T = [], cur = 0, RQ = 1, slow = 0, P = 0, mx = .5, my = .4, st = { burn: 0, wash: 1, brush: 2 }[cfg.style]; if (!gl) { rv.classList.add("nogl"); return; }
       var hexv = function (h) { var v = parseInt(h.slice(1), 16); return [(v >> 16) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
       var FS = "precision highp float;uniform vec2 R;uniform vec4 B;uniform float t,p,k,st;uniform vec2 M;uniform vec3 A,D;uniform sampler2D a,b;uniform vec2 sa,sb;" +
@@ -288,7 +306,7 @@
         gl.uniform2f(u.R, cv.width, cv.height); gl.uniform4f(u.B, pf.offsetLeft * S, pf.offsetTop * sy, pf.offsetWidth * S, pf.offsetHeight * sy); gl.uniform1f(u.t, t % 600); gl.uniform1f(u.k, k); gl.uniform1f(u.st, st); gl.uniform2f(u.M, m0[0] * S, m0[1] * sy); gl.uniform3fv(u.A, A); gl.uniform3fv(u.D, D);
         [[0, "a", i], [1, "b", Math.min(n - 1, i + 1)]].forEach(function (z) { gl.activeTexture(gl.TEXTURE0 + z[0]); gl.bindTexture(gl.TEXTURE_2D, T[z[2]].tex); gl.uniform1i(u[z[1]], z[0]); gl.uniform2fv(u["s" + z[1]], T[z[2]].s); }); gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
-      tick(rv, function (dt, t) { if (dt > .032) slow++; else slow = Math.max(0, slow - .5); if (slow > 14 && RQ > .35) { RQ *= .72; slow = 0; } var g = prog(rv); P += (g - P) * (1 - Math.exp(-dt * 9)); W.__rv(P, t); });
+      tick(rv, function (dt, t) { if (dt > .032) slow++; else slow = Math.max(0, slow - .5); if (slow > 14 && RQ > .35) { RQ *= .72; slow = 0; } var g = prog(rv), k = g + "|" + mx + "|" + my + "|" + innerWidth; still = k === was ? still + dt : 0; was = k; if (still > 7) return; P += (g - P) * (1 - Math.exp(-dt * 9)); W.__rv(P, t); }); var still = 0, was = "";
     })();
 
     /* the sparks menu */
