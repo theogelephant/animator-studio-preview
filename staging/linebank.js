@@ -96,6 +96,19 @@
       ],
       contact: [p("Reserve your table", "Reserve su mesa"), p("Call to order", "Llame para pedir")]
     },
+    /* steakhouses and parrillas: three short beats that go over the falling steak film (meat, fire, table) */
+    steakhouse: {
+      head: [p("Cooked over live fire", "Hecho a fuego vivo"), p("Good meat, a hot grill", "Buena carne, parrilla caliente"), p("Dinner starts at the grill", "La cena empieza en la parrilla")],
+      story: [
+        { t: p("From the grill to your table", "De la parrilla a su mesa"), b: [p("Salt, and a little patience.", "Sal y un poco de paciencia."), p("Then it meets the fire.", "Luego conoce el fuego."), p("Carved and brought to your table.", "Cortada y servida en su mesa.")] },
+        { t: p("A night by the fire", "Una noche junto al fuego"), b: [p("A thick cut and coarse salt.", "Un corte grueso y sal gruesa."), p("High flames, then steady embers.", "Llamas altas, luego brasa pareja."), p("It rests, we slice, you sit.", "Reposa, la cortamos, usted se sienta.")] },
+        { t: p("How the night goes", "Así va la noche"), b: [p("The grill gets hot before we open.", "La parrilla se calienta antes de abrir."), p("Your steak goes on when you order.", "Su corte entra cuando usted lo pide."), p("It comes to your table hot.", "Llega caliente a su mesa.")] }
+      ],
+      steps: [
+        [p("Pick a night", "Escoja una noche"), p("Tell us the time and how many people.", "Díganos la hora y cuántas personas."), p("Pick your cut", "Escoja su corte"), p("Say how you like it cooked.", "Diga el término que le gusta."), p("Sit down", "Siéntese"), p("The grill is already hot.", "La parrilla ya está caliente.")]
+      ],
+      contact: [p("Save your table", "Aparte su mesa"), p("Reserve your table", "Reserve su mesa")]
+    },
     bakery: {
       head: [p("Fresh bread, warm from the oven", "Pan fresco, recién salido del horno"), p("Pastries for the morning, cakes for the party", "Pastelitos para la mañana, cakes para la fiesta"), p("Stop in for bread and coffee", "Pase por pan y café")],
       story: [
@@ -171,7 +184,7 @@
   };
   var FONTS_ALL = ["editorial", "classic", "warm", "modern"];
   var NAME_WORD = ["Alondra", "Ceiba", "Marea", "Brisa Sur", "Palmar", "Arrecife", "Mangle", "Cayo Luz", "Guayacán", "Colibrí", "Caracol", "Bahía Norte", "Jagüey", "Ámbar", "Sabal", "Corales", "Mamey", "Carey", "Garza", "Flamboyán", "Malecón", "Cenote", "Anón", "Ola Verde", "Manatí", "Sargazo", "Bucare", "Cocuyo", "Orquídea"];
-  var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), bakery: p("Bakery", "Panadería"), "t-shirts": p("Tees", "Camisetas") };
+  var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), steakhouse: p("Steakhouse", "Parrilla"), bakery: p("Bakery", "Panadería"), "t-shirts": p("Tees", "Camisetas") };
   function fixLook(fill, key, seed, lang) {
     if (fill.sample === false) return 0;
     var L = fill.look = fill.look && typeof fill.look === "object" ? fill.look : {}, pal = PAL[key];
@@ -187,7 +200,10 @@
     /* stable: a name already made here is kept, so edits and re-sends keep the same business */
     if (NAME_WORD.some(function (x) { return String(B.name || "").indexOf(x) >= 0; })) return 0;
     var w = NAME_WORD[hash(String(B.name || "") + String(B.city || "") + key) % NAME_WORD.length];
+    var old = String(B.name || "").trim();
     B.name = lang === "es" ? nt.es + " " + w : w + " " + nt.en;
+    /* the old name can also stand in the headline or a line of text: one page never shows two names */
+    if (old.length > 3) ["hero", "services", "prices", "story", "contact", "gallery"].forEach(function (k) { if (fill[k]) fill[k] = (function sw(v) { if (typeof v === "string") return /^https?:/.test(v) ? v : v.split(old).join(B.name); if (Array.isArray(v)) return v.map(sw); if (v && typeof v === "object") { Object.keys(v).forEach(function (q) { v[q] = sw(v[q]); }); } return v; })(fill[k]); });
     if (B.email) B.email = "hola@" + w.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "") + String(B.city || "").toLowerCase().normalize("NFD").replace(/[^a-z]/g, "").slice(0, 6) + ".com";
     return 1;
   }
@@ -201,8 +217,9 @@
   function apply(fill, key) {
     if (!fill || typeof fill !== "object") return 0;
     var n = 0;
-    n += fixName(fill, key, fill.lang_default);
-    var bank = B[key] || B[ALIAS[key]] || B._any, seed = hash((fill.business || {}).name);
+    var steak = key === "restaurant" && root.AnimatorStories && root.AnimatorStories["ember-drop"] && root.AnimatorStories["ember-drop"].fits(fill);
+    n += fixName(fill, steak ? "steakhouse" : key, fill.lang_default);
+    var bank = (steak && B.steakhouse) || B[key] || B[ALIAS[key]] || B._any, seed = hash((fill.business || {}).name);
     n += fixLook(fill, key, seed, fill.lang_default);
     /* generic parts: always from the bank, varied by the business name */
     var st = pick(bank.story, seed, 0);
