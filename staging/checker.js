@@ -794,6 +794,7 @@
       var tail = words.slice(-3).join(" ").toLowerCase().replace(/[^a-záéíóúñü ]/gi, "");
       if (factsFlat && factsFlat.indexOf(tail) >= 0) return; /* Seba typed it himself */
       var hit = !!DANGLE[last];
+      if (hit && clean[clean.length - 2] === "cada") hit = false; /* "$55 cada una" is finished: each one */
       if (hit && words.length <= 3 && FRAG_VERB[clean[0]]) hit = false; /* a short imperative is finished: "Come in." */
       if (!hit && words.length <= 3 && POSS_OPEN[clean[0]] && !clean.some(function (w) { return !!FRAG_VERB[w]; })) hit = true;
       if (!hit) return;

@@ -4115,6 +4115,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     else n += "\n\nRuntime note: the photo tool is OFF (no Pexels key is saved in this app). Do not emit [PHOTO: ...] markers. Use only photo URLs Seba gives you in the chat, or the Pollinations fallback pattern from your Connectors instructions when Seba approves generated images.";
     if (window.AnimatorTemplates && templateTurn()) n += "\n\nRuntime note: TEMPLATE MODE is ON. For a standard business website (one business, its services, contact), do NOT write html, CSS or JavaScript. The app owns a finished design with all the motion built in (name intro, drawing-to-photo hero, moving services band, scroll story, timed showcase, flow field, filmstrip, prices, EN/ES, call bar, privacy and terms). Your build reply is: your building and estimate line, then ONE ```site-json block, then the Done line. To change a template site, send the complete corrected site-json block again. Write html only if Seba asks for something the template cannot be (a game, a tool, a one-off layout he describes).\n" + window.AnimatorTemplates.schemaText();
     if (isDemoAsk()) n += "\n\nRuntime note: DEMO. Seba said demo/sample: the business is fake. Invent a name that fits the trade and city, the details and the services yourself, use phone (305) 555-0100, set \"sample\": true, and leave every photo as a search. Ask him NOTHING about the business. Build now.";
+    if (isDemoAsk() && /baker|bakey|pasteler|panader|reposter|dulcer|dessert|postre|\bcakes?\b|pastel/i.test(sebaSaid().said || "")) n += "\n\nRuntime note: DESSERTS. The app has a 3D scene for these four: strawberry tarts, pistachio mousse, chocolate cakes, lemon eclairs. If Seba did not name what the shop sells, use trade \"bakery\" and pick three of those four as the services, each with its own short text. If he named items, use his items.";
     var w3 = getW3Key();
     if (w3) n += "\n\nYour Web3Forms access key is " + w3 + ". For any contact or quote form, use action https://api.web3forms.com/submit with a hidden access_key field set to it, plus a redirect to a thank-you state on the same page.";
     return n;
@@ -5072,6 +5073,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var verb = /\s(build|buil|bild|biuld|make|mak|mke|create|creat|do|redo|design|need|want|wanna|gimme|give|crea|creame|haz|hazme|hasme|asme|hace|hacer|hacme|arma|armame|quiero|necesito|dame|construye|monta)\s/;
     var question = /\?\s*$/.test(text) && /^\s*(what|how|why|which|do you|did you|is|are|can you tell|que|qué|cual|cuál|como|cómo|por ?qu[eé]|te gusta)\b/i.test(text);
     if (site.test(t) && verb.test(t) && !question) return true;
+    /* "hazme una muestra para una pasteleria", "sample for a painter": a sample for a business is a site, no "page" word needed */
+    if (!question && /\s(muestra|demo|sample|ejemplo|prueba)\s(de |of )?(para|pa|for)\s(un|una|unos|unas|a|an|my|mi|the|el|la)\s/.test(t)) return true;
     /* right after a build, a change request ("make it darker", "ponle mas fotos") is a build turn too */
     if (!question && lastWasBuild() && /\b(make|change|add|remove|put|swap|fix|more|less|bigger|smaller|darker|lighter|redo|again|cambia|ponle|pon|quita|agrega|añade|mas|más|menos|arregla|otra vez|de nuevo)\b/i.test(text)) return true;
     return /^\s*(a |an |una? )?(web ?site|websit|webiste|sitio|p[aá]gina)\s+(for|pa|para|de)\s/i.test(text);
@@ -7639,6 +7642,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var verb = /\s(build|buil|bild|biuld|make|mak|mke|create|creat|do|redo|design|need|want|wanna|gimme|give|crea|creame|haz|hazme|hasme|asme|hace|hacer|hacme|arma|armame|quiero|necesito|dame|construye|monta)\s/;
     var question = /\?\s*$/.test(text) && /^\s*(what|how|why|which|do you|did you|is|are|can you tell|que|qué|cual|cuál|como|cómo|por ?qu[eé]|te gusta)\b/i.test(text);
     if (site.test(t) && verb.test(t) && !question) return true;
+    /* "hazme una muestra para una pasteleria", "sample for a painter": a sample for a business is a site, no "page" word needed */
+    if (!question && /\s(muestra|demo|sample|ejemplo|prueba)\s(de |of )?(para|pa|for)\s(un|una|unos|unas|a|an|my|mi|the|el|la)\s/.test(t)) return true;
     return /^\s*(a |an |una? )?(web ?site|websit|webiste|sitio|p[aá]gina)\s+(for|pa|para|de)\s/i.test(text);
   }
   /* UR1-END plan */
