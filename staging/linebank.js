@@ -136,6 +136,7 @@
     var list = PR[key], n = 0, nm = function (o) { return ((o && o.name && (o.name.en || "")) + " " + (o && o.name && (o.name.es || ""))).toLowerCase(); };
     if (list && fill.sample !== false) (fill.prices || []).forEach(function (pr) {
       var t = nm(pr), hit = null; list.forEach(function (x) { if (!hit && x.re.test(t)) hit = x; });
+      var v0 = num(pr.price); if (v0 > 0) pr.price = money(v0); /* "from $15" -> "$15", the design adds the from word in both languages */
       if (!hit) return; var v = num(pr.price);
       if (!(v >= hit.lo && v <= hit.hi)) { pr.price = money(hit.lo); n++; }
       pr.unit = hit.unit || UNIT[key] || p("per job", "por trabajo");
@@ -143,7 +144,7 @@
     });
     /* food: a dish priced in the menu and again in the price list shows one price */
     (fill.services || []).forEach(function (s) {
-      if (!s || !s.price) return; var t = nm(s);
+      if (!s || !s.price) return; var sv = num(s.price); if (sv > 0) s.price = money(sv); var t = nm(s);
       (fill.prices || []).forEach(function (pr) { var u = nm(pr); if (u && t && (u.indexOf(t.split(" ")[0]) >= 0) && pr.price !== s.price) { pr.price = s.price; n++; } });
     });
     return n;
@@ -181,7 +182,11 @@
   }
   function hash(s) { var h = 2166136261; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= h >>> 13; h = Math.imul(h, 2246822507) >>> 0; return (h ^ (h >>> 16)) >>> 0; }
   function pick(list, seed, k) { return list[(seed + (k || 0)) % list.length]; }
-  function bad(t) { return !!t && typeof t === "object" && (CLAIM.test(t.en || "") || CLAIM.test(t.es || "") || !t.en || !t.es); }
+  var ES_FN = /\b(el|la|los|las|con|para|por|tu|su|sus|una|del|y|en|que|o)\b/gi, EN_FN = /\b(the|and|with|for|your|our|to|of|a|an|in|on|or|is|we)\b/gi;
+  function spanishEn(t) { var e = (String(t).match(EN_FN) || []).length, s = (String(t).match(ES_FN) || []).length; return s >= 2 && e === 0; }
+  /* a line that stops on a joining word ("Starting at", "Desde") is cut off */
+  function cut(t) { return /\b(at|for|from|to|of|with|and|de|desde|a|en|con|y|por|para)\s*[.:,]?\s*$/i.test(String(t || "").trim()); }
+  function bad(t) { return !!t && typeof t === "object" && (CLAIM.test(t.en || "") || CLAIM.test(t.es || "") || !t.en || !t.es || spanishEn(t.en) || cut(t.en) || cut(t.es)); }
   function apply(fill, key) {
     if (!fill || typeof fill !== "object") return 0;
     var n = 0;
