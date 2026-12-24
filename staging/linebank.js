@@ -96,6 +96,17 @@
       ],
       contact: [p("Reserve your table", "Reserve su mesa"), p("Call to order", "Llame para pedir")]
     },
+    bakery: {
+      head: [p("Fresh bread, warm from the oven", "Pan fresco, recién salido del horno"), p("Pastries for the morning, cakes for the party", "Pastelitos para la mañana, cakes para la fiesta"), p("Stop in for bread and coffee", "Pase por pan y café")],
+      story: [
+        { t: p("From the oven to the counter", "Del horno al mostrador"), b: [p("The dough rests and rises.", "La masa reposa y sube."), p("Trays go into the oven.", "Las bandejas entran al horno."), p("Warm bread reaches the counter.", "El pan caliente llega al mostrador.")] },
+        { t: p("A morning at the bakery", "Una mañana en la panadería"), b: [p("Pastelitos come out golden.", "Los pastelitos salen dorados."), p("Coffee is ready at the counter.", "El café está listo en el mostrador."), p("You pick a box to take home.", "Usted escoge una caja para llevar.")] }
+      ],
+      steps: [
+        [p("Pick your order", "Escoja su pedido"), p("Bread, pastries or a cake.", "Pan, pastelitos o un cake."), p("Call or text", "Llame o escriba"), p("Tell us the day you need it.", "Díganos el día que lo necesita."), p("Pick it up", "Recójalo"), p("It is boxed and ready.", "Está en su caja y listo.")]
+      ],
+      contact: [p("Order your cake", "Encargue su cake"), p("Call to order", "Llame para encargar")]
+    },
     _any: {
       head: [p("Service you can count on, close to home", "Un servicio cerca de casa"), p("Call us and we take care of it", "Llámenos y nos encargamos")],
       story: [{ t: p("How the job goes", "Cómo es el trabajo"), b: [p("We look at the job and give you a price.", "Vemos el trabajo y le damos un precio."), p("We do the work on the day we agree.", "Hacemos el trabajo el día acordado."), p("We clean up and check it with you.", "Limpiamos y lo revisamos con usted.")] }],
@@ -103,9 +114,9 @@
       contact: [p("Get your free estimate", "Pida su presupuesto gratis")]
     }
   };
-  var ALIAS = { "auto detailing": "pressure washing", pool: "pressure washing", "tree service": "landscaping", fencing: "landscaping", roofing: "remodeling", tile: "remodeling", barber: "salon", bakery: "restaurant" };
+  var ALIAS = { "auto detailing": "pressure washing", pool: "pressure washing", "tree service": "landscaping", fencing: "landscaping", roofing: "remodeling", tile: "remodeling", barber: "salon" };
   /* the words the checker blocks as claims, plus the broken bits small brains write */
-  var CLAIM = /\b(best|the finest|finest|top[- ]notch|#1|number one|perfect\w*|perfecci|expert\w*|certif\w*|licensed|insured|spotless|impecabl\w*|premium|high[- ]quality|alta calidad|hand[- ]?made|by hand|a mano|hech[ao]s? en casa|caser[ao]s?|homemade|authentic\w*|aut[eé]ntic\w*|secret|secret[ao]|family recipe|receta(s)? (de la )?familia|generation\w*|generaci\w*|tradition\w*|tradici\w*|guarantee\w*|garantiz\w*|same[- ]day|24\/7|eco[- ]friendly|ecol[oó]gic\w*|magic|magia|la mejor|el mejor|los mejores|las mejores)\b|\b(\d+|one|two|three|a few|an?|uno|una|dos|tres|pocas|pocos)\s+(or\s+\w+\s+|o\s+\w+\s+)?(hours?|days?|minutes?|weeks?|horas?|d[ií]as?|minutos?|semanas?)\b/i;
+  var CLAIM = /\b(best|the finest|finest|top[- ]notch|#1|number one|perfect\w*|perfecci|expert\w*|certif\w*|licensed|insured|spotless|impecabl\w*|premium|high[- ]quality|alta calidad|hand[- ]?made|by hand|a mano|hech[ao]s? en casa|caser[ao]s?|homemade|authentic\w*|aut[eé]ntic\w*|secret|secret[ao]|family recipe|receta(s)? (de la )?familia|generation\w*|generaci\w*|tradition\w*|tradici\w*|guarantee\w*|garantiz\w*|same[- ]day|24\/7|eco[- ]friendly|ecol[oó]gic\w*|magic|magia|la mejor|el mejor|los mejores|las mejores|famous|famos[ao]s?|hand[- ]kneaded|amasad[ao]s? a mano|kneaded by hand|from scratch|desde cero)\b|\b\d{1,2}\s?(am|a\.m\.)\b|\b(\d+|one|two|three|a few|an?|uno|una|dos|tres|pocas|pocos)\s+(or\s+\w+\s+|o\s+\w+\s+)?(hours?|days?|minutes?|weeks?|horas?|d[ií]as?|minutos?|semanas?)\b/i;
 
   /* sample price ranges and units per service (same list as the PC prompt), checked Dec 24 */
   function r(re, lo, hi, en, es) { return { re: re, lo: lo, hi: hi, unit: en ? p(en, es) : null }; }
@@ -115,9 +126,10 @@
     remodeling: [r(/bath|ba[nñ]o/i, 8000, 18000), r(/kitchen|cocina/i, 15000, 45000), r(/cabinet|gabinete/i, 4000, 12000), r(/counter|encimera/i, 2500, 6000), r(/tile|floor|piso|losa/i, 6, 14, "per sq ft", "por pie cuadrado")],
     salon: [r(/gel/i, 35, 50), r(/pedi/i, 45, 65), r(/acryl|acr[ií]l/i, 55, 80), r(/art|dise[nñ]o/i, 10, 25), r(/dip|inmersi/i, 45, 60)],
     cleaning: [r(/deep|profunda/i, 220, 350), r(/move|mudanza/i, 250, 400), r(/office|oficina/i, 150, 300), r(/kitchen|bath|cocina|ba[nñ]o/i, 90, 150), r(/regular|standard|weekly|semanal/i, 120, 180)],
+    restaurant: [r(/./, 5, 70)],
     painting: [r(/interior/i, 2, 4, "per sq ft", "por pie cuadrado"), r(/exterior/i, 3000, 7000, "per house", "por casa"), r(/cabinet|gabinete/i, 1800, 4000), r(/drywall/i, 150, 400), r(/wash|lavado|prep/i, 200, 400)]
   };
-  var UNIT = { remodeling: p("per project", "por proyecto"), salon: p("per service", "por servicio"), cleaning: p("per visit", "por visita"), "pressure washing": p("per job", "por trabajo"), landscaping: p("per job", "por trabajo"), painting: p("per job", "por trabajo") };
+  var UNIT = { remodeling: p("per project", "por proyecto"), salon: p("per service", "por servicio"), cleaning: p("per visit", "por visita"), "pressure washing": p("per job", "por trabajo"), landscaping: p("per job", "por trabajo"), painting: p("per job", "por trabajo"), restaurant: p("per plate", "por plato"), bakery: p("each", "cada uno") };
   function num(v) { var m = /([0-9][0-9,]*(\.[0-9]+)?)/.exec(String(v || "")); return m ? parseFloat(m[1].replace(/,/g, "")) : NaN; }
   function money(n) { return "$" + (n % 1 ? n.toFixed(2) : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")); }
   function fixPrices(fill, key) {
@@ -136,12 +148,46 @@
     });
     return n;
   }
-  function hash(s) { var h = 0; s = String(s || ""); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+
+  /* Claude, Dec 24, 2026: what makes two samples of one trade look alike is settled here, not by the model
+     (run 7: all 9 copied the example's theme, fonts and variant). Samples only; a real client's look stays. */
+  var PAL = {
+    "pressure washing": ["#2e86c1", "#17a2b8", "#1f6f8b", "#3fb3d3"], landscaping: ["#4f8a3a", "#7aa83b", "#2f6b4f", "#c08a2d"],
+    remodeling: ["#b0844f", "#3d5a6c", "#8c5e3c", "#5a6b4e"], salon: ["#c76b7e", "#a85a8a", "#d08a6f", "#7a4e8c"],
+    cleaning: ["#2fa39a", "#4a90c2", "#7ab648", "#e0822f"], painting: ["#bf4e2a", "#2f6fb0", "#d9a21b", "#3f8f6b", "#8e3b6e"],
+    restaurant: ["#b8462e", "#c9802b", "#7a2e2e", "#3e6b48"], bakery: ["#d98aa0", "#c98a4b", "#e0b04f", "#8a5a3c"]
+  };
+  var FONTS_ALL = ["editorial", "classic", "warm", "modern"];
+  var NAME_WORD = ["Alondra", "Ceiba", "Marea", "Brisa Sur", "Palmar", "Arrecife", "Mangle", "Cayo Luz", "Guayacán", "Colibrí", "Caracol", "Bahía Norte", "Jagüey", "Ámbar", "Sabal", "Corales", "Mamey", "Carey", "Garza", "Flamboyán", "Malecón", "Cenote", "Anón", "Ola Verde", "Manatí", "Sargazo", "Bucare", "Cocuyo", "Orquídea"];
+  var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), bakery: p("Bakery", "Panadería") };
+  function fixLook(fill, key, seed, lang) {
+    if (fill.sample === false) return 0;
+    var L = fill.look = fill.look && typeof fill.look === "object" ? fill.look : {}, pal = PAL[key];
+    if (pal) { L.accent = pal[seed % pal.length]; if (L.scene && L.scene !== "none") L.color = pal[(seed >>> 3) % pal.length]; }
+    L.theme = (seed >>> 5) % 2 ? "charcoal" : "plaster";
+    L.fonts = FONTS_ALL[(seed >>> 7) % FONTS_ALL.length];
+    L.variant = (seed >>> 9) % 3;
+    return 1;
+  }
+  function fixName(fill, key, lang) {
+    var B = fill.business = fill.business || {}, nt = NAME_TRADE[key];
+    if (fill.sample === false || !nt) return 0;
+    /* stable: a name already made here is kept, so edits and re-sends keep the same business */
+    if (NAME_WORD.some(function (x) { return String(B.name || "").indexOf(x) >= 0; })) return 0;
+    var w = NAME_WORD[hash(String(B.name || "") + String(B.city || "") + key) % NAME_WORD.length];
+    B.name = lang === "es" ? nt.es + " " + w : w + " " + nt.en;
+    if (B.email) B.email = "hola@" + w.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "") + String(B.city || "").toLowerCase().normalize("NFD").replace(/[^a-z]/g, "").slice(0, 6) + ".com";
+    return 1;
+  }
+  function hash(s) { var h = 2166136261; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= h >>> 13; h = Math.imul(h, 2246822507) >>> 0; return (h ^ (h >>> 16)) >>> 0; }
   function pick(list, seed, k) { return list[(seed + (k || 0)) % list.length]; }
   function bad(t) { return !!t && typeof t === "object" && (CLAIM.test(t.en || "") || CLAIM.test(t.es || "") || !t.en || !t.es); }
   function apply(fill, key) {
     if (!fill || typeof fill !== "object") return 0;
-    var bank = B[key] || B[ALIAS[key]] || B._any, seed = hash((fill.business || {}).name), n = 0;
+    var n = 0;
+    n += fixName(fill, key, fill.lang_default);
+    var bank = B[key] || B[ALIAS[key]] || B._any, seed = hash((fill.business || {}).name);
+    n += fixLook(fill, key, seed, fill.lang_default);
     /* generic parts: always from the bank, varied by the business name */
     var st = pick(bank.story, seed, 0);
     fill.story = fill.story && typeof fill.story === "object" ? fill.story : {};
