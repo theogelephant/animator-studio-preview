@@ -274,6 +274,8 @@
     [/flat|plano/i, p("For patios, additions and small buildings.", "Para patios, ampliaciones y edificios pequeños.")],
     [/roof|shingle|techo|teja/i, p("Old roof off, wood checked, new shingles on.", "Quitamos el viejo, revisamos la madera y ponemos tejas nuevas.")]
   ];
+  /* each line has to speak about what the film shows at that moment, in both languages ("el tronco" for the wood deck went wrong) */
+  var ROOF_SEE = [[/wind|rain|storm|night|dark|shingle|sky|roof/i, /viento|lluvia|tormenta|noche|teja|cielo|techo/i], [/wood|deck|board|plywood|old roof|bare/i, /madera|tabla|techo viejo|plywood/i], [/morning|sun|dawn|light|new|day|roof/i, /ma[nñ]ana|sol\b|amanec|luz|nuev|d[ií]as?\b|techo/i]];
   var roofSaid = "";
   /* what Seba typed himself is his to say */
   function roofNo(t) { var m = ROOF_NO.exec(t || ""); return !!m && roofSaid.indexOf(m[0].toLowerCase()) < 0; }
@@ -284,7 +286,7 @@
     var hit = function (o) { for (var i = 0, l = PR.roofing; i < l.length; i++) if (l[i].re.test(nm(o))) return i; return -1; };
     /* the words over the film are the Animator's own when he wrote three good short ones */
     var w = function (x) { return String(x || "").trim().split(/\s+/).length; };
-    if (beats.length === 3 && beats.every(function (b) { return !roofBad(b) && w(b.en) > 1 && w(b.en) < 10 && w(b.es) < 11 && b.en.length < 46 && b.es.length < 50; })) fill.story.beats = beats;
+    if (beats.length === 3 && beats.every(function (b) { return !roofBad(b) && w(b.en) > 1 && w(b.en) < 10 && w(b.es) < 11 && b.en.length < 46 && b.es.length < 50; }) && ROOF_SEE.every(function (r, i) { return r[0].test(beats[i].en) && r[1].test(beats[i].es); })) fill.story.beats = beats.map(function (b) { var e = function (x) { x = String(x).trim(); return /[.!?\u2026]$/.test(x) ? x : x + "."; }; return p(e(b.en), e(b.es)); });
     if (H.headline && roofBad(H.headline)) { H.headline = B.roofing.head[0]; n++; }
     if (H.kicker && roofBad(H.kicker)) { H.kicker = city ? p("Roofers in " + city, "Techeros en " + city) : p("Roofers", "Techeros"); n++; }
     if (H.sub && roofBad(H.sub)) { H.sub = p("Tell us what you need. We go up, look, and send you a written price.", "Díganos qué necesita. Subimos, miramos y le mandamos un precio por escrito."); n++; }
