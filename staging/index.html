@@ -364,6 +364,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/spill.js?v=2"></script>
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
+<script src="designs/steak.js?v=1"></script>
 <script src="linebank.js"></script>
 </head>
 <body>
@@ -3260,6 +3261,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (dKey === "other" && /t[-\u2010-\u2015 ]?shirt|\btees?\b|camiset|playera|franela|remera|screen ?print|serigraf|estampad|streetwear|apparel|clothing|\bropa\b|merch|uniform|boutique/.test(rawT)) dKey = "tees";
       /* the brain sometimes writes the trade as "other": then the services decide, when most of them are shirts */
       if (dKey === "other" && window.AnimatorStories && AnimatorStories["tee-turn"] && AnimatorStories["tee-turn"].most(fillObj)) dKey = "tees";
+      /* steakhouses, grills and parrillas (Claude, Dec 24, 2026) get the falling steak; every other restaurant stays with the kit */
+      if ((dKey === "restaurant" || dKey === "other") && window.AnimatorStories && AnimatorStories["ember-drop"] && AnimatorStories["ember-drop"].fits(fillObj)) dKey = "steakhouse";
       /* the moves kit draws every trade that has no design of its own (Seba, Dec 23: 3D in every website) */
       var dFn = D0[dKey] || D0[dKey.replace(/\s+/g, "-")] || D0.kit;
       /* a story that cannot show what this shop sells steps aside for the kit (a bread shop never shows desserts it does not make) */
@@ -4122,6 +4125,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (isDemoAsk()) n += "\n\nRuntime note: DEMO. Seba said demo/sample: the business is fake. Invent a name that fits the trade and city, the details and the services yourself, use phone (305) 555-0100, set \"sample\": true, and leave every photo as a search. Ask him NOTHING about the business. Build now.";
     if (isDemoAsk() && /baker|bakey|pasteler|panader|reposter|dulcer|dessert|postre|\bcakes?\b|pastel/i.test(sebaSaid().said || "")) n += "\n\nRuntime note: DESSERTS. The app has a 3D scene for these four: strawberry tarts, pistachio mousse, chocolate cakes, lemon eclairs. If Seba did not name what the shop sells, use trade \"bakery\" and pick three of those four as the services, each with its own short text. If he named items, use his items.";
     if (window.AnimatorTemplates && templateTurn() && /t[- ]?shirts?\b|\btees?\b|camiset|playera|franela|screen ?print|serigraf|streetwear|\bmerch|uniform(e|s)/i.test(sebaSaid().said || "")) n += "\n\nRuntime note: SHIRTS. The app has a 3D shirt scene: a real cotton shirt with the shop's own name printed on it that turns, sways and changes color. Write the trade as \"t-shirts\" and list two to four kinds of shirt first in the services, each named with the word shirt, tee or uniform (camiseta or uniforme in Spanish) and its own short text. Other items like hoodies or caps go after them. Name shirts by what they are for or made of (Team shirts, Work uniforms, Heavy cotton tee). Never write premium, best, quality guarantees or how fast it is ready." + (isDemoAsk() ? "" : " Use only the items Seba named.");
+    if (window.AnimatorTemplates && templateTurn() && /steak ?house|\bsteaks?\b|parrilla(?!d)|parrillada|asador|churrasc|chop ?house/i.test(sebaSaid().said || "") && !/pizz|sushi|\btacos?\b|burger|seafood|marisc/i.test(sebaSaid().said || "")) n += "\n\nRuntime note: STEAKHOUSE. The app has a filmed opening for this: the restaurant's name burns in coals, a raw steak falls on the grill, flames, smoke, then the steak carved at the table and the menu on paper. Write the trade as \"steakhouse\". Put two to five cuts of meat first in the services, each named by its cut (Ribeye, Skirt steak, Picanha; in Spanish Ribeye, Entra\u00f1a, Picanha) with one short sentence and a price only if you have one or this is a sample. Sides and drinks go in prices. Write three story beats of at most seven words: the first about the meat or the salt, the second about the fire, the third about the table. Never claim aging days, prime grades, awards or where the beef comes from unless Seba said so." + (isDemoAsk() ? "" : " Use only the dishes Seba named.");
     var w3 = getW3Key();
     if (w3) n += "\n\nYour Web3Forms access key is " + w3 + ". For any contact or quote form, use action https://api.web3forms.com/submit with a hidden access_key field set to it, plus a redirect to a thank-you state on the same page.";
     return n;
