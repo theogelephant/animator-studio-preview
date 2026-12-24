@@ -2545,7 +2545,7 @@
              in both languages. */
           if (out.initialLang === "es") {
             enTexts.forEach(function (t) {
-              var w = words(t), e = 0, sp = 0;
+              var w = words(t).filter(function (x) { return brandWords.indexOf(x) < 0; }), e = 0, sp = 0; /* Claude, Dec 24: a Spanish business name is not untranslated text */
               w.forEach(function (x) { if (EN_WORDS.indexOf(x) >= 0) e++; if (ES_WORDS.indexOf(x) >= 0) sp++; });
               if (w.length >= 4 && sp >= 2 && e === 0) out.enStuck.push(t.slice(0, 70));
             });
