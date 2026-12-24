@@ -2747,7 +2747,7 @@
     var canLive = opts.live !== false && root.document && root.document.body && typeof root.addEventListener === "function";
     if (canLive) {
       var t = opts.timeoutMs || 20000;
-      var brand = (/<title>([^<]*)<\/title>/i.exec(html) || [])[1] || "";
+      var brand = ((/<title[^>]*>([^<]*)<\/title>/i.exec(html) || [])[1] || "").replace(/&amp;/g, "&"); /* Claude, Dec 24: designs put data-en/data-es on the title; the brand was read as empty */
       brand = brand.split(/[—|·–-]/)[0];
       var res = await Promise.all([
         liveOne(html, 390, 844, { phone: true, lang: false, brand: brand }, t),
