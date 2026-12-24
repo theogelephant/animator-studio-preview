@@ -365,7 +365,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
-<script src="designs/film.js?v=12"></script>
+<script src="designs/film.js?v=13"></script>
 <script src="designs/shop.js?v=1"></script>
 <script src="designs/bag.js?v=5"></script>
 <script src="designs/roof.js?v=2"></script>
@@ -6979,6 +6979,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var src = siteJsonOf(reply); if (src === null) return reply;
     try {
       var f = parseLoose(src); if (!f || typeof f !== "object" || !f.prepared) return reply;
+      if (window.AnimatorFilm && AnimatorFilm.fits(f)) return reply; /* a film keeps his own words, they get the second read instead */
       window.AnimatorLines.apply(f, (tradeInfo((f.business || {}).trade) || {}).key || "", sebaAboutSite());
       return (preparedReply = reply.replace(src, function () { return JSON.stringify(f, null, 1) + "\n"; }));
     } catch (e) { return reply; }
@@ -6987,7 +6988,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (chatMode() !== "gateway") return false;
     var src = siteJsonOf(reply);
     if (src === null) return false;
-    try { var f = parseLoose(src); return !!f && typeof f === "object" && !f.prepared; } catch (e) { return false; }
+    try { var f = parseLoose(src); return !!f && typeof f === "object" && (!f.prepared || !f.proofed && !!window.AnimatorFilm && AnimatorFilm.fits(f)); } catch (e) { return false; }
   }
   var lastPhotoStats = null, wrongAskedThisTurn = false;
   /* batch/staging only: a plain line for Muse's runner, never saved, never in Seba's real app */
@@ -7020,6 +7021,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function resolveSitePhotos(reply, cb){
     var src = siteJsonOf(reply), fill;
     try { fill = parseLoose(src); } catch (e) { cb(reply); return; }
+    /* Claude, Dec 24, 2026: a film's words get one second read by the engine before the page is drawn (designs/film.js, proof) */
+    if (window.AnimatorFilm && AnimatorFilm.proof && !fill.proofed && AnimatorFilm.fits(fill) && chatMode() === "gateway" && !overCap()) {
+      AnimatorFilm.proof(fill, getGwUrl(), getGwCode(), function (n) { fill.proofed = 1; if (window.ANIMATOR_BATCH) testNote("[test only] second read: " + n + " lines repaired"); resolveSitePhotos(reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }), cb); });
+      return;
+    }
     /* a store: names, prices and photos come from the client's list, so nothing is searched and no stock line is put in */
     if (window.AnimatorShop && AnimatorShop.wants(sebaSaid().said)) {
       if (!AnimatorShop.fits(fill)) { if (window.ANIMATOR_BATCH) testNote("[test only] store block missing or too thin"); cb(null, 'wrong:store built with the "shop" field (look, opening, page with at least 2 shelves):page without it'); return; }
