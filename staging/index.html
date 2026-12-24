@@ -365,7 +365,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
-<script src="designs/film.js?v=20"></script>
+<script src="designs/film.js?v=21"></script>
 <script src="designs/shop.js?v=1"></script>
 <script src="designs/bag.js?v=5"></script>
 <script src="designs/roof.js?v=2"></script>
@@ -7036,7 +7036,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       return;
     }
     /* a film with one or two shots is not a film: ask once more, before any stock line gets into it */
-    if (window.AnimatorFilm && AnimatorFilm.wants && AnimatorFilm.wants(sebaSaid().said) && Array.isArray(fill.film) && fill.film.length && !AnimatorFilm.fits(fill) && !wrongAskedThisTurn) { if (window.ANIMATOR_BATCH) testNote("[test only] film too short: " + fill.film.length); cb(null, 'wrong:film ("film" with 6 to 8 shots, each with its own line):"film" with only ' + fill.film.length + " shot"); return; }
+    if (window.AnimatorFilm && AnimatorFilm.wants && AnimatorFilm.wants(sebaSaid().said) && Array.isArray(fill.film) && fill.film.length && (!AnimatorFilm.fits(fill) || fill.film.length < 5) && !wrongAskedThisTurn) { if (window.ANIMATOR_BATCH) testNote("[test only] film too short: " + fill.film.length); cb(null, 'wrong:film ("film" with 6 to 8 shots, each with its own line):"film" with only ' + fill.film.length + " shot"); return; }
     /* a store: names, prices and photos come from the client's list, so nothing is searched and no stock line is put in */
     if (window.AnimatorShop && AnimatorShop.wants(sebaSaid().said)) {
       if (!AnimatorShop.fits(fill)) { if (window.ANIMATOR_BATCH) testNote("[test only] store block missing or too thin"); cb(null, 'wrong:store built with the "shop" field (look, opening, page with at least 2 shelves):page without it'); return; }
