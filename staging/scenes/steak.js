@@ -69,7 +69,7 @@ function createFilm(canvas, { media = "media/", name = "ASCUA", font = "Six", fi
   /* ---- the name ---- */
   const word = () => { const c = document.createElement("canvas"), w = c.width = phone ? 1024 : 1536, h = c.height = Math.round(w * WB[3] / WB[2]), x = c.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, w, h); x.textBaseline = "alphabetic"; x.font = `1000px "${font}"`; const m = x.measureText(name), tw = m.width, th = m.actualBoundingBoxAscent; let sx = w * .94 / tw, sy = h * .94 / th; const R = phone ? 2.9 : 4.2; if (sx / sy > R) sx = sy * R; if (sx / sy < R * .42) sy = sx / (R * .42); const x0 = (w - tw * sx) / 2, y0 = (h + th * sy) / 2;
     /* the letter that stands where the bone crosses the name is drawn again in front of it, so the name still reads */
-    let a0 = 0; for (let i = 0; i < name.length; i++) { const a1 = x.measureText(name.slice(0, i + 1)).width; if ((x0 + a1 * sx) / w > .30 || i === name.length - 1) { api.S2 = [(x0 + a0 * sx) / w - .002, (x0 + a1 * sx) / w + .002]; break; } a0 = a1; }
+    let a0 = 0; for (let i = 0; i < name.length; i++) { const a1 = x.measureText(name.slice(0, i + 1)).width; if ((x0 + a1 * sx) / w > (phone || name.length < 6 ? .30 : .44) || i === name.length - 1) { api.S2 = [(x0 + a0 * sx) / w - .002, (x0 + a1 * sx) / w + .002]; break; } a0 = a1; }
     const dr = col => { x.setTransform(sx, 0, 0, sy, x0, y0); x.fillStyle = col; x.fillText(name, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0); };
     x.filter = `blur(${w / 45}px)`; dr("#0f0"); x.filter = "none"; x.globalCompositeOperation = "lighter"; dr("#f00"); TX.word = TX.word || tex(); put(TX.word, c); };
   let WB = [0, 0, 1, 1], hitAt = -1, lastT = 0;

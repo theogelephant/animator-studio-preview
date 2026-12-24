@@ -6,7 +6,7 @@
    Same site-json as every other design, no photos needed. fits(fill) says if the place really sells steak; if not, the kit draws the page.
    render(fill, opts) -> html. Engine: scenes/steak.js. Files: scenes/steak/. */
 (function (root) {
-  var SCENE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "2";
+  var SCENE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "3";
   var HOUSE = /steak ?house|\bsteaks?\b|parrilla(?!d)|parrillada|asador|asado|churrasc|chophouse|chop house|\bgrill ?house|carnes a la brasa/, CUT = /steak|rib ?eye|sirloin|tomahawk|filet mignon|\bfilet\b|\bfilete\b|t-?bone|porterhouse|new york strip|strip loin|picanha|entrana|\bskirt\b|churrasco|bife|vacio|asado|tri-?tip|flank|chuleton|costilla de res|prime rib/, NOT = /vegan|vegetarian|sushi|pizz|taquer|\btacos?\b|burger|hamburg|seafood|marisc|cheese ?steak|chicken|pollo|ice cream|bakery|panader/;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function pair(p) { if (typeof p === "string") p = { en: p, es: p }; p = p || {}; return { en: String(p.en || p.es || ""), es: String(p.es || p.en || "") }; }
