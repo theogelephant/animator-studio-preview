@@ -7,7 +7,7 @@
    render(fill, opts) -> html. Engine: scenes/tee.js. Files: scenes/tee/ (cloth and light made for this, no stock photos). */
 (function (root) {
   var SCENE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "1";
-  var SHIRT = /t[- ]?shirts?\b|\btees?\b|\bshirts?\b|camiset|playera|franela|remera|jersey|uniform|screen ?print|serigraf|sublima|\bmerch|graphic|estampad|\bpolos?\b|\bdtf\b|\bdtg\b/, NOT = /hoodie|sudadera|\bcaps?\b|\bhats?\b|gorra|mugs?\b|taza|sticker|calcoman|banner|tote|pants|pantal/;
+  var SHIRT = /t[- ]?shirts?\b|\btees?\b|\bshirts?\b|camiset|\bcamisas?\b|playera|franela|remera|jersey|uniform|screen ?print|serigraf|sublima|\bmerch|graphic|estampad|\bpolos?\b|\bdtf\b|\bdtg\b/, NOT = /hoodie|sudadera|\bcaps?\b|\bhats?\b|gorra|mugs?\b|taza|sticker|calcoman|banner|tote|pants|pantal/;
   /* rooms: three colors of shirt each. c(shirt, ink, second ink, room, giant letters, text on the room) */
   function c(n, es, shirt, ink, ink2, bg, type, light) { return { name: n, es: es, shirt: shirt, ink: [].concat(ink), ink2: ink2, bg: bg, type: type, ink3: light ? "#ffffff" : "#141416", btn: light ? "#ffffff" : "#141416", bi: light ? "#141416" : "#ffffff" }; }
   var ROOMS = [
@@ -19,7 +19,7 @@
   ], STYLES = ["tide", "sun", "quake", "record", "slice"];
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function pair(p) { if (typeof p === "string") p = { en: p, es: p }; p = p || {}; return { en: String(p.en || p.es || ""), es: String(p.es || p.en || "") }; }
-  function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2010-\u2015]/g, "-"); }
   var LANG = "en";
   function bi(p, tag, cls) { p = pair(p); tag = tag || "span"; var c = cls ? ' class="' + cls + '"' : ""; if (p.en === p.es) return "<" + tag + c + ">" + esc(p.en) + "</" + tag + ">"; return "<" + tag + c + ' data-en="' + esc(p.en) + '" data-es="' + esc(p.es) + '">' + esc(p[LANG]) + "</" + tag + ">"; }
   function t(en, es) { return { en: en, es: es }; }
@@ -41,8 +41,14 @@
   function mixHex(a, b, t) { var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), o = "#"; [16, 8, 0].forEach(function (s) { o += ("0" + Math.round((x >> s & 255) * (1 - t) + (y >> s & 255) * t).toString(16)).slice(-2); }); return o; }
   function own(h) { var light = 1.05 / (lum(h) + .05) >= 4.5, w = lum(h) < .5; return [c("White", "Blanco", "#f3f1ec", h === "#ffffff" ? "#17181a" : lum(h) > .6 ? "#17181a" : h, "#17181a", h, mixHex(h, light ? "#000000" : lum(h) > .35 ? "#000000" : "#ffffff", light ? .48 : .4), light), c("Black", "Negro", "#19181c", w ? "#f4f2ec" : h, w ? mixHex(h, "#ffffff", .35) : "#ffffff", mixHex(h, "#ffffff", .62), mixHex(h, "#000000", .12)), c("Heather", "Gris", "#a3a5a9", "#17181a", "#ffffff", "#1d1c21", mixHex(h, "#ffffff", w ? .12 : 0), 1)]; }
 
+  /* takes out grade words the shop never claimed ("premium"), so a good page is not held back by one adjective */
+  function plain(v) {
+    if (typeof v === "string") return /^https?:/.test(v) ? v : v.replace(/\b(premium|high[- ]quality|top[- ]quality|best[- ]quality)\s+(\w)/gi, function (m, a, b) { return /^[A-Z]/.test(a) ? b.toUpperCase() : b; }).replace(/\s+(premium|de alta calidad|de primera calidad|de primera)(?![\wáéíóú])/gi, "").replace(/\b(se vean?) impecables?/gi, "$1 bien").replace(/\bspotless\b/gi, "clean");
+    if (Array.isArray(v)) return v.map(plain); if (v && typeof v === "object") { var o = {}; for (var k in v) o[k] = k === "business" ? v[k] : plain(v[k]); if (o.sample && o.business && !o.business.hours) o.business = Object.assign({}, o.business, { hours: { en: "Mon to Sat, 9 AM to 6 PM", es: "Lun a sáb, 9 AM a 6 PM" } }); return o; } return v;
+  }
+
   function render(fill, opts) {
-    opts = opts || {}; var F = fill || {}, got = pick(F), kit = root.AnimatorDesigns && root.AnimatorDesigns.kit;
+    opts = opts || {}; var F = plain(fill || {}), got = pick(F), kit = root.AnimatorDesigns && root.AnimatorDesigns.kit;
     if (got.length < 2 && kit && !opts.force) return kit(F);
     var B = F.business || {}, H = F.hero || {}, L = F.look || {}, C = F.contact || {}, base = opts.sceneBase || SCENE, name = String(B.name || "Your shop"), phone = String(B.phone || ""), tel = phone.replace(/[^\d+]/g, ""), lang = LANG = F.lang_default === "es" ? "es" : "en", h = hash(name);
     var va = isFinite(L.variant) && L.variant !== null && L.variant !== "" ? Math.abs(L.variant | 0) % 5 : h % 5, n = got.length, prices = (F.prices || []).slice(0, 10), proc = (F.process || []).slice(0, 4), beats = ((F.story || {}).beats || []).map(function (b) { return b && (b.title || b.text) ? b.title || b.text : b; }).filter(function (b) { return pair(b).en; });
@@ -111,6 +117,6 @@
     var s0 = ""; try { s0 = localStorage.getItem("site_lang") || ""; } catch (e) {} if (s0 === "es" || s0 === "en") setLang(s0); else msg();
   }
 
-  var api = root.AnimatorDesigns = root.AnimatorDesigns || {}; api.tees = render; (root.AnimatorStories = root.AnimatorStories || {})["tee-turn"] = { trades: ["tees"], render: render, fits: function (F) { return pick(F || {}).length >= 2; } };
+  var api = root.AnimatorDesigns = root.AnimatorDesigns || {}; api.tees = render; (root.AnimatorStories = root.AnimatorStories || {})["tee-turn"] = { trades: ["tees"], render: render, fits: function (F) { return pick(F || {}).length >= 2; }, most: function (F) { var L = (F && F.services || []).filter(function (x) { return x && x.name; }), k = pick({ services: L }).length; return k >= 2 && k * 2 >= L.length; } };
   if (typeof module !== "undefined" && module.exports) module.exports = { render: render, pick: pick };
 })(typeof window !== "undefined" ? window : globalThis);
