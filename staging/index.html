@@ -365,7 +365,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=3"></script>
-<script src="linebank.js?v=2"></script>
+<script src="linebank.js?v=3"></script>
 </head>
 <body>
 
@@ -5866,6 +5866,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\beco[-\s]?friendly\b/gi, ""],
       [/\becol[óo]gic[oa]s?\b/gi, ""],
       /* R30-END ecofinal */
+      /* Claude, Dec 24, 2026: "Expert Painting in Kendall" became "team Painting in Kendall" */
+      [/\bexpert\s+(\w+ing|care|services?|work|repairs?|installation|installs?|hands)\b/gi, function (m, g) { return /^E/.test(m) ? g.charAt(0).toUpperCase() + g.slice(1) : g; }],
       [/\bexperts\b/gi, "team"],
       [/\bexpert\b/gi, "team"],
       [/\bexpertos\b/gi, "equipo"],
@@ -6821,6 +6823,17 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     for (var i = 0; i < chatLog.length; i++) if (chatLog[i].role === "user" && !chatLog[i].kind) t += "\n" + chatLog[i].text + (chatLog[i].photos ? "\n" + chatLog[i].photos.join("\n") : "");
     return t;
   }
+  /* Claude, Dec 24, 2026: what Seba said about THIS site, newest first, back to the message that asked for it.
+     So "con color azul" still counts after "change the phone", and an older site's color never leaks in. */
+  function sebaAboutSite(){
+    var out = [];
+    for (var i = chatLog.length - 1; i >= 0; i--) {
+      var e = chatLog[i]; if (e.role !== "user" || e.kind) continue;
+      out.push(String(e.text || "").slice(0, 4000));
+      var ti = tradeInfo(e.text || ""); if (ti && ti.known) break;
+    }
+    return out;
+  }
   function altWords(p){ var a = p && p.alt; return a && typeof a === "object" ? (a.en || "") : (typeof a === "string" ? a : ""); }
   /* run 4: the brain gave one remembered photo link and the page reused it 6 times (one had another city's shop name on it).
      Now the app owns every photo Seba did not give: links it did not get from Seba become searches, and empty slots get one. */
@@ -6908,6 +6921,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (Array.isArray(fill.gallery)) for (var i = 0; i < fill.gallery.length; i++) add(fill.gallery, i, (fill.services && fill.services[i % Math.max(1, fill.services.length)] || {}).name || { en: bname, es: bname });
     return slots;
   }
+  /* Claude, Dec 24, 2026: a fix round often copies "prepared": true from the block it was shown, and then its
+     rewritten lines (claims, prices, story) skipped the checked lines. Fix rounds only: Seba's own edits are left alone. */
+  var preparedReply = "";
+  function linesAgain(reply){
+    if (!window.AnimatorLines || reply === preparedReply || !fixTurn()) return reply;
+    var src = siteJsonOf(reply); if (src === null) return reply;
+    try {
+      var f = parseLoose(src); if (!f || typeof f !== "object" || !f.prepared) return reply;
+      window.AnimatorLines.apply(f, (tradeInfo((f.business || {}).trade) || {}).key || "", sebaAboutSite());
+      return (preparedReply = reply.replace(src, function () { return JSON.stringify(f, null, 1) + "\n"; }));
+    } catch (e) { return reply; }
+  }
   function sitePhotoSearches(reply){
     if (chatMode() !== "gateway") return false;
     var src = siteJsonOf(reply);
@@ -6966,7 +6991,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (askT && !siteT) B0.trade = askT.key; /* no usable trade in the block: the one Seba asked for */
     prepFacts(fill);
     /* Claude, Dec 24, 2026: checked lines per trade for the generic parts and for any claim line (linebank.js) */
-    if (window.AnimatorLines) try { window.AnimatorLines.apply(fill, (siteT || askT || {}).key || ""); } catch (e) {}
+    if (window.AnimatorLines) try { window.AnimatorLines.apply(fill, (siteT || askT || {}).key || "", sebaAboutSite()); } catch (e) {}
     prepPhotos(fill);
     fill.prepared = true;
     var B = fill.business || {}, ti = askT || tradeInfo(B.trade), words = ti ? ti.words : null, bad = ti ? ti.bad : [], slots = photoSlots(fill), used = {}, placedAlts = [], bname = B.name || "";
@@ -7200,7 +7225,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           if (!moved) (fill.services || []).some(function (sv) { if (sv && sv.photo && sv.photo.url) { moved = sv.photo; sv.photo = null; return true; } return false; });
           fill.hero.photo = moved;
         }
-        cb(reply.replace(src, JSON.stringify(fill, null, 1) + "\n"));
+        preparedReply = reply.replace(src, JSON.stringify(fill, null, 1) + "\n");
+        cb(preparedReply);
        });
       });
     });
@@ -7284,6 +7310,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        a reply that never streamed (a door job's answer) still
        leaves its ack on the turn before the settle runs. */
     if (!turnIsChat && !fixTurn()) { var rLead = buildLead(reply.split("```")[0]); if (rLead.trim()) turnAck = rLead; }
+    if (!turnIsChat) reply = linesAgain(reply);
     if (!turnIsChat && !overCap() && sitePhotoSearches(reply)) {
       /* Dec 18 run 3: the app picks the photos (one request per build, no repeats, no wrong subjects) */
       setStage("stPhotos");

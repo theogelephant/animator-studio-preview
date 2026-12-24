@@ -76,7 +76,7 @@
       head: [p("Fresh paint for every room", "Pintura nueva para cada cuarto"), p("Walls, trim and cabinets, painted clean", "Paredes, molduras y gabinetes bien pintados"), p("Pick the color, we do the painting", "Usted elige el color, nosotros pintamos")],
       story: [
         { t: p("From worn walls to fresh color", "De paredes gastadas a color nuevo"), b: [p("We cover floors and furniture.", "Cubrimos pisos y muebles."), p("We patch, sand and apply primer.", "Resanamos, lijamos y aplicamos primer."), p("Two coats of color and we clean up.", "Dos manos de color y limpiamos.")] },
-        { t: p("One room, one day", "Un cuarto, un día"), b: [p("We tape the edges in straight lines.", "Ponemos cinta en los bordes en línea recta."), p("Rollers on the walls, brushes on the trim.", "Rodillo en las paredes, brocha en las molduras."), p("Tape comes off and furniture goes back.", "Quitamos la cinta y devolvemos los muebles.")] }
+        { t: p("One room at a time", "Un cuarto a la vez"), b: [p("We tape the edges in straight lines.", "Ponemos cinta en los bordes en línea recta."), p("Rollers on the walls, brushes on the trim.", "Rodillo en las paredes, brocha en las molduras."), p("Tape comes off and furniture goes back.", "Quitamos la cinta y devolvemos los muebles.")] }
       ],
       steps: [
         [p("Free estimate", "Presupuesto gratis"), p("We see the rooms and help with colors.", "Vemos los cuartos y le ayudamos con los colores."), p("Prep", "Preparación"), p("We cover, patch and prime.", "Cubrimos, resanamos y aplicamos primer."), p("Paint", "Pintura"), p("Clean lines, two coats.", "Líneas limpias, dos manos.")],
@@ -165,7 +165,11 @@
       if (!(v >= hit.lo && v <= hit.hi)) { pr.price = money(hit.lo); n++; }
       pr.unit = hit.unit || UNIT[key] || p("per job", "por trabajo");
       pr.from = true;
+      /* the name may not carry another unit ("Interior (per room)" next to "per sq ft") */
+      if (pr.name && typeof pr.name === "object") ["en", "es"].forEach(function (l) { var a = String(pr.name[l] || ""), b = a.replace(/\s*\((per|por)\s[^)]*\)/i, "").replace(/\s+(per|por)\s+[\wáéíóúñ]+(\s+[\wáéíóúñ]+)?\s*$/i, "").trim(); if (b && b !== a) { pr.name[l] = b; n++; } });
+      if (key === "painting" && /room|wall|sq|habitaci|cuarto|pared|\bpor\b|\bper\b/i.test(nm(pr))) { pr.name = /exterior/i.test(t) ? p("Exterior painting", "Pintura exterior") : /interior/i.test(t) ? p("Interior painting", "Pintura interior") : pr.name; n++; }
     });
+    if (list && fill.sample !== false && Array.isArray(fill.prices)) { var seen = {}; fill.prices = fill.prices.filter(function (pr) { var k = nm(pr || {}); if (k.length > 1 && seen[k]) return false; seen[k] = 1; return true; }); }
     /* food: a dish priced in the menu and again in the price list shows one price */
     (fill.services || []).forEach(function (s) {
       if (!s || !s.price) return; var sv = num(s.price); if (sv > 0) s.price = money(sv); var t = nm(s);
@@ -185,18 +189,37 @@
   var FONTS_ALL = ["editorial", "classic", "warm", "modern"];
   var NAME_WORD = ["Alondra", "Ceiba", "Marea", "Brisa Sur", "Palmar", "Arrecife", "Mangle", "Cayo Luz", "Guayacán", "Colibrí", "Caracol", "Bahía Norte", "Jagüey", "Ámbar", "Sabal", "Corales", "Mamey", "Carey", "Garza", "Flamboyán", "Malecón", "Cenote", "Anón", "Ola Verde", "Manatí", "Sargazo", "Bucare", "Cocuyo", "Orquídea"];
   var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), steakhouse: p("Steakhouse", "Parrilla"), bakery: p("Bakery", "Panadería"), "t-shirts": p("Tees", "Camisetas") };
-  function fixLook(fill, key, seed, lang) {
+  /* Claude, Dec 24, 2026: a color or a business name Seba typed always wins over the variety below
+     ("con color azul" came back purple). The newest message that names one wins, and in it the first color. English or Spanish, or a #hex. */
+  var ASK_COLORS = [["#1f3a5f", "navy|dark blue|azul marino|azul oscuro"], ["#4fa3d1", "sky blue|light blue|celeste|azul claro"], ["#2563b0", "blue|azul|azules"], ["#1f8a8a", "teal|turquoise|turquesa"], ["#2f7d4f", "green|verde|verdes"], ["#b3272d", "red|rojo|roja|rojos"], ["#7a1f33", "burgundy|maroon|wine red|vino tinto|guinda"], ["#d9622b", "orange|naranja|anaranjado"], ["#d9a21b", "yellow|gold|golden|amarillo|amarilla|dorado|dorada"], ["#6d4a9c", "purple|violet|morado|morada|violeta"], ["#c9507f", "pink|rosado|rosada|rosa"], ["#7a5236", "brown|marron|cafe"], ["#24272c", "black|negro|negra"], ["#6b7280", "gray|grey|gris"]];
+  function askedColor(said, key) {
+    if (Array.isArray(said)) { for (var q = 0; q < said.length; q++) { var one = askedColor(said[q], key); if (one) return one; } return ""; }
+    var t = " " + String(said || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/orange county|santa rosa|golden (beach|gate|glades)|\b(in|en|de) naranja\b|black friday|cafe(teria)? (cubano|con leche|shop)|coffee|\bun cafe\b|(instead of|en vez de|en lugar de|\bnot|\bno) (the |el )?(color )?[a-z]+|\b(from|del?) [a-z]+ (?=(to|a|al) )/g, " "), best = 1e9, hex = "";
+    var food = key === "restaurant" || key === "bakery" || key === "coffee";  /* red sauce, green chile: there the word color has to be near */
+    ASK_COLORS.forEach(function (c) {
+      var re = new RegExp("(?:^|[^a-z])(" + c[1] + ")(?![a-z])", "g"), m;
+      while ((m = re.exec(t))) { if (food && !/colou?r|theme|look|tema|tono/.test(t.slice(Math.max(0, m.index - 40), m.index + 40))) continue; if (m.index < best) { best = m.index; hex = c[0]; } }
+    });
+    var h = t.match(/#[0-9a-f]{6}\b/g); return h ? h[0] : hex;
+  }
+  function askedName(said, name) {
+    name = String(name || "").trim(); said = Array.isArray(said) ? said.join("\n") : String(said || ""); if (name.length < 3) return false;
+    if (/[A-ZÁÉÍÓÚÑ]/.test(name) && said.indexOf(name) >= 0) return true;
+    var i = said.toLowerCase().indexOf(name.toLowerCase()); return i > 0 && /(called|named|name is|name:|llamad[oa]|se llama|nombre|nombre es)\s*["“']?\s*$/i.test(said.slice(0, i));
+  }
+  function fixLook(fill, key, seed, lang, said) {
     if (fill.sample === false) return 0;
     var L = fill.look = fill.look && typeof fill.look === "object" ? fill.look : {}, pal = PAL[key];
     if (pal) { L.accent = pal[seed % pal.length]; if (L.scene && L.scene !== "none") L.color = pal[(seed >>> 3) % pal.length]; }
     L.theme = (seed >>> 5) % 2 ? "charcoal" : "plaster";
     L.fonts = FONTS_ALL[(seed >>> 7) % FONTS_ALL.length];
     L.variant = (seed >>> 9) % 3;
+    var ac = askedColor(said, key); if (ac) L.accent = L.color = ac;
     return 1;
   }
-  function fixName(fill, key, lang) {
+  function fixName(fill, key, lang, said) {
     var B = fill.business = fill.business || {}, nt = NAME_TRADE[key];
-    if (fill.sample === false || !nt) return 0;
+    if (fill.sample === false || !nt || askedName(said, B.name)) return 0;
     /* stable: a name already made here is kept, so edits and re-sends keep the same business */
     if (NAME_WORD.some(function (x) { return String(B.name || "").indexOf(x) >= 0; })) return 0;
     var w = NAME_WORD[hash(String(B.name || "") + String(B.city || "") + key) % NAME_WORD.length];
@@ -214,13 +237,13 @@
   /* a line that stops on a joining word ("Starting at", "Desde") is cut off */
   function cut(t) { return /\b(at|for|from|to|of|with|and|de|desde|a|en|con|y|por|para)\s*[.:,]?\s*$/i.test(String(t || "").trim()); }
   function bad(t) { return !!t && typeof t === "object" && (CLAIM.test(t.en || "") || CLAIM.test(t.es || "") || !t.en || !t.es || spanishEn(t.en) || cut(t.en) || cut(t.es)); }
-  function apply(fill, key) {
+  function apply(fill, key, said) {
     if (!fill || typeof fill !== "object") return 0;
     var n = 0;
     var steak = key === "restaurant" && root.AnimatorStories && root.AnimatorStories["ember-drop"] && root.AnimatorStories["ember-drop"].fits(fill);
-    n += fixName(fill, steak ? "steakhouse" : key, fill.lang_default);
+    n += fixName(fill, steak ? "steakhouse" : key, fill.lang_default, said);
     var bank = (steak && B.steakhouse) || B[key] || B[ALIAS[key]] || B._any, seed = hash((fill.business || {}).name);
-    n += fixLook(fill, key, seed, fill.lang_default);
+    n += fixLook(fill, key, seed, fill.lang_default, said);
     /* generic parts: always from the bank, varied by the business name */
     var st = pick(bank.story, seed, 0);
     fill.story = fill.story && typeof fill.story === "object" ? fill.story : {};
@@ -230,7 +253,8 @@
     if (fill.contact && typeof fill.contact === "object") { fill.contact.title = pick(bank.contact, seed, 0); n++; }
     /* the model's own lines stay unless they make a claim */
     var H = fill.hero = fill.hero || {};
-    if (!H.headline || bad(H.headline)) { H.headline = pick(bank.head, seed, 0); n++; }
+    var hn = String((fill.business || {}).name || "").toLowerCase(), solo = H.headline && typeof H.headline === "object" && [H.headline.en, H.headline.es].some(function (x) { return hn && String(x || "").toLowerCase().replace(/[.!\s]+$/, "") === hn; }); /* the name alone is not a headline */
+    if (!H.headline || solo || bad(H.headline)) { H.headline = pick(bank.head, seed, 0); n++; }
     var city = (fill.business || {}).city || "";
     if (H.kicker && bad(H.kicker)) { H.kicker = city ? p("In " + city, "En " + city) : p("Close to home", "Cerca de casa"); n++; }
     if (H.sub && bad(H.sub)) { H.sub = p("Call or text and we give you a price.", "Llame o escriba y le damos un precio."); n++; }
@@ -241,5 +265,5 @@
     n += fixPrices(fill, key);
     return n;
   }
-  root.AnimatorLines = { apply: apply, bank: B, claim: CLAIM };
+  root.AnimatorLines = { apply: apply, askedColor: askedColor, askedName: askedName, bank: B, claim: CLAIM };
 })(typeof window !== "undefined" ? window : this);
