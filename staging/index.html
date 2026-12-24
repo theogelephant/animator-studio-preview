@@ -5844,6 +5844,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\b\d+\s*-?\s*(?:hour|day)\s+(?:turnaround|response)\b/gi, "quick response"],
       [/\ben\s+(?:menos\s+de\s+)?\d+\s*(?:horas|d[ií]as|minutos)\b/gi, "rápido"],
       [/\bsame[- ]day\b/gi, "fast"],
+      [/\bdel\s+mismo\s+d[ií]a\b/gi, "rápido"],
+      [/\bel\s+mismo\s+d[ií]a\b/gi, "pronto"],
       [/\bmismo d[ií]a\b/gi, "en el día"],
       [/\b24\/7\b/g, "7 days a week"],
       [/\brated\s+\d(?:\.\d)?\b/gi, ""],
@@ -5889,7 +5891,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\bmasa\s+madre\b/gi, "masa"],
       [/\bsourdough\b/gi, "fresh"],
       [/\b(corteza|masa|sabor|acabado|resultado)\s+perfect[oa]s?\b/gi, function (m, g) { return g; }],
-      [/\bperfect\s+(fade|shine|crust)\b/gi, function (m, g) { return g; }],
+      [/\bperfect\s+(fade|shine|crust)\b/gi, function (m, g) { return ({fade:"clean", shine:"deep", crust:"golden"})[g.toLowerCase()] + " " + g; }],
       [/\bla\s+magia\b/gi, "el detalle"],
       [/\bmagia\b/gi, "detalle"],
       [/\bthe\s+magic\b/gi, "the detail"],
@@ -5922,8 +5924,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       [/\bspotless\s+(finish|interiors?|results?|home|homes|kitchen|bathroom|floors?|look)\b/gi, function (m, g) { return "clean " + g; }],
       [/\bspotless\b/gi, "clean"],
       [/\bimpecables?\b/gi, "limpio"],
-      [/\s+by\s+hand\b/gi, ""],
-      [/\s+a\s+mano\b/gi, ""],
+      [/\s+by\s+hand\b/gi, " with care"],
+      [/\s+a\s+mano\b/gi, " con cuidado"],
       [/\b(reply|replies|respond|responds)\s+within\s+(?:\d+\s+)?(?:hours?|hrs?|minutes?|mins?)\b/gi, function (m, g) { return g; }],
       [/\b(respond\w+|contest\w+)\s+en\s+(?:pocas\s+)?(?:horas|minutos)\b/gi, function (m, g) { return g; }]
       /* R29-END nz36 */
@@ -5960,9 +5962,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       RULES.forEach(function (r) {
         out = out.replace(r[0], function (m) {
           if (keep(m)) return m;
-          return typeof r[1] === "function" ? r[1].apply(null, arguments) : r[1];
+          var rep = typeof r[1] === "function" ? r[1].apply(null, arguments) : r[1];
+          /* Dec 24: a swap keeps the capital of what it replaced
+             ("Same-day service" -> "Fast service", not "fast"). */
+          if (rep && /^[A-ZÁÉÍÓÚÑ]/.test(m) && /^[a-záéíóúñ]/.test(rep)) rep = rep.charAt(0).toUpperCase() + rep.slice(1);
+          return rep;
         });
       });
+      /* Dec 24: a cut at the start of a line must not leave it in
+         lower case ("Perfect crust every time." -> "Crust every time."). */
+      if (!lite && /^\s*[A-ZÁÉÍÓÚÑ¿¡]/.test(seg) && /^\s*[a-záéíóúñ]/.test(out)) out = out.replace(/^(\s*)([a-záéíóúñ])/, function (m, w, ch) { return w + ch.toUpperCase(); });
       out = out.replace(/\b\d[\d,.]*\+?\s*(?:happy\s+|satisfied\s+)?(customers|clients|jobs|homes|projects|families|reviews|clientes|trabajos|proyectos|hogares|familias|reseñas)\b/gi,
         function (m, noun) {
           if (keep(m)) return m;
