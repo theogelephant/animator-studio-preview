@@ -5,11 +5,11 @@
    AnimatorFilm.note(words) -> what the brain is told, or "". AnimatorFilm.fits(fill). render(fill, opts) -> html. Engine: scenes/film.js.
    To teach a new kind of business: add a shelf. Photos: Pexels, sharp, dark or rich in color, one clear subject, no readable brand or plate. */
 (function (root) {
-  var BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "2", HOLD = .5;
+  var BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "3", HOLD = .5;
   /* id: [Pexels number, width/height, x, y of the subject, has fire or candles, English, Spanish, another photo for wide screens (same fields 0-3)] */
   var SHELF = {
     boat: { ask: /\bboats?\b|yacht|charter|catamaran|sailing|sailboat|\bbarcos?\b|\byates?\b|\bbotes?\b|lancha|velero|jet ?ski|snorkel|\bscuba\b|sandbar/i, ground: "#04121b", tint: "#bfe6ff", melts: ["water", "light"],
-      book: ["Book a day out", "Reservar una salida"], pick: ["Trips", "Paseos"], hi: ["Hi, I'd like to go out on the water.", "Hola, quiero salir a navegar."],
+      book: ["Book a trip", "Reservar un paseo"], pick: ["Trips", "Paseos"], hi: ["Hi, I'd like to go out on the water.", "Hola, quiero salir a navegar."],
       shots: {
         "moon-on-black-sea": [10300988, .562, .5, .62, 0, "Moonlight on a black sea", "Luz de luna sobre el mar negro"],
         "boat-lit-at-dusk": [41008460, .562, .55, .74, 1, "Wooden boat with its lights on at dusk", "Barco de madera con las luces prendidas al anochecer"],
