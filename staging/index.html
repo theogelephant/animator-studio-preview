@@ -362,6 +362,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/cleaning.js"></script>
 <script src="designs/kit.js"></script>
 <script src="designs/spill.js?v=2"></script>
+<script src="designs/dessert.js?v=1"></script>
 <script src="linebank.js"></script>
 </head>
 <body>
@@ -3253,8 +3254,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       var dKey = window.AnimatorTemplates.tradeOf ? String(window.AnimatorTemplates.tradeOf(rawT) || "") : "";
       if (dKey === "other" && /nail|u\u00f1a|unas|lash|pesta|beauty|belleza|salon|sal\u00f3n/.test(rawT)) dKey = "salon";
       if (dKey === "other" && /steak|grill|parrill|asador|bbq|barbecue|burger|bistro|diner|sushi|pasta|italian|cuban|mexic|seafood|marisco|bar\b/.test(rawT)) dKey = "restaurant";
+      if (dKey === "other" && /dessert|postre|pastr|pasteler|reposter|dulcer|patisser|cake|torta|cupcake|ice cream|helad|gelat/.test(rawT)) dKey = "bakery";
       /* the moves kit draws every trade that has no design of its own (Seba, Dec 23: 3D in every website) */
       var dFn = D0[dKey] || D0[dKey.replace(/\s+/g, "-")] || D0.kit;
+      /* a story that cannot show what this shop sells steps aside for the kit (a bread shop never shows desserts it does not make) */
+      Object.keys(window.AnimatorStories || {}).forEach(function (k) { var s = window.AnimatorStories[k]; if (s.render === dFn && s.fits && !s.fits(fillObj)) dFn = D0.kit; });
       var hp = fillObj.hero && fillObj.hero.photo;
       /* a design with its own story (AnimatorStories) brings its own object and room, so it needs no found photo */
       var ownStory = Object.keys(window.AnimatorStories || {}).some(function (k) { return window.AnimatorStories[k].render === dFn; });
