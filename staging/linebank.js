@@ -105,7 +105,37 @@
   };
   var ALIAS = { "auto detailing": "pressure washing", pool: "pressure washing", "tree service": "landscaping", fencing: "landscaping", roofing: "remodeling", tile: "remodeling", barber: "salon", bakery: "restaurant" };
   /* the words the checker blocks as claims, plus the broken bits small brains write */
-  var CLAIM = /\b(best|the finest|finest|top[- ]notch|#1|number one|perfect\w*|perfecci|expert\w*|certif\w*|licensed|insured|spotless|impecabl\w*|premium|high[- ]quality|alta calidad|hand[- ]?made|by hand|a mano|hech[ao]s? en casa|caser[ao]s?|homemade|authentic\w*|aut[eé]ntic\w*|secret|secret[ao]|family recipe|receta(s)? (de la )?familia|generation\w*|generaci\w*|tradition\w*|tradici\w*|guarantee\w*|garantiz\w*|same[- ]day|24\/7|eco[- ]friendly|ecol[oó]gic\w*|magic|magia|la mejor|el mejor|los mejores|las mejores)\b/i;
+  var CLAIM = /\b(best|the finest|finest|top[- ]notch|#1|number one|perfect\w*|perfecci|expert\w*|certif\w*|licensed|insured|spotless|impecabl\w*|premium|high[- ]quality|alta calidad|hand[- ]?made|by hand|a mano|hech[ao]s? en casa|caser[ao]s?|homemade|authentic\w*|aut[eé]ntic\w*|secret|secret[ao]|family recipe|receta(s)? (de la )?familia|generation\w*|generaci\w*|tradition\w*|tradici\w*|guarantee\w*|garantiz\w*|same[- ]day|24\/7|eco[- ]friendly|ecol[oó]gic\w*|magic|magia|la mejor|el mejor|los mejores|las mejores)\b|\b(\d+|one|two|three|a few|an?|uno|una|dos|tres|pocas|pocos)\s+(or\s+\w+\s+|o\s+\w+\s+)?(hours?|days?|minutes?|weeks?|horas?|d[ií]as?|minutos?|semanas?)\b/i;
+
+  /* sample price ranges and units per service (same list as the PC prompt), checked Dec 24 */
+  function r(re, lo, hi, en, es) { return { re: re, lo: lo, hi: hi, unit: en ? p(en, es) : null }; }
+  var PR = {
+    "pressure washing": [r(/driveway|entrada/i, 150, 250), r(/house|casa/i, 250, 450), r(/roof|techo/i, 350, 600), r(/patio|deck|terraza/i, 150, 300), r(/fence|cerca/i, 150, 300)],
+    landscaping: [r(/mow|corte/i, 40, 80, "per visit", "por visita"), r(/sod|c[eé]sped/i, 1.5, 3, "per sq ft", "por pie cuadrado"), r(/hedge|seto/i, 75, 200), r(/mulch|mantillo|flower|cantero/i, 150, 400), r(/irrigat|riego/i, 95, 250)],
+    remodeling: [r(/bath|ba[nñ]o/i, 8000, 18000), r(/kitchen|cocina/i, 15000, 45000), r(/cabinet|gabinete/i, 4000, 12000), r(/counter|encimera/i, 2500, 6000), r(/tile|floor|piso|losa/i, 6, 14, "per sq ft", "por pie cuadrado")],
+    salon: [r(/gel/i, 35, 50), r(/pedi/i, 45, 65), r(/acryl|acr[ií]l/i, 55, 80), r(/art|dise[nñ]o/i, 10, 25), r(/dip|inmersi/i, 45, 60)],
+    cleaning: [r(/deep|profunda/i, 220, 350), r(/move|mudanza/i, 250, 400), r(/office|oficina/i, 150, 300), r(/kitchen|bath|cocina|ba[nñ]o/i, 90, 150), r(/regular|standard|weekly|semanal/i, 120, 180)],
+    painting: [r(/interior/i, 2, 4, "per sq ft", "por pie cuadrado"), r(/exterior/i, 3000, 7000, "per house", "por casa"), r(/cabinet|gabinete/i, 1800, 4000), r(/drywall/i, 150, 400), r(/wash|lavado|prep/i, 200, 400)]
+  };
+  var UNIT = { remodeling: p("per project", "por proyecto"), salon: p("per service", "por servicio"), cleaning: p("per visit", "por visita"), "pressure washing": p("per job", "por trabajo"), landscaping: p("per job", "por trabajo"), painting: p("per job", "por trabajo") };
+  function num(v) { var m = /([0-9][0-9,]*(\.[0-9]+)?)/.exec(String(v || "")); return m ? parseFloat(m[1].replace(/,/g, "")) : NaN; }
+  function money(n) { return "$" + (n % 1 ? n.toFixed(2) : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")); }
+  function fixPrices(fill, key) {
+    var list = PR[key], n = 0, nm = function (o) { return ((o && o.name && (o.name.en || "")) + " " + (o && o.name && (o.name.es || ""))).toLowerCase(); };
+    if (list && fill.sample !== false) (fill.prices || []).forEach(function (pr) {
+      var t = nm(pr), hit = null; list.forEach(function (x) { if (!hit && x.re.test(t)) hit = x; });
+      if (!hit) return; var v = num(pr.price);
+      if (!(v >= hit.lo && v <= hit.hi)) { pr.price = money(hit.lo); n++; }
+      pr.unit = hit.unit || UNIT[key] || p("per job", "por trabajo");
+      pr.from = true;
+    });
+    /* food: a dish priced in the menu and again in the price list shows one price */
+    (fill.services || []).forEach(function (s) {
+      if (!s || !s.price) return; var t = nm(s);
+      (fill.prices || []).forEach(function (pr) { var u = nm(pr); if (u && t && (u.indexOf(t.split(" ")[0]) >= 0) && pr.price !== s.price) { pr.price = s.price; n++; } });
+    });
+    return n;
+  }
   function hash(s) { var h = 0; s = String(s || ""); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   function pick(list, seed, k) { return list[(seed + (k || 0)) % list.length]; }
   function bad(t) { return !!t && typeof t === "object" && (CLAIM.test(t.en || "") || CLAIM.test(t.es || "") || !t.en || !t.es); }
@@ -129,6 +159,7 @@
       if (s && s.text && bad(s.text)) { var nm = s.name || {}; s.text = p("Ask us about " + String(nm.en || "this service").toLowerCase() + ".", "Pregúntenos por " + String(nm.es || "este servicio").toLowerCase() + "."); n++; }
     });
     (fill.prices || []).forEach(function (pr) { if (pr && pr.note && bad(pr.note)) { pr.note = p("Ask for the details.", "Pregunte por los detalles."); n++; } });
+    n += fixPrices(fill, key);
     return n;
   }
   root.AnimatorLines = { apply: apply, bank: B, claim: CLAIM };
