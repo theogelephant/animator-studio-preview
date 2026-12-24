@@ -24,7 +24,7 @@
     function tex(src) { var t = gl.createTexture(); put(t, src); t.w = src.width; t.h = src.height; return t; }
     function put(t, src) { gl.bindTexture(3553, t); gl.texImage2D(3553, 0, 6408, 6408, 5121, src); gl.texParameteri(3553, 10241, 9729); gl.texParameteri(3553, 10240, 9729); gl.texParameteri(3553, 10242, 33071); gl.texParameteri(3553, 10243, 33071); }
     function bmp(b) { return createImageBitmap(b, { premultiplyAlpha: "premultiply" }).catch(function () { return createImageBitmap(b); }); }
-    function img(n) { return fetch(base + n).then(function (r) { if (!r.ok) throw Error(n); return r.blob(); }).then(bmp).then(function (b) { tx[n.replace(/\.webp$/, "").replace(/^[pw]\//, "")] = tex(b); }); }
+    function img(n) { return fetch(base + n).then(function (r) { if (!r.ok) throw Error(n); return r.blob(); }).then(bmp).catch(function () { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { bmp(i).then(ok, no); }; i.onerror = no; i.src = base + n; }); }).then(function (b) { tx[n.replace(/\.webp$/, "").replace(/^[pw]\//, "")] = tex(b); }); }
     /* pictures of the fall: kept packed, only the ones around the current moment are open */
     var fr = {}, open = {}, busy = 0;
     function bundle(set, k) { return new Promise(function (ok) { var s = document.createElement("script"); s.src = base + (ph ? "p/" : "w/") + set + k + ".js"; s.onload = ok; s.onerror = ok; document.head.appendChild(s); }); }
