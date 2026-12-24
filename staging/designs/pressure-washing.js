@@ -21,6 +21,8 @@
        switch swaps the text. Checkers and the door read the same pattern. */
     return "<" + tag + (cls ? ' class="' + cls + '"' : "") + ' data-en="' + esc(p.en) + '" data-es="' + esc(p.es) + '">' + esc(p[LANG]) + "</" + tag + ">";
   }
+  /* Claude, Dec 24, 2026: a long word ("Professional") in this wide, heavy headline pushed the phone page sideways; size the headline to its longest word */
+  function longFit(h) { var w = 0; [h && h.en, h && h.es].forEach(function (t) { String(t || "").split(/\s+/).forEach(function (x) { if (x.length > w) w = x.length; }); }); return w > 8 ? ' style="font-size:clamp(30px,' + Math.min(13, Math.floor(100 / w * 10) / 10) + 'vw,104px)"' : ""; }
   var LANG = "en";
   function src(ph) { var u = ph && (ph.url || ""); return /^https:\/\//.test(u) ? u : ""; }
   function alt(ph, lg) { var a = pair(ph && ph.alt); return esc(a[lg]); }
@@ -51,7 +53,7 @@
     /* hero: grimy photo, the clean line sweeps, then drags */
     o.push('<section class="hero" aria-label="' + esc(name) + '"><div class="wipe" data-wipe><div class="ph dirty">' + img(heroPh, "", true) + '</div><div class="ph clean">' + img(heroPh, "", true) + '</div><div class="jet" aria-hidden="true"><span></span></div>' +
       '<input class="drag" type="range" min="0" max="100" value="100" aria-label="Before and after" data-en-aria="Before and after" data-es-aria="Antes y después"></div>' +
-      '<div class="hero-tx"><p class="kick">' + bi(H.kicker) + '</p><h1>' + bi(H.headline) + '</h1><p class="sub">' + bi(H.sub) + '</p>' +
+      '<div class="hero-tx"><p class="kick">' + bi(H.kicker) + '</p><h1' + longFit(H.headline) + '>' + bi(H.headline) + '</h1><p class="sub">' + bi(H.sub) + '</p>' +
       '<div class="cta">' + (tel ? '<a class="btn solid" href="tel:' + tel + '">' + bi({ en: "Call " + phone, es: "Llama al " + phone }) + "</a>" : "") + '<a class="btn ghost" href="#prices">' + bi({ en: "Build your price", es: "Arma tu precio" }) + "</a></div>" +
       '<p class="hint" aria-hidden="true">' + bi({ en: "Drag the line", es: "Arrastra la línea" }) + "</p></div></section>");
     /* the story beats as a rinse ticker */
