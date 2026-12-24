@@ -5075,6 +5075,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (site.test(t) && verb.test(t) && !question) return true;
     /* "hazme una muestra para una pasteleria", "sample for a painter": a sample for a business is a site, no "page" word needed */
     if (!question && /\s(muestra|demo|sample|ejemplo|prueba)\s(de |of )?(para|pa|for)\s(un|una|unos|unas|a|an|my|mi|the|el|la)\s/.test(t)) return true;
+    /* Claude, Dec 24, 2026: "sample website for a cake shop" (no verb) went down the html path with photo markers and never finished */
+    if (!question && /\s(muestra|demo|sample|ejemplo|prueba)\s/.test(t) && site.test(t)) return true;
     /* right after a build, a change request ("make it darker", "ponle mas fotos") is a build turn too */
     if (!question && lastWasBuild() && /\b(make|change|add|remove|put|swap|fix|more|less|bigger|smaller|darker|lighter|redo|again|cambia|ponle|pon|quita|agrega|añade|mas|más|menos|arregla|otra vez|de nuevo)\b/i.test(text)) return true;
     return /^\s*(a |an |una? )?(web ?site|websit|webiste|sitio|p[aá]gina)\s+(for|pa|para|de)\s/i.test(text);
@@ -7644,6 +7646,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (site.test(t) && verb.test(t) && !question) return true;
     /* "hazme una muestra para una pasteleria", "sample for a painter": a sample for a business is a site, no "page" word needed */
     if (!question && /\s(muestra|demo|sample|ejemplo|prueba)\s(de |of )?(para|pa|for)\s(un|una|unos|unas|a|an|my|mi|the|el|la)\s/.test(t)) return true;
+    if (!question && /\s(muestra|demo|sample|ejemplo|prueba)\s/.test(t) && site.test(t)) return true; /* Claude, Dec 24: "sample website for a cake shop" */
     return /^\s*(a |an |una? )?(web ?site|websit|webiste|sitio|p[aá]gina)\s+(for|pa|para|de)\s/i.test(text);
   }
   /* UR1-END plan */
