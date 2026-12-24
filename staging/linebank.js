@@ -263,6 +263,44 @@
   /* a line that stops on a joining word ("Starting at", "Desde") is cut off */
   function cut(t) { return /\b(at|for|from|to|of|with|and|de|desde|a|en|con|y|por|para)\s*[.:,]?\s*$/i.test(String(t || "").trim()); }
   function bad(t) { return !!t && typeof t === "object" && (CLAIM.test(t.en || "") || CLAIM.test(t.es || "") || !t.en || !t.es || spanishEn(t.en) || cut(t.en) || cut(t.es)); }
+  /* roofers (Claude, Dec 24, 2026): a roof site may not promise what a roof will survive or how long it lasts. A line that does is swapped for a plain one about the same job */
+  var ROOF_NO = /protect\w*|proteg\w*|protec\w*|defen[sc]\w*|resist\w*|withstand\w*|durab\w*|longevity|long[- ]?last\w*|duradero\w*|larga vida|trusted|de confianza|specialist\w*|especialista\w*|hurricane\w*|hurac[aá]n\w*|heavy[- ]duty|storms? (don|won|can)|(stop|handle|survive|beat)s? (heavy )?storms?|warrant\w*|insur\w*|aseguran?za|licen\w*|\byears?\b|\ba[nñ]os\b|\b24\b|\bfast\b|quick\w*|r[aá]pid\w*|same[- ]day|emergenc\w*|weather[- ]?(proof|resist\w*)|waterproof\w*|impermeabil\w*/i;
+  var ROOF_TXT = [
+    [/leak|repair|goter|reparaci|filtraci/i, p("We find where the water gets in and close it.", "Buscamos por dónde entra el agua y lo cerramos.")],
+    [/gutter|canal/i, p("Measured and hung along your roof line.", "Medidas y puestas a lo largo de su techo.")],
+    [/inspec|check|revisi/i, p("We go up, take photos and tell you what we see.", "Subimos, tomamos fotos y le decimos qué vemos.")],
+    [/skylight|claraboya|tragaluz/i, p("Set into the roof and sealed around the edge.", "Se monta en el techo y se sella el borde.")],
+    [/metal/i, p("Long panels with few seams.", "Paneles largos con pocas uniones.")],
+    [/flat|plano/i, p("For patios, additions and small buildings.", "Para patios, ampliaciones y edificios pequeños.")],
+    [/roof|shingle|techo|teja/i, p("Old roof off, wood checked, new shingles on.", "Quitamos el viejo, revisamos la madera y ponemos tejas nuevas.")]
+  ];
+  var roofSaid = "";
+  /* what Seba typed himself is his to say */
+  function roofNo(t) { var m = ROOF_NO.exec(t || ""); return !!m && roofSaid.indexOf(m[0].toLowerCase()) < 0; }
+  function roofBad(t) { return !t || typeof t !== "object" || bad(t) || roofNo(t.en) || roofNo(t.es); }
+  function roofer(fill, beats, said) {
+    roofSaid = (Array.isArray(said) ? said.join(" ") : String(said || "")).toLowerCase();
+    var n = 0, H = fill.hero || {}, city = (fill.business || {}).city || "", nm = function (o) { return ((o.name || {}).en || "") + " " + ((o.name || {}).es || ""); };
+    var hit = function (o) { for (var i = 0, l = PR.roofing; i < l.length; i++) if (l[i].re.test(nm(o))) return i; return -1; };
+    /* the words over the film are the Animator's own when he wrote three good short ones */
+    var w = function (x) { return String(x || "").trim().split(/\s+/).length; };
+    if (beats.length === 3 && beats.every(function (b) { return !roofBad(b) && w(b.en) > 1 && w(b.en) < 10 && w(b.es) < 11 && b.en.length < 46 && b.es.length < 50; })) fill.story.beats = beats;
+    if (H.headline && roofBad(H.headline)) { H.headline = B.roofing.head[0]; n++; }
+    if (H.kicker && roofBad(H.kicker)) { H.kicker = city ? p("Roofers in " + city, "Techeros en " + city) : p("Roofers", "Techeros"); n++; }
+    if (H.sub && roofBad(H.sub)) { H.sub = p("Tell us what you need. We go up, look, and send you a written price.", "Díganos qué necesita. Subimos, miramos y le mandamos un precio por escrito."); n++; }
+    /* one job, one line: a price row for a job that is already in the services gives its price to it */
+    var used = {}, S = (fill.services || []).filter(function (s) { return s && s.name; }), P = (fill.prices || []).filter(function (s) { return s && s.name; });
+    S.forEach(function (s) {
+      var i = hit(s), x = PR.roofing[i], t = ROOF_TXT.filter(function (r) { return r[0].test(nm(s)); })[0];
+      if (roofBad(s.text) || /^(ask us about|ask for the|preg[uú]nt)/i.test(s.text.en)) { s.text = t ? t[1] : p("Ask us and we go up and look.", "Pregúntenos y subimos a mirar."); n++; }
+      if (i < 0 || fill.sample === false) return; var row = P.filter(function (q) { return hit(q) === i; })[0], v = num((row || s).price);
+      if (used[i]) { delete s.price; return; } used[i] = 1; if (!row && !s.price) return;
+      s.price = money(v >= x.lo && v <= x.hi ? v : x.lo); s.unit = x.unit; s.from = true; n++;
+    });
+    if (fill.sample !== false) fill.prices = P.filter(function (q) { var i = hit(q); return i < 0 || !used[i]; });
+    fill.prices && fill.prices.forEach(function (q) { if (q.note && (roofBad(q.note) || /^(ask for the|pregunte)/i.test(q.note.en))) delete q.note; });
+    return n;
+  }
   function apply(fill, key, said) {
     if (!fill || typeof fill !== "object") return 0;
     var n = 0;
@@ -273,6 +311,7 @@
     /* generic parts: always from the bank, varied by the business name */
     var st = pick(bank.story, seed, 0);
     fill.story = fill.story && typeof fill.story === "object" ? fill.story : {};
+    var own = (fill.story.beats || []).map(function (b) { return b && (b.title || b.text) ? b.text || b.title : b; });
     fill.story.title = st.t; fill.story.beats = st.b.slice(); n += 4;
     var sp = pick(bank.steps, seed, 1);
     fill.process = [{ title: sp[0], text: sp[1] }, { title: sp[2], text: sp[3] }, { title: sp[4], text: sp[5] }]; n += 3;
@@ -289,6 +328,7 @@
     });
     (fill.prices || []).forEach(function (pr) { if (pr && pr.note && bad(pr.note)) { pr.note = p("Ask for the details.", "Pregunte por los detalles."); n++; } });
     n += fixPrices(fill, key);
+    if (key === "roofing") n += roofer(fill, own, said);
     return n;
   }
   root.AnimatorLines = { apply: apply, askedColor: askedColor, askedName: askedName, bank: B, claim: CLAIM };
