@@ -5,7 +5,7 @@
    AnimatorFilm.note(words) -> what the brain is told, or "". AnimatorFilm.fits(fill). render(fill, opts) -> html. Engine: scenes/film.js.
    To teach a new kind of business: add a shelf. Photos: Pexels, sharp, dark or rich in color, one clear subject, no readable brand or plate. */
 (function (root) {
-  var BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "1", HOLD = .5;
+  var BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "2", HOLD = .5;
   /* id: [Pexels number, width/height, x, y of the subject, has fire or candles, English, Spanish, another photo for wide screens (same fields 0-3)] */
   var SHELF = {
     boat: { ask: /\bboats?\b|yacht|charter|catamaran|sailing|sailboat|\bbarcos?\b|\byates?\b|\bbotes?\b|lancha|velero|jet ?ski|snorkel|\bscuba\b|sandbar/i, ground: "#04121b", tint: "#bfe6ff", melts: ["water", "light"],

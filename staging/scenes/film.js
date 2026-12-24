@@ -79,7 +79,7 @@
         draw("scene", { a: A.t, b: B.t, as: A.s, bs: B.s, g: g ? g.show : coal, cell: g ? g.cell : [0, 0, 1, 1], ra: za, rb: zb, la: A.live ? 1 : 0, lb: B.live ? 1 : 0, k: k <= 0 ? 0 : kk, kind: fire || smoke ? 0 : m === "water" ? 2 : 1, asp: W / H, dark: Math.max(.80 * sm(dim || 0), i === 0 ? .55 * (1 - on) : 0), heat: fire ? .30 * Math.sin(Math.PI * clamp(k * 1.15)) : 0 });
         if (i === 0 && fontOk) { var out = sm(seg(l, HOLD - .02, HOLD + .15)); if (out < 1) { var z = 1 + .10 * sm(l / HOLD) + .35 * out * out, b = [.5 + (box[0] - .5) * z, .5 + (box[1] - .5) * z, box[2] * z, box[3] * z]; draw("word", { a: wt, b: coal, box: b, tint: o.tint, on: on * (1 - out), coal: o.heat ? 1 : 0, hot: sm(seg(l, HOLD - .15, HOLD + .2)) }); } }
         if (near && m === "fire") { var w = use("wall", true); if (fire && k < 1) draw("wall", { a: w.show, cell: w.cell, asp: W / H, p: k }); }
-        if (near && m === "smoke") { var bi = use("billow", true), wi = use("wisp", true); if (smoke && k < 1) draw("smoke", { a: bi.show, b: wi.show, cell: bi.cell, cell2: wi.cell, rise: seg(k, 0, .52) * 2, clear: seg(k, .54, 1), warm: A.live || B.live ? .5 : .05 }); }
+        if (near && m === "smoke") { var bi = use("billow", true), wi = use("wisp", true); if (smoke && k < 1) { if (phone) gl.viewport(-.45 * canvas.width, 0, 1.9 * canvas.width, canvas.height); draw("smoke", { a: bi.show, b: wi.show, cell: bi.cell, cell2: wi.cell, rise: seg(k, 0, .52) * 2, clear: seg(k, .54, 1), warm: A.live || B.live ? .5 : .05 }); gl.viewport(0, 0, canvas.width, canvas.height); } }
       },
       rest_: function () { for (var n in clips) { clips[n].want = false; if (clips[n].v && !clips[n].v.paused) clips[n].v.pause(); } } };
     return api;
