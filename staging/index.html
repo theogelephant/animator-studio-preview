@@ -363,7 +363,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/kit.js"></script>
 <script src="designs/spill.js?v=2"></script>
 <script src="designs/dessert.js?v=1"></script>
-<script src="designs/tee.js?v=3"></script>
+<script src="designs/tee.js?v=4"></script>
 <script src="linebank.js"></script>
 </head>
 <body>
@@ -6501,13 +6501,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   /* Dec 18 run 5: trade words are whole-word starts (no bare "nail", "detail", "polish": they let a rusty nail, an abstract wall in),
      Spanish and other names map to the same trade, and each trade has a bank of tested searches for slots the brain's search missed. */
   var TRADES_P = [
+    /* first in the list on purpose: "streetwear" holds the word tree, and "taller de camisetas" the word taller */
+    ["t-shirts", /t[- ]?shirts?\b|\btees?\b|camiseta|playera|franelas?\b|screen ?print|serigraf|streetwear|street wear|clothing brand|marca de ropa/, "shirt|tee|cotton|clothing|clothes|textile|fabric|screen print|printing|apparel|hanger|sewing", "",
+      "white t-shirt on hanger|screen printing press|folded cotton t-shirts|clothing rack with shirts|cotton fabric closeup|person wearing plain t-shirt|sewing machine cotton|stack of folded shirts"],
     ["pressure washing", /pressure|power ?wash|soft ?wash|presi[oó]n/, "pressure wash|power wash|pressure washer|driveway|patio|deck|concrete|sidewalk|paver|hose|spray|washing|cleaning|brick", "truck|van|car|vehicle",
       "pressure washing driveway|power washing concrete patio|pressure washer cleaning deck|cleaning brick pavers with water|washing house siding|clean concrete sidewalk|pressure washer spray closeup|wet stone patio"],
     ["auto detailing", /detail|car ?wash|auto ?spa|lavado de (autos|carros)|detallado/, "car|cars|vehicle|auto|suv|sedan|truck|wheel|tire|tyre|headlight|hood|dashboard|steering|windshield|bumper|porsche|bmw|mercedes|audi|tesla|lamborghini|ferrari", "abstract|toy|model car|miniature",
       "car detailing polishing|car wash foam|clean car interior seats|polished car paint reflection|washing car wheel|glossy black car|microfiber towel on car|clean luxury suv"],
     ["landscaping", /landscap|lawn|jard[ií]n|paisaj|c[eé]sped|yard/, "lawn|grass|garden|yard|hedge|mow|landscap|plant|shrub|tree|mulch|sod|turf|flower|backyard|palm|gardener|lush", "",
       "green lawn mowing|landscaper trimming hedge|garden flower bed with mulch|backyard landscape design|lawn mower on grass|garden stone pathway|tropical garden palms|fresh green sod lawn"],
-    ["tree service", /tree|[aá]rbol|arborist|poda/, "tree|trunk|branch|chainsaw|arborist|stump|forest|log|lumber|oak|palm", "",
+    ["tree service", /\btrees?\b|[aá]rbol|arborist|poda/, "tree|trunk|branch|chainsaw|arborist|stump|forest|log|lumber|oak|palm", "",
       "arborist climbing tree|tree trimming chainsaw|tree stump removal|pruning tree branches|tall oak tree|cut tree logs|palm tree trimming|arborist in rope harness"],
     ["pool", /pool|piscina|alberca/, "pool|swimming|water", "",
       "clear blue swimming pool|pool cleaning net|backyard swimming pool|pool water ripples|pool deck lounge chairs|modern villa pool|pool tiles water|resort style pool"],
