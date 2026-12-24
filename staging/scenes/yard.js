@@ -15,10 +15,10 @@
     "vec4 m=vec4(0.);for(int i=0;i<13;i++){m+=rd(v-vec2((float(i)/12.-.5+(h(v.y*911.+v.x*377.)-.5)*.08)*bl,0.));}m/=13.;m.rgb*=vec3(1.04,1.,.93);float cv=o*smoothstep(S.y+S.w*.45,S.y+S.w*.8,v.y);m*=1.-cv;c=c*(1.-m.a)+m;}" +
     "c.rgb=gr(c.rgb,n);gl_FragColor=c*la;}";
   var VP = "attribute vec4 q;uniform vec2 z;varying float k;void main(){gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0.,1.);gl_PointSize=q.z*z.x;k=q.w;}", FP = "precision mediump float;varying float k;void main(){vec2 p=gl_PointCoord-.5;float a=k*6.28;p=mat2(cos(a),-sin(a),sin(a),cos(a))*p;float e=smoothstep(.5,.3,length(p*vec2(1.,3.6)));vec3 c=mix(vec3(.16,.3,.05),vec3(.5,.62,.18),fract(k*7.3));gl_FragColor=vec4(c*e,e)*.92;}";
-  var c1 = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x; }, sm = function (x) { x = c1(x); return x * x * (3 - 2 * x); }, mix = function (a, b, t) { return a + (b - a) * t; };
+  var c1 = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x; }, st = function (x) { return sm((x - .28) / .44); }, sm = function (x) { x = c1(x); return x * x * (3 - 2 * x); }, mix = function (a, b, t) { return a + (b - a) * t; };
   function create(cv, o) {
     var gl = cv.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: true }); if (!gl) throw Error("no webgl");
-    var W, H, ph, dpr, base = o.base, tx = {}, NF = 60, NL = 20;
+    var W, H, ph, dpr, base = o.base, tx = {}, NF = 60, NL = 40;
     function prog(v, f) { var p = gl.createProgram(); [[v, 35633], [f, 35632]].forEach(function (x) { var s = gl.createShader(x[1]); gl.shaderSource(s, x[0]); gl.compileShader(s); if (!gl.getShaderParameter(s, 35713)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }); gl.bindAttribLocation(p, 0, "q"); gl.linkProgram(p); var u = {}, n = gl.getProgramParameter(p, 35718); while (n--) { var a = gl.getActiveUniform(p, n).name; u[a] = gl.getUniformLocation(p, a); } p.u = u; return p; }
     var P1 = prog(V, F1), P2 = prog(V, F2), P3 = prog(VP, FP), qb = gl.createBuffer(), pb = gl.createBuffer(); gl.bindBuffer(34962, qb); gl.bufferData(34962, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 35044); gl.enableVertexAttribArray(0); gl.enable(3042); gl.blendFunc(1, 771); gl.pixelStorei(37441, 1);
     function tex(src) { var t = gl.createTexture(); put(t, src); t.w = src.width; t.h = src.height; return t; }
@@ -70,8 +70,8 @@
         var a = near(set, i, 8) || near("f", NF - 1, 8), b = near(set, Math.min(N - 1, i + 1), 2) || a, R = cover(ph ? 9 / 16 : 16 / 9, 1, .5, mix(.5, .62, land)), dr = [1.18, 1.16, .02, 1];
         if (set === "l") { if (land > .2) { var sky = tx.grey, y = mix(-1.1, 0, sm((land - .2) / .8)); pic(sky, back(sky, y), {}); }
           if (land < .22) { var q = near("f", NF - 1, 6); pic(q, cover(ph ? 9 / 16 : 16 / 9, 1 + land * .5, .5, .5), { g: dr, n: .25 }); }
-          pic(a, R, { t2: b, mx: x - i, n: mix(.35, 1, land), a: sm(land / .2) }); if (land > .86) mow(0, time, 1, 1, sm((land - .86) / .13)); }
-        else { if (land === 0 && fa < 1) gl.enable(3042); pic(a, R, { t2: b, mx: b === a ? 0 : x - i, g: dr, n: .25, a: fa, w: .55 * (1 - sm((p - .26) / .16)) }); }
+          pic(a, R, { t2: b, mx: st(x - i), n: mix(.35, 1, land), a: sm(land / .2) }); if (land > .86) mow(0, time, 1, 1, sm((land - .86) / .13)); }
+        else { if (land === 0 && fa < 1) gl.enable(3042); pic(a, R, { t2: b, mx: b === a ? 0 : st(x - i), g: dr, n: .25, a: fa, w: .55 * (1 - sm((p - .26) / .16)) }); }
       }
       if (p >= 1) { var n = 1 - sm(m * 1.15 - .1); pic(tx.grey, back(tx.grey, 0), {}); if (n < 1) pic(tx.blue, back(tx.blue, 0, time), { a: 1 - n }); mow(m, time, n, 1 + .035 * sm(m)); }
       if (p < .5) CL.forEach(function (c, i) { var t = (p - c[4] * .55 - .015) / .16, z = Math.pow(2.9, t * 3.1 - .4), a = sm((t + .7) / .5) * (1 - sm((t - .62) / .34)); if (i < 3) a = Math.max(a, p < .1 ? sm(1 - t * .2) : 0) * (1 - sm((t - .62) / .34)); if (a <= .003) return; var w = c[2] * z * (sa < 1 ? 1.5 : .8), T = tx["cloud" + c[3]], h = w * sa * T.h / T.w, x = .5 + (c[0] - .5) * z * 1.15 + Math.sin(time * .07 + i) * .012, y = .55 + (c[1] - .45) * z * 1.1; pic(T, [x - w / 2, y - h / 2, w, h], { a: a * .97 }); });
@@ -79,7 +79,7 @@
     }
     function back(t, y, time) { var r = cover(t.w / t.h, sizeSky(t), .5 + .12 * Math.sin((time || 0) * .02), 0); r[1] = y; return r; }
     function sizeSky(t) { var a = t.w / t.h, sa = W / H; return sa < a ? .66 : 1; }
-    function start() { ph = W / H < .9; var d = ph ? "p/" : "w/", first = [ph ? "sky-p.webp" : "sky-w.webp", "cloud0.webp", "cloud1.webp", "cloud2.webp"].map(img); return Promise.all(first.concat(document.fonts && o.font ? document.fonts.load("400 60px '" + o.font + "'").catch(function () {}) : [])).then(function () { tx.sky = tx[ph ? "sky-p" : "sky-w"]; size(); (async function () { for (var k = 0; k < 6; k++) await bundle("f", k); await Promise.all(["grey.webp", "blue.webp", "ride.webp", d + "k0.webp"].map(img)); for (k = 0; k < 2; k++) await bundle("l", k); await Promise.all(["k1", "k2", "k3", "k4", "m1", "m2", "m3"].map(function (n) { return img(d + n + ".webp"); })); api.ready = true; })().catch(function (e) { console.warn("yard: " + e.message); }); }); }
+    function start() { ph = W / H < .9; var d = ph ? "p/" : "w/", first = [ph ? "sky-p.webp" : "sky-w.webp", "cloud0.webp", "cloud1.webp", "cloud2.webp"].map(img); return Promise.all(first.concat(document.fonts && o.font ? document.fonts.load("400 60px '" + o.font + "'").catch(function () {}) : [])).then(function () { tx.sky = tx[ph ? "sky-p" : "sky-w"]; size(); (async function () { for (var k = 0; k < 6; k++) await bundle("f", k); await Promise.all(["grey.webp", "blue.webp", "ride.webp", d + "k0.webp"].map(img)); for (k = 0; k < 4; k++) await bundle("l", k); await Promise.all(["k1", "k2", "k3", "k4", "m1", "m2", "m3"].map(function (n) { return img(d + n + ".webp"); })); api.ready = true; })().catch(function (e) { console.warn("yard: " + e.message); }); }); }
     var none = document.createElement("canvas"); none.width = none.height = 1; tx.none = tex(none); W = innerWidth; H = innerHeight;
     var api = { start: start, draw: draw, size: size, ready: false, busy: function () { return busy; }, has: function (k) { return !!fr[k]; }, open: open }; return api;
   }
