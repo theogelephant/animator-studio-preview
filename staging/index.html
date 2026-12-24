@@ -3210,12 +3210,30 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (m) return m[1];
     /* small brains write ```json (Dec 18 batch): same block if it carries the site fields */
     m = /```(json|javascript|js)?\s*\n(\s*\{[\s\S]*?)(```|$)/i.exec(text);
-    if (m && /"(business|name)"\s*:/.test(m[2]) && /"(services|hero|phone|lang|prices)"\s*:/.test(m[2])) return m[2];
-    return null;
+    if (m && /"(business|name)"\s*:/.test(m[2]) && /"(services|hero|phone|lang|prices)"\s*:/.test(m[2])) {
+      try { parseLoose(m[2]); return m[2]; } catch (e) {}
+    }
+    /* Claude, Dec 24, 2026: the PC brain sometimes sends no fence, or a fence
+       that never closes with notes after it. Last try: first { to last }. */
+    var a = text.indexOf("{"), b = text.lastIndexOf("}");
+    if (a >= 0 && b > a) {
+      var whole = text.slice(a, b + 1);
+      if (/"business"\s*:/.test(whole) && /"(services|hero|contact)"\s*:/.test(whole)) {
+        try { parseLoose(whole); return whole; } catch (e) {}
+      }
+    }
+    return m && /"(business|name)"\s*:/.test(m[2]) ? m[2] : null;
   }
   function parseLoose(src){
-    try { return JSON.parse(src); } catch (e) {}
-    return JSON.parse(src.replace(/,\s*([}\]])/g, "$1").replace(/[\u201c\u201d]/g, '"'));
+    var o;
+    try { o = JSON.parse(src); } catch (e) { o = JSON.parse(src.replace(/,\s*([}\]])/g, "$1").replace(/[\u201c\u201d]/g, '"')); }
+    /* Claude, Dec 24, 2026: small brains write "look.moves" as a top-level key */
+    if (o && Array.isArray(o["look.moves"])) {
+      o.look = o.look && typeof o.look === "object" ? o.look : {};
+      if (!Array.isArray(o.look.moves)) o.look.moves = o["look.moves"];
+      delete o["look.moves"];
+    }
+    return o;
   }
   function assembleSite(text){
     var src = siteJsonOf(text);
