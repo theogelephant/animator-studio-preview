@@ -361,6 +361,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/salon.js"></script>
 <script src="designs/cleaning.js"></script>
 <script src="designs/kit.js"></script>
+<script src="designs/spill.js"></script>
 <script src="linebank.js"></script>
 </head>
 <body>
@@ -3255,12 +3256,14 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       /* the moves kit draws every trade that has no design of its own (Seba, Dec 23: 3D in every website) */
       var dFn = D0[dKey] || D0[dKey.replace(/\s+/g, "-")] || D0.kit;
       var hp = fillObj.hero && fillObj.hero.photo;
-      if (typeof dFn === "function" && hp && /^https:\/\//.test(hp.url || "")) {
+      /* a design with its own story (AnimatorStories) brings its own object and room, so it needs no found photo */
+      var ownStory = Object.keys(window.AnimatorStories || {}).some(function (k) { return window.AnimatorStories[k].render === dFn; });
+      if (typeof dFn === "function" && (ownStory || hp && /^https:\/\//.test(hp.url || ""))) {
         var f2 = JSON.parse(JSON.stringify(fillObj)); f2.business = f2.business || {};
         f2.sample = f2.sample !== false;
         if (!String(f2.business.phone || "").replace(/\D/g, "") && f2.sample) f2.business.phone = "(305) 555-0100";
         if (dFn === D0.kit) f2.business.trade = dKey === "other" ? rawT : dKey;
-        as = { html: dFn(f2), skeleton: "design:" + dKey.replace(/\s+/g, "-") + (dFn === D0.kit && window.AnimatorMoves ? " moves:" + window.AnimatorMoves.plan(f2).names.join("+") : "") };
+        as = { html: dFn(f2), skeleton: "design:" + dKey.replace(/\s+/g, "-") + (dFn === D0.kit && window.AnimatorMoves ? " moves:" + window.AnimatorMoves.plan(f2).names.join("+") : ownStory ? " story" : "") };
       } else {
         as = window.AnimatorTemplates.assemble(fillObj, { web3formsKey: getW3Key(), batch: !!window.ANIMATOR_BATCH });
       }
