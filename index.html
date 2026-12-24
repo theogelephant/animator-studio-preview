@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>The Animator</title>
 <meta name="description" content="The Animator: Seba's animation AI. His studio, technique library, job feed and working rules.">
-<meta name="theme-color" content="#141517">
+<meta name="theme-color" content="#1c1d20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --ch:#141517; --ch2:#1c1d20; --ch3:#101114; --card:#1e1f23;
@@ -338,6 +338,7 @@ input,textarea,select{font-size:16px !important}
 .so-plats label{display:flex;gap:7px;align-items:center;text-transform:none;letter-spacing:0;font-size:14.5px;color:var(--txt);margin:2px 0}
 .so-formrow{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
 </style>
+<link rel="stylesheet" href="look.css?v=1"> <!-- Stage look, Dec 23 -->
 <script src="checker.js"></script>
 <script src="templates.js"></script>
 </head>
@@ -2765,6 +2766,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var failed = !!(qc && !qc.pass);
     var card = document.createElement("div");
     card.className = "buildcard";
+    card.lkHtml = function(){ return html; }; /* Stage look: the card can show its own site */
     var t = document.createElement("p");
     t.className = "bc-title";
     t.textContent = failed ? tt("qcNotReady") : tt("siteReady");
@@ -4882,5 +4884,6 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   render();
 })();
 </script>
+<script src="look.js?v=1"></script> <!-- Stage look, Dec 23 -->
 </body>
 </html>
