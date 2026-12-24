@@ -2756,6 +2756,9 @@
       if (res[0] || res[1]) { issues = issues.concat(liveIssues(res[0], res[1])); live = (res[0] && res[1]) ? "done" : "partial"; }
       else live = "timeout";
     }
+    /* Claude, Dec 24, 2026: a story page (one 3D object, html data-object) brings its own scene
+       instead of photo prints, so the photo count and the hero-photo warning do not apply to it. */
+    if (/<html[^>]*\sdata-object=["'][a-z0-9-]+["']/i.test(String(html || ""))) issues = issues.filter(function (x) { return x.id !== "no-photos" && x.id !== "hero-photo"; });
     return makeReport(issues, st.mode, live);
   }
 
