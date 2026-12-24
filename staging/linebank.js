@@ -107,6 +107,17 @@
       ],
       contact: [p("Order your cake", "Encargue su cake"), p("Call to order", "Llame para encargar")]
     },
+    "t-shirts": {
+      head: [p("Your idea, printed on a shirt", "Su idea, impresa en una camiseta"), p("Shirts for teams, crews and brands", "Camisetas para equipos, negocios y marcas"), p("Pick a shirt, pick a color, wear it", "Escoja la camiseta, el color y póngasela")],
+      story: [
+        { t: p("From the sketch to the shirt", "Del dibujo a la camiseta"), b: [p("Send us the idea or the logo.", "Mándenos la idea o el logo."), p("We show you how it looks on the shirt.", "Le enseñamos cómo queda en la camiseta."), p("You say yes and we print.", "Usted dice que sí y la imprimimos.")] },
+        { t: p("One color at a time", "Un color a la vez"), b: [p("The shirt goes flat on the press.", "La camiseta va estirada en la prensa."), p("Each ink goes on by itself.", "Cada tinta va por separado."), p("It dries, gets folded and is yours.", "Se seca, se dobla y es suya.")] }
+      ],
+      steps: [
+        [p("Pick the shirt", "Escoja la camiseta"), p("Color, sizes and how many.", "Color, tallas y cuántas."), p("Send the design", "Mande el diseño"), p("A logo, a photo or just an idea.", "Un logo, una foto o solo una idea."), p("Say yes, then we print", "Dé el sí y la imprimimos"), p("You see it before we start.", "La ve antes de empezar.")]
+      ],
+      contact: [p("Start your order", "Empiece su pedido"), p("Call to order", "Llame para ordenar")]
+    },
     _any: {
       head: [p("Service you can count on, close to home", "Un servicio cerca de casa"), p("Call us and we take care of it", "Llámenos y nos encargamos")],
       story: [{ t: p("How the job goes", "Cómo es el trabajo"), b: [p("We look at the job and give you a price.", "Vemos el trabajo y le damos un precio."), p("We do the work on the day we agree.", "Hacemos el trabajo el día acordado."), p("We clean up and check it with you.", "Limpiamos y lo revisamos con usted.")] }],
@@ -160,7 +171,7 @@
   };
   var FONTS_ALL = ["editorial", "classic", "warm", "modern"];
   var NAME_WORD = ["Alondra", "Ceiba", "Marea", "Brisa Sur", "Palmar", "Arrecife", "Mangle", "Cayo Luz", "Guayacán", "Colibrí", "Caracol", "Bahía Norte", "Jagüey", "Ámbar", "Sabal", "Corales", "Mamey", "Carey", "Garza", "Flamboyán", "Malecón", "Cenote", "Anón", "Ola Verde", "Manatí", "Sargazo", "Bucare", "Cocuyo", "Orquídea"];
-  var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), bakery: p("Bakery", "Panadería") };
+  var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), bakery: p("Bakery", "Panadería"), "t-shirts": p("Tees", "Camisetas") };
   function fixLook(fill, key, seed, lang) {
     if (fill.sample === false) return 0;
     var L = fill.look = fill.look && typeof fill.look === "object" ? fill.look : {}, pal = PAL[key];
