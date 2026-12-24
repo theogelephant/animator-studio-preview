@@ -4100,8 +4100,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function isDemoAsk(){ return /(^|[^a-z\u00e0-\u00ff])(demos?|samples?|fake|practice|pruebas?|ejemplos?|muestras?|de mentira)([^a-z\u00e0-\u00ff]|$)/i.test(sebaSaid().said || ""); }
   function runtimeNotes(){
     var n = "";
-    if (sebaLang() === "es") n += "\n\nRuntime note: Seba wrote his last message in Spanish. Write every word of your reply to him in Spanish. A new website opens in Spanish first (lang_default \"es\"), and stays bilingual EN/ES.";
-    else n += "\n\nRuntime note: Seba wrote his last message in English. Write your reply to him in English. A new website opens in English first (lang_default \"en\"), and stays bilingual EN/ES.";
+    if (sebaLang() === "es") n += "\n\nRuntime note: Seba wrote his last message in Spanish. Talk to him in Spanish. A new website opens in Spanish first (lang_default \"es\"), and stays bilingual EN/ES: in every site text \"en\" is plain English and \"es\" is Spanish. Never put Spanish in \"en\".";
+    else n += "\n\nRuntime note: Seba wrote his last message in English. Talk to him in English. A new website opens in English first (lang_default \"en\"), and stays bilingual EN/ES: in every site text \"en\" is plain English and \"es\" is natural Latin American Spanish.";
     if (photoToolOn() && window.AnimatorTemplates && templateTurn()) n += "\n\nRuntime note: photos in TEMPLATE MODE: do NOT send [PHOTO: ...] lines and do not wait for photos. Put a \"search\" in each photo field of the site-json block (3 to 6 plain words naming what the picture shows, the trade's own subject). The app finds the real photos itself.";
     else if (photoToolOn()) n += "\n\nRuntime note: the photo tool is ON in this app. Follow your Connectors protocol: when you need real photos, reply first with [PHOTO: ...] marker lines only, and the app will search Pexels and send you the real photo URLs mapped to your queries.";
     else n += "\n\nRuntime note: the photo tool is OFF (no Pexels key is saved in this app). Do not emit [PHOTO: ...] markers. Use only photo URLs Seba gives you in the chat, or the Pollinations fallback pattern from your Connectors instructions when Seba approves generated images.";
@@ -4569,7 +4569,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
             finish({ reply: t.trim() });
             return;
           }
-          if (d && d.state === "failed") { finish(t ? { reply: t.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true } : { error: gwErrText(d.error), fatal: d.error === "keys_bad" }); return; }
+          if (d && d.state === "failed") { finish(t ? { reply: t.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true } : { error: gwErrText(d.error), fatal: d.error === "keys_bad" || d.error === "busy" || d.error === "daily_limit" /* Claude, Dec 24: every engine is spent; retrying at once only repeats the same failure (loop 1: 5 re-sends) */ }); return; }
           later(document.hidden ? 8000 : 2500);
         });
       }).catch(function () { later(5000); }); /* the door or the network blinked: keep asking */
@@ -6303,7 +6303,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (entry) { entry.qcFailed = true; saveChat(); }
       turnLast = { el: bubbleEl, html: html, idx: idx, qc: { pass: false, live: rep.live, items: rep.blocking.map(function (b) { return { en: b.en, es: b.es }; }) } };
       var fixText = rep.fixPrompt();
-      if (entry && siteJsonOf(entry.text) !== null) fixText += "\n\nThis site was made from your site-json block. Fix these items by changing the site-json fields only, and send the complete corrected site-json block (not html).";
+      if (entry && siteJsonOf(entry.text) !== null) fixText += "\n\nThis site was made from your site-json block. Fix these items by changing the site-json fields only, and send the complete corrected site-json block (not html). Every text stays a pair: \"en\" in English, \"es\" in Spanish. A Spanish problem is fixed in the \"es\" values only, an English problem in the \"en\" values only; never copy one language into the other.";
       stepsTo(4); /* UR4: a fix round goes back — the polishing is named, not silent */
       chatLog.push({ role: "user", text: fixText, kind: "qc", n: rep.blocking.length, id: newMsgId() });
       saveChat();
