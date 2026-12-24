@@ -2,7 +2,7 @@
    He writes "car":{"dust","foam","water","clean","after"} (a short line each) and the usual business, services, process and contact. Pictures and movement: scenes/wash.js + scenes/wash/ */
 (function (root) {
   "use strict";
-  var VER = 1, BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/";
+  var VER = 2, BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/";
   var FONTS = { modern: ["Archivo", "Archivo:wdth,wght@118,500;118,700"], editorial: ["Familjen Grotesk", "Familjen+Grotesk:wght@500;700"], warm: ["Bricolage Grotesque", "Bricolage+Grotesque:wght@500;700"], classic: ["Unbounded", "Unbounded:wght@400;700"] };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function pair(p) { if (typeof p === "string") p = { en: p, es: p }; p = p || {}; return { en: String(p.en || p.es || "").trim(), es: String(p.es || p.en || "").trim() }; }

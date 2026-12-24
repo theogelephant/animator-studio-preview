@@ -365,13 +365,13 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
-<script src="designs/film.js?v=33"></script>
+<script src="designs/film.js?v=34"></script>
 <script src="designs/estate.js?v=7"></script>
 <script src="designs/climb.js?v=3"></script>
 <script src="designs/rewind.js?v=1"></script>
 <script src="designs/heat.js?v=1"></script>
-<script src="designs/flip.js?v=1"></script>
-<script src="designs/wash.js?v=1"></script>
+<script src="designs/flip.js?v=2"></script>
+<script src="designs/wash.js?v=2"></script>
 <script src="designs/shop.js?v=1"></script>
 <script src="designs/bag.js?v=5"></script>
 <script src="designs/roof.js?v=2"></script>
@@ -3246,11 +3246,20 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     for (i = 0; i < src.length; i++) {
       c = src[i];
       if (str) { out += c; if (c === "\\") out += src[++i] || ""; else if (c === '"') str = false; continue; }
-      if (c === '"') { str = true; out += c; continue; }
+      if (c === '"') {
+        /* a "key": straight inside a list: the item forgot its opening bracket, or was closed too early, or the list was never closed */
+        var key = st[st.length - 1] === "]" && /^"([\w.]+)"\s*:/.exec(src.slice(i, i + 60));
+        if (key && /^(name|title|shot)$/.test(key[1])) { out += "{"; st.push("}"); }
+        else if (key && /^(text|note|line|photo|price|unit|from)$/.test(key[1]) && /\}\s*,\s*$/.test(out)) { out = out.replace(/\}\s*,\s*$/, ","); st.push("}"); }
+        else if (key && st.length > 1) { out = out.replace(/,\s*$/, ""); while (st.length > 1) out += st.pop(); out += ","; }
+        str = true; out += c; continue;
+      }
       if (c === "{" || c === "[") { st.push(c === "{" ? "}" : "]"); out += c; continue; }
       if (c === "}" || c === "]") {
         if (st.indexOf(c) < 0) continue;
         if (st.length === 1 && /^\s*,\s*"/.test(src.slice(i + 1))) continue;
+        /* one bracket too many after an item, and the list goes on */
+        if (c === "}" && st[st.length - 1] === "]" && /^\s*(,\s*(\{|"(name|title|shot|text|note|line|photo|price|unit|from)"\s*:)|\])/.test(src.slice(i + 1))) continue;
         while (st[st.length - 1] !== c) out += st.pop();
         out += st.pop(); if (!st.length) break; continue;
       }
@@ -3258,11 +3267,46 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     return out.replace(/,\s*([}\]])/g, "$1");
   }
+  /* Claude, Dec 24, 2026: the free engine writes the right words and loses count of its brackets, and then services, steps or prices
+     fall off the page. This reads the block by its key names in the order they come and ignores the brackets. Only used when the block does not parse. */
+  function flatSite(src){
+    var tk = [], re = /"((?:[^"\\]|\\[\s\S])*)"|[{}\[\]:,]|-?\d+(?:\.\d+)?|true|false|null/g, m, i;
+    var ROOT = /^(business|look|look\.moves|film|hero|story|services|process|process_title|gallery|prices|contact|sample|lang_default|template|prepared|proofed|reviews|stats|instagram|web3forms_key|language|trade_key)$/, LIST = /^(film|services|process|gallery|prices)$/, PIC = /^(search|url|src|alt|credit|author|position|focus)$/;
+    while ((m = re.exec(src))) {
+      if (m[1] === undefined) { tk.push({ p: m[0] }); continue; }
+      try { tk.push({ s: JSON.parse('"' + m[1].replace(/[\u0000-\u001f]/g, " ") + '"') }); } catch (e) { tk.push({ s: m[1] }); }
+    }
+    var o = {}, top = "", item = null, pic = null, leaf = null, isKey = function (n) { return tk[n] && tk[n].s !== undefined && tk[n + 1] && tk[n + 1].p === ":"; };
+    var val = function (n) { var t = tk[n]; if (!t) return null; if (t.s !== undefined) return t.s; if (t.p === "true" || t.p === "false") return t.p === "true"; return /^-?\d/.test(t.p) ? +t.p : null; };
+    var many = function (n) { var a = []; for (; tk[n] && tk[n].p !== "]" && !isKey(n); n++) if (tk[n].s !== undefined || /^-?\d/.test(tk[n].p)) a.push(val(n)); return a; };
+    var put = function (at, k, n) { var t = tk[n] || {}, x; if (t.p === "{") { x = at[k] && typeof at[k] === "object" ? at[k] : (at[k] = {}); if (isKey(n + 1) && !/^(en|es)$/.test(tk[n + 1].s)) pic = x; else leaf = x; } else if (t.p === "[") at[k] = many(n + 1); else if ((x = val(n)) !== null && (at[k] === undefined || at[k] === null)) at[k] = x; };
+    for (i = 0; i < tk.length; i++) {
+      if (!isKey(i)) continue;
+      var k = tk[i].s, n = i + 2;
+      if (ROOT.test(k) && !(k === "story" && top === "hero")) {
+        top = k; item = pic = leaf = null;
+        if (LIST.test(k)) { if (!Array.isArray(o[k])) o[k] = []; } else { put(o, k, n); if (tk[n] && tk[n].p === "{") { item = o[k]; pic = null; } }
+        i++; continue;
+      }
+      if (!top) { put(o, k, n); i++; continue; }
+      if (k === "en" || k === "es") { if (leaf && leaf[k] === undefined && val(n) !== null) leaf[k] = val(n); i++; continue; }
+      if (pic && PIC.test(k)) { put(pic, k, n); i++; continue; }
+      if (LIST.test(top) && (!item || (/^(name|title|shot)$/.test(k) && item[k] !== undefined))) { item = {}; pic = null; o[top].push(item); }
+      if (!item) continue;
+      put(item, k, n); i++;
+    }
+    return o;
+  }
+  function siteScore(o){
+    if (!o || !o.business) return 0;
+    var named = function (l, k) { return Array.isArray(l) ? l.filter(function (x) { return x && x[k] && (x[k].en || typeof x[k] === "string"); }).length : 0; };
+    return 1 + 3 * named(o.services, "name") + named(o.process, "title") + named(o.film, "shot") + (Array.isArray(o.services) ? o.services.filter(function (x) { return x && x.price; }).length : 0) + (o.contact ? 1 : 0) + (o.hero ? 1 : 0);
+  }
   function parseLoose(src){
     var o;
     try { o = JSON.parse(src); } catch (e) {
       var tidy = src.replace(/,\s*([}\]])/g, "$1").replace(/[\u201c\u201d]/g, '"');
-      try { o = JSON.parse(tidy); } catch (e2) { try { o = JSON.parse(mendJson(src)); } catch (e3) { throw e2; } if (!o || !o.business || !Array.isArray(o.services) || !o.services.length) throw e2; }
+      try { o = JSON.parse(tidy); } catch (e2) { try { o = JSON.parse(mendJson(src)); } catch (e3) { o = null; } var o2 = flatSite(src); if (o2.contact && siteScore(o2) >= 10 && siteScore(o2) > siteScore(o)) o = o2; if (!o || !o.business || !Array.isArray(o.services) || !o.services.length) throw e2; }
     }
     /* Claude, Dec 24, 2026: small brains write "look.moves" as a top-level key */
     if (o && Array.isArray(o["look.moves"])) {
