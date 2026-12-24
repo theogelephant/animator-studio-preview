@@ -109,6 +109,20 @@
       ],
       contact: [p("Save your table", "Aparte su mesa"), p("Reserve your table", "Reserve su mesa")]
     },
+    /* roofers: three short beats that go over the storm film (the loose shingle at night, the bare wood at dawn, the finished roof at sunrise). No promises, no storm or insurance claims */
+    roofing: {
+      head: [p("New roofs and repairs", "Techos nuevos y reparaciones"), p("A roof over the rainy season", "Un techo para la temporada de lluvia"), p("From the old roof to the new one", "Del techo viejo al nuevo")],
+      story: [
+        { t: p("How a new roof happens", "Cómo se hace un techo"), b: [p("It starts with one loose shingle.", "Empieza con una teja suelta."), p("The old roof comes off, down to the wood.", "Quitamos el techo viejo, hasta la madera."), p("Good morning, new roof.", "Buenos días, techo nuevo.")] },
+        { t: p("One roof, step by step", "Un techo, paso a paso"), b: [p("The wind finds the old shingles first.", "El viento encuentra las tejas viejas."), p("First we look at the wood below.", "Primero, a mirar la madera."), p("Morning, and a new roof.", "Amanece, con techo nuevo.")] },
+        { t: p("From the first call to the ridge", "De la primera llamada a la cumbrera"), b: [p("You hear it before you see it.", "Se oye antes de verse."), p("Old shingles off, bare wood out.", "Fuera las tejas viejas, queda la madera."), p("Then the sun comes up on it.", "Y le sale el sol encima.")] }
+      ],
+      steps: [
+        [p("Call or text", "Llame o escriba"), p("Tell us what you see, inside or out.", "Díganos qué ve, por dentro o por fuera."), p("We go up and look", "Subimos a mirar"), p("You get photos and a written price.", "Recibe fotos y un precio por escrito."), p("You pick the color", "Usted escoge el color"), p("Then we agree on a day to start.", "Después acordamos el día para empezar.")],
+        [p("Send a photo", "Mande una foto"), p("A stain on the ceiling is enough.", "Con una mancha en el techo basta."), p("We measure the roof", "Medimos el techo"), p("The price comes in writing.", "El precio va por escrito."), p("We install the roof", "Ponemos el techo nuevo"), p("Wood, underlayment, then the shingles.", "Madera, membrana y después las tejas.")]
+      ],
+      contact: [p("Tell us about your roof", "Cuéntenos de su techo"), p("Ask us to look at it", "Pídanos que lo miremos")]
+    },
     bakery: {
       head: [p("Fresh bread, warm from the oven", "Pan fresco, recién salido del horno"), p("Pastries for the morning, cakes for the party", "Pastelitos para la mañana, cakes para la fiesta"), p("Stop in for bread and coffee", "Pase por pan y café")],
       story: [
@@ -149,7 +163,7 @@
       contact: [p("Get your free estimate", "Pida su presupuesto gratis")]
     }
   };
-  var ALIAS = { "auto detailing": "pressure washing", pool: "pressure washing", "tree service": "landscaping", fencing: "landscaping", roofing: "remodeling", tile: "remodeling", barber: "salon" };
+  var ALIAS = { "auto detailing": "pressure washing", pool: "pressure washing", "tree service": "landscaping", fencing: "landscaping", tile: "remodeling", barber: "salon" };
   /* the words the checker blocks as claims, plus the broken bits small brains write */
   var CLAIM = /\b(best|the finest|finest|top[- ]notch|#1|number one|perfect\w*|perfecci|expert\w*|certif\w*|licensed|insured|spotless|impecabl\w*|premium|high[- ]quality|alta calidad|hand[- ]?made|by hand|a mano|hech[ao]s? en casa|caser[ao]s?|homemade|authentic\w*|aut[eé]ntic\w*|secret|secret[ao]|family recipe|receta(s)? (de la )?familia|generation\w*|generaci\w*|tradition\w*|tradici\w*|guarantee\w*|garantiz\w*|same[- ]day|24\/7|eco[- ]friendly|ecol[oó]gic\w*|magic|magia|la mejor|el mejor|los mejores|las mejores|famous|famos[ao]s?|hand[- ]kneaded|amasad[ao]s? a mano|kneaded by hand|from scratch|desde cero)\b|\b\d{1,2}\s?(am|a\.m\.)\b|\b(\d+|one|two|three|a few|an?|uno|una|dos|tres|pocas|pocos)\s+(or\s+\w+\s+|o\s+\w+\s+)?(hours?|days?|minutes?|weeks?|horas?|d[ií]as?|minutos?|semanas?)\b/i;
 
@@ -161,10 +175,11 @@
     remodeling: [r(/bath|ba[nñ]o/i, 8000, 18000), r(/kitchen|cocina/i, 15000, 45000), r(/cabinet|gabinete/i, 4000, 12000), r(/counter|encimera/i, 2500, 6000), r(/tile|floor|piso|losa/i, 6, 14, "per sq ft", "por pie cuadrado")],
     salon: [r(/gel/i, 35, 50), r(/pedi/i, 45, 65), r(/acryl|acr[ií]l/i, 55, 80), r(/art|dise[nñ]o/i, 10, 25), r(/dip|inmersi/i, 45, 60)],
     cleaning: [r(/deep|profunda/i, 220, 350), r(/move|mudanza/i, 250, 400), r(/office|oficina/i, 150, 300), r(/kitchen|bath|cocina|ba[nñ]o/i, 90, 150), r(/regular|standard|weekly|semanal/i, 120, 180)],
+    roofing: [r(/repair|leak|reparaci|goter|fuga/i, 350, 900, "per repair", "por reparación"), r(/gutter|canal/i, 8, 16, "per linear ft", "por pie lineal"), r(/inspec/i, 100, 250, "per visit", "por visita"), r(/skylight|claraboya|tragaluz/i, 1200, 2800, "each", "cada uno"), r(/metal/i, 10, 18, "per sq ft", "por pie cuadrado"), r(/tile roof|tejas? de (barro|concreto|cemento)/i, 12, 22, "per sq ft", "por pie cuadrado"), r(/flat|plano/i, 6, 12, "per sq ft", "por pie cuadrado"), r(/roof|shingle|techo|teja/i, 5, 9, "per sq ft", "por pie cuadrado")],
     restaurant: [r(/./, 5, 70)],
     painting: [r(/interior/i, 2, 4, "per sq ft", "por pie cuadrado"), r(/exterior/i, 3000, 7000, "per house", "por casa"), r(/cabinet|gabinete/i, 1800, 4000), r(/drywall/i, 150, 400), r(/wash|lavado|prep/i, 200, 400)]
   };
-  var UNIT = { remodeling: p("per project", "por proyecto"), salon: p("per service", "por servicio"), cleaning: p("per visit", "por visita"), "pressure washing": p("per job", "por trabajo"), landscaping: p("per job", "por trabajo"), painting: p("per job", "por trabajo"), restaurant: p("per plate", "por plato"), bakery: p("each", "cada uno") };
+  var UNIT = { roofing: p("per job", "por trabajo"), remodeling: p("per project", "por proyecto"), salon: p("per service", "por servicio"), cleaning: p("per visit", "por visita"), "pressure washing": p("per job", "por trabajo"), landscaping: p("per job", "por trabajo"), painting: p("per job", "por trabajo"), restaurant: p("per plate", "por plato"), bakery: p("each", "cada uno") };
   function num(v) { var m = /([0-9][0-9,]*(\.[0-9]+)?)/.exec(String(v || "")); return m ? parseFloat(m[1].replace(/,/g, "")) : NaN; }
   function money(n) { return "$" + (n % 1 ? n.toFixed(2) : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")); }
   function fixPrices(fill, key) {
@@ -194,12 +209,12 @@
   var PAL = {
     "pressure washing": ["#2e86c1", "#17a2b8", "#1f6f8b", "#3fb3d3"], landscaping: ["#4f8a3a", "#7aa83b", "#2f6b4f", "#c08a2d"],
     remodeling: ["#b0844f", "#3d5a6c", "#8c5e3c", "#5a6b4e"], salon: ["#c76b7e", "#a85a8a", "#d08a6f", "#7a4e8c"],
-    cleaning: ["#2fa39a", "#4a90c2", "#7ab648", "#e0822f"], painting: ["#bf4e2a", "#2f6fb0", "#d9a21b", "#3f8f6b", "#8e3b6e"],
+    roofing: ["#ffc23d", "#f08a3c", "#e2683c", "#6fb1d6"], cleaning: ["#2fa39a", "#4a90c2", "#7ab648", "#e0822f"], painting: ["#bf4e2a", "#2f6fb0", "#d9a21b", "#3f8f6b", "#8e3b6e"],
     restaurant: ["#b8462e", "#c9802b", "#7a2e2e", "#3e6b48"], bakery: ["#d98aa0", "#c98a4b", "#e0b04f", "#8a5a3c"]
   };
   var FONTS_ALL = ["editorial", "classic", "warm", "modern"];
   var NAME_WORD = ["Alondra", "Ceiba", "Marea", "Brisa Sur", "Palmar", "Arrecife", "Mangle", "Cayo Luz", "Guayacán", "Colibrí", "Caracol", "Bahía Norte", "Jagüey", "Ámbar", "Sabal", "Corales", "Mamey", "Carey", "Garza", "Flamboyán", "Malecón", "Cenote", "Anón", "Ola Verde", "Manatí", "Sargazo", "Bucare", "Cocuyo", "Orquídea"];
-  var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), steakhouse: p("Steakhouse", "Parrilla"), bakery: p("Bakery", "Panadería"), "t-shirts": p("Tees", "Camisetas"), handbags: p("Handbags", "Bolsos") };
+  var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), steakhouse: p("Steakhouse", "Parrilla"), bakery: p("Bakery", "Panadería"), roofing: p("Roofing", "Techos"), "t-shirts": p("Tees", "Camisetas"), handbags: p("Handbags", "Bolsos") };
   /* Claude, Dec 24, 2026: a color or a business name Seba typed always wins over the variety below
      ("con color azul" came back purple). The newest message that names one wins, and in it the first color. English or Spanish, or a #hex. */
   var ASK_COLORS = [["#1f3a5f", "navy|dark blue|azul marino|azul oscuro"], ["#4fa3d1", "sky blue|light blue|celeste|azul claro"], ["#2563b0", "blue|azul|azules"], ["#1f8a8a", "teal|turquoise|turquesa"], ["#2f7d4f", "green|verde|verdes"], ["#b3272d", "red|rojo|roja|rojos"], ["#7a1f33", "burgundy|maroon|wine red|vino tinto|guinda"], ["#d9622b", "orange|naranja|anaranjado"], ["#d9a21b", "yellow|gold|golden|amarillo|amarilla|dorado|dorada"], ["#6d4a9c", "purple|violet|morado|morada|violeta"], ["#c9507f", "pink|rosado|rosada|rosa"], ["#7a5236", "brown|marron|cafe"], ["#24272c", "black|negro|negra"], ["#6b7280", "gray|grey|gris"]];
