@@ -6898,6 +6898,23 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (t === lastTestNote) return;
     lastTestNote = t;
     var box = document.getElementById("tc-msgs"); if (!box) return; var d = document.createElement("div"); d.className = "tmsg testnote"; d.style.cssText = "font:12px/1.4 monospace;opacity:.7;margin:6px 0"; d.textContent = t; box.appendChild(d); }
+  /* Claude, Dec 24, 2026: what the trade already decides is not left to the model.
+     Light and photo story on the moves list, and the story mode (wipe only for cleaning trades). */
+  var LIGHT_BY_TRADE = { restaurant: "noon-to-night", bakery: "morning-to-gold", landscaping: "morning-to-gold", "tree service": "morning-to-gold", roofing: "morning-to-gold", fencing: "morning-to-gold", pool: "morning-to-gold" };
+  var STORY_BY_TRADE = { "pressure washing": "wash", pool: "wash", "auto detailing": "wash", cleaning: "wash" };
+  function fixLookByTrade(fill, key){
+    if (!fill || !key) return;
+    var wipe = /^(pressure washing|cleaning|pool|auto detailing)$/.test(key);
+    if (fill.story && typeof fill.story === "object") fill.story.mode = wipe ? "wipe" : "sketch";
+    var mv = fill.look && Array.isArray(fill.look.moves) ? fill.look.moves : null;
+    if (!mv) return;
+    var light = LIGHT_BY_TRADE[key] || "daylight", story = STORY_BY_TRADE[key] || "brush";
+    var food = key === "restaurant" || key === "bakery";
+    for (var i = 0; i < mv.length; i++) {
+      if (/^(noon-to-night|candlelight|morning-to-gold|daylight)$/.test(mv[i])) mv[i] = (mv[i] === "candlelight" && key === "restaurant") ? "candlelight" : light;
+      else if (/^(burn|wash|brush)$/.test(mv[i])) mv[i] = (mv[i] === "burn" && food) ? "burn" : story;
+    }
+  }
   function resolveSitePhotos(reply, cb){
     var src = siteJsonOf(reply), fill;
     try { fill = parseLoose(src); } catch (e) { cb(reply); return; }
@@ -6906,7 +6923,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var siteT = tradeInfo(B0.trade); if (siteT && !siteT.known) siteT = null;
     var saidN = deacc(sebaSaid().said || ""), siteRe = null;
     if (siteT) TRADES_P.forEach(function (tp) { if (tp[0] === siteT.key) siteRe = tp[1]; });
+    /* Claude, Dec 24, 2026: "kitchen and bath remodeler" read as a restaurant ask (kitchen) and
+       picked food photos for a remodeler. When Seba's words also fit the site's own trade, that trade wins. */
+    if (askT && siteT && askT.key !== siteT.key && siteRe && siteRe.test(saidN)) askT = siteT;
+    /* Claude, Dec 24, 2026: the PC brain sometimes labels the right site with the wrong trade
+       (a Cuban restaurant as "cleaning", a steakhouse as "other"). When the site's own service
+       words fit the trade Seba asked for, keep the site and fix the label. */
+    if (askT && (!siteT || (askT.key !== siteT.key && !(siteRe && siteRe.test(saidN))))) {
+      var svcTxt = deacc(JSON.stringify(fill.services || []) + " " + JSON.stringify(fill.hero || {})), fitN = 0;
+      askT.words.forEach(function (w) { if (w.length > 2 && hasWord(svcTxt, w)) fitN++; });
+      if (fitN >= 2) { B0.trade = askT.key; siteT = askT; }
+    }
     if (askT && siteT && askT.key !== siteT.key && !(siteRe && siteRe.test(saidN))) { cb(null, "wrong:" + askT.key + ":" + siteT.key); return; }
+    fixLookByTrade(fill, (siteT || askT || {}).key || "");
     if (askT && !siteT) B0.trade = askT.key; /* no usable trade in the block: the one Seba asked for */
     prepFacts(fill);
     prepPhotos(fill);
