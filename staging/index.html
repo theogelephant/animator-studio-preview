@@ -366,6 +366,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
 <script src="designs/film.js?v=11"></script>
+<script src="designs/shop.js?v=1"></script>
 <script src="designs/bag.js?v=5"></script>
 <script src="designs/roof.js?v=2"></script>
 <script src="linebank.js?v=8"></script>
@@ -3295,6 +3296,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (dKey === "other" && window.AnimatorStories && AnimatorStories["storm-to-sunrise"] && AnimatorStories["storm-to-sunrise"].fits(fillObj)) dKey = "roofing";
       /* a film the Animator directed himself, from the photo shelf (Claude, Dec 24, 2026, designs/film.js) */
       if (window.AnimatorFilm && AnimatorFilm.fits(fillObj)) dKey = "film";
+      /* an online store he laid out himself from the client's own product list (Claude, Dec 24, 2026, designs/shop.js) */
+      if (window.AnimatorShop && AnimatorShop.fits(fillObj)) dKey = "shop";
       /* the moves kit draws every trade that has no design of its own (Seba, Dec 23: 3D in every website) */
       var dFn = D0[dKey] || D0[dKey.replace(/\s+/g, "-")] || D0.kit;
       /* a story that cannot show what this shop sells steps aside for the kit (a bread shop never shows desserts it does not make) */
@@ -4150,6 +4153,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var n = "";
     if (sebaLang() === "es") n += "\n\nRuntime note: Seba wrote his last message in Spanish. Talk to him in Spanish. A new website opens in Spanish first (lang_default \"es\"), and stays bilingual EN/ES: in every site text \"en\" is plain English and \"es\" is Spanish. Never put Spanish in \"en\".";
     else n += "\n\nRuntime note: Seba wrote his last message in English. Talk to him in English. A new website opens in English first (lang_default \"en\"), and stays bilingual EN/ES: in every site text \"en\" is plain English and \"es\" is natural Latin American Spanish.";
+    /* a store with a product list: only the store note, the other notes are for sites that sell services (Claude, Dec 24, 2026) */
+    if (window.AnimatorShop && templateTurn() && AnimatorShop.wants(sebaSaid().said)) return n + AnimatorShop.note(sebaSaid().said);
     if (photoToolOn() && window.AnimatorTemplates && templateTurn()) n += "\n\nRuntime note: photos in TEMPLATE MODE: do NOT send [PHOTO: ...] lines and do not wait for photos. Put a \"search\" in each photo field of the site-json block (3 to 6 plain words naming what the picture shows, the trade's own subject). The app finds the real photos itself.";
     else if (photoToolOn()) n += "\n\nRuntime note: the photo tool is ON in this app. Follow your Connectors protocol: when you need real photos, reply first with [PHOTO: ...] marker lines only, and the app will search Pexels and send you the real photo URLs mapped to your queries.";
     else n += "\n\nRuntime note: the photo tool is OFF (no Pexels key is saved in this app). Do not emit [PHOTO: ...] markers. Use only photo URLs Seba gives you in the chat, or the Pollinations fallback pattern from your Connectors instructions when Seba approves generated images.";
@@ -4537,6 +4542,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         headers: { "Content-Type": "application/json", "X-Access-Code": getGwCode() }, body: body }).catch(function () {});
     } catch (e) {}
   }
+  /* a store answer starts inside its block (designs/shop.js, join) */
+  function shopLead(){ return !!(window.AnimatorShop && !contState && templateTurn() && AnimatorShop.wants(sebaSaid().said)); }
+  function shopText(t){ return shopLead() ? AnimatorShop.join(t) : t; }
   function gwMessages(){
     var msgs = [];
     for (var i = 0; i < chatLog.length; i++) {
@@ -4564,6 +4572,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         }
       }
     }
+    if (shopLead()) { while (msgs.length && msgs[msgs.length - 1].role === "assistant") msgs.pop(); msgs.push({ role: "assistant", content: AnimatorShop.lead() }); }
     return msgs;
   }
   /* Door timing (Dec 16 fix): the door streams keep-alives while it
@@ -4617,7 +4626,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         if (res.status === 401 || res.status === 403) { finish({ error: tt("gwCodeErr"), fatal: true }); return; }
         if (res.status === 404) { finish(seen ? { reply: seen.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true } : { error: tt("gwBusy") }); return; }
         return res.json().then(function (d) {
-          var t = (d && d.text) || "";
+          var t = shopText((d && d.text) || "");
           if (t && t !== seen) { if (!seen) setStage("stAnswering"); seen = t; sinkText(t); }
           if (d && d.state === "done") {
             if (!t.trim()) { finish({ error: tt("gwBusy") }); return; }
@@ -4739,11 +4748,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         if (t) {
           if (!acc) setStage("stAnswering");
           acc += t;
-          sinkText(acc);
+          sinkText(shopText(acc));
         }
       }, bump).then(function () {
         if (settled) return;
-        var reply = acc.trim();
+        var reply = shopText(acc).trim();
         if (!reply) { finish({ error: gwErrText(streamErr), fatal: streamErr === "keys_bad" }); return; }
         if (streamErr === "cut") { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
         finish({ reply: reply });
@@ -6322,6 +6331,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     stepsTo(2); /* UR4: a complete build is in hand — the writing phase is reached (the raw-html and continuation paths land here) */
     var facts = [];
     for (var fi = 0; fi < chatLog.length; fi++) if (chatLog[fi].role === "user" && !chatLog[fi].kind) facts.push(chatLog[fi].text);
+    if (window.AnimatorShop && /data-object="shop"/.test(html || "")) facts.push(AnimatorShop.facts()); /* the client's own list counts as said */
     /* Run 7 (Dec 18, 2026): the generator writes the Spanish price
        backwards in its own text ("$149 desde" instead of "Desde $149")
        and the checker then blocks the build for its own wording (prompts
@@ -7009,6 +7019,12 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function resolveSitePhotos(reply, cb){
     var src = siteJsonOf(reply), fill;
     try { fill = parseLoose(src); } catch (e) { cb(reply); return; }
+    /* a store: names, prices and photos come from the client's list, so nothing is searched and no stock line is put in */
+    if (window.AnimatorShop && AnimatorShop.wants(sebaSaid().said)) {
+      if (!AnimatorShop.fits(fill)) { if (window.ANIMATOR_BATCH) testNote("[test only] store block missing or too thin"); cb(null, 'wrong:store built with the "shop" field (look, opening, page with at least 2 shelves):page without it'); return; }
+      AnimatorShop.complete(fill); prepLangDefault(fill, sebaLang()); fill.sample = false; fill.prepared = true;
+      cb(reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; })); return;
+    }
     /* run 6: the site must be the business Seba asked for (a barber turn once came back as a cleaning site) */
     var askT = tradeInfo(sebaSaid().said || ""); if (askT && !askT.known) askT = null; var B0 = fill.business = fill.business || {};
     var siteT = tradeInfo(B0.trade); if (siteT && !siteT.known) siteT = null;

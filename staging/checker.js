@@ -1912,7 +1912,7 @@
     if (mismatch.length) add(WARN, "tel-mismatch",
       "A call button dials a different number than the one shown.", "Un botón de llamar marca un número distinto al que se muestra.",
       "Make every tel: link dial exactly the phone number shown on the page.", mismatch);
-    if (!tels.length) add(BLOCK, "no-call",
+    if (!tels.length && !(/data-object="shop"/.test(html) && /href="mailto:/.test(html))) add(BLOCK, "no-call",
       "There is no tap-to-call button.", "No hay botón para llamar.",
       "Add tap-to-call links (tel:) in the hero, the sticky phone bar and the footer.", []);
 
@@ -2761,6 +2761,8 @@
     /* Claude, Dec 24, 2026: a story page (one 3D object, html data-object) brings its own scene
        instead of photo prints, so the photo count and the hero-photo warning do not apply to it. */
     if (/<html[^>]*\sdata-object=["'][a-z0-9-]+["']/i.test(String(html || ""))) issues = issues.filter(function (x) { return x.id !== "no-photos" && x.id !== "hero-photo"; });
+    /* an online store sells through its cart and answers by email: it has no phone, opening hours or walk-in address to show */
+    if (/<html[^>]*\sdata-object="shop"/.test(String(html || "")) && /data-cart/.test(html) && /href="mailto:/.test(html)) issues = issues.filter(function (x) { return x.id !== "contact-incomplete" && x.id !== "sticky-call"; });
     return makeReport(issues, st.mode, live);
   }
 
