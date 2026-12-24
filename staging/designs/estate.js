@@ -2,7 +2,7 @@
    He writes "yard":{"sky","fall","before","mow","after"} (a short line each) and the usual business, services, process and contact. Pictures and movement: scenes/yard.js + scenes/yard/ */
 (function (root) {
   "use strict";
-  var VER = 5, BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/";
+  var VER = 7, BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/";
   var FONTS = { editorial: ["Playfair Display", "Playfair+Display:wght@400;500", "Figtree"], classic: ["Cormorant Garamond", "Cormorant+Garamond:wght@500;600", "Figtree"], modern: ["Fraunces", "Fraunces:opsz,wght@9..144,400", "Figtree"], warm: ["Fraunces", "Fraunces:opsz,wght@9..144,400", "Figtree"] };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function pair(p) { if (typeof p === "string") p = { en: p, es: p }; p = p || {}; return { en: String(p.en || p.es || "").trim(), es: String(p.es || p.en || "").trim() }; }
