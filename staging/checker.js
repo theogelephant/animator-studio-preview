@@ -2234,6 +2234,7 @@
     }
     function words(s) { return (s.toLowerCase().match(/[a-záéíóúñü']+/g) || []); }
     function isEnglish(s, brandWords) {
+      if (/^\S+@\S+$/.test(String(s).trim())) return false; /* Claude, Dec 24: "contact@name.com" is an address, not untranslated text */
       var w = words(s).filter(function (x) { return brandWords.indexOf(x) < 0; });
       if (!w.length) return false;
       var en = 0, es = 0;

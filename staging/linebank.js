@@ -279,7 +279,11 @@
   var roofSaid = "";
   /* what Seba typed himself is his to say */
   function roofNo(t) { var m = ROOF_NO.exec(t || ""); return !!m && roofSaid.indexOf(m[0].toLowerCase()) < 0; }
-  function roofBad(t) { return !t || typeof t !== "object" || bad(t) || roofNo(t.en) || roofNo(t.es); }
+  /* the brain sometimes writes one language in both places */
+  function twin(t) { return !!t && typeof t === "object" && String(t.en || "").trim().toLowerCase() === String(t.es || "").trim().toLowerCase(); }
+  /* names in the order of PR.roofing */
+  var ROOF_NAME = [p("Leak repair", "Reparación de goteras"), p("Gutters", "Canaletas"), p("Roof inspection", "Inspección de techo"), p("Skylights", "Tragaluces"), p("Metal roof", "Techo de metal"), p("Tile roof", "Techo de tejas de barro"), p("Flat roof", "Techo plano"), p("Shingle roof", "Techo de tejas")];
+  function roofBad(t) { return !t || twin(t) || typeof t !== "object" || bad(t) || roofNo(t.en) || roofNo(t.es); }
   function roofer(fill, beats, said) {
     roofSaid = (Array.isArray(said) ? said.join(" ") : String(said || "")).toLowerCase();
     var n = 0, H = fill.hero || {}, city = (fill.business || {}).city || "", nm = function (o) { return ((o.name || {}).en || "") + " " + ((o.name || {}).es || ""); };
@@ -293,6 +297,7 @@
     /* one job, one line: a price row for a job that is already in the services gives its price to it */
     var used = {}, S = (fill.services || []).filter(function (s) { return s && s.name; }), P = (fill.prices || []).filter(function (s) { return s && s.name; });
     S.forEach(function (s) {
+      if (typeof s.name === "string" || twin(s.name)) { if (typeof s.name === "string") s.name = p(s.name, s.name); var j = hit(s); if (j >= 0 && !/^metal$/i.test(s.name.en)) { s.name = ROOF_NAME[j]; n++; } }
       var i = hit(s), x = PR.roofing[i], t = ROOF_TXT.filter(function (r) { return r[0].test(nm(s)); })[0];
       if (roofBad(s.text) || /^(ask us about|ask for the|preg[uú]nt)/i.test(s.text.en)) { s.text = t ? t[1] : p("Ask us and we go up and look.", "Pregúntenos y subimos a mirar."); n++; }
       if (i < 0 || fill.sample === false) return; var row = P.filter(function (q) { return hit(q) === i; })[0], v = num((row || s).price);
@@ -300,7 +305,7 @@
       s.price = money(v >= x.lo && v <= x.hi ? v : x.lo); s.unit = x.unit; s.from = true; n++;
     });
     if (fill.sample !== false) fill.prices = P.filter(function (q) { var i = hit(q); return i < 0 || !used[i]; });
-    fill.prices && fill.prices.forEach(function (q) { if (q.note && (roofBad(q.note) || /^(ask for the|pregunte)/i.test(q.note.en))) delete q.note; });
+    fill.prices && fill.prices.forEach(function (q) { var j = hit(q); if (j >= 0 && twin(q.name)) q.name = ROOF_NAME[j]; if (q.note && (roofBad(q.note) || /^(ask for the|pregunte)/i.test(q.note.en))) delete q.note; });
     return n;
   }
   function apply(fill, key, said) {
