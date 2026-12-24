@@ -6,7 +6,7 @@
    Same site-json as every other design. Small fields it reads: look.color (or look.accent), look.variant (0-2, another set of wall colors).
    render(fill, opts) -> html. Engine: scenes/paint.js. Real room pieces: scenes/room/*.webp (Pexels 6373655). */
 (function (root) {
-  var SCENE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "1";
+  var SCENE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/", VER = "2";
   var BOXES = {"rug": [0.1055, 0.8357, 0.5182, 0.9591], "sofa": [0.795, 0.5303, 1.0, 0.8337], "plant": [0.0645, 0.2072, 0.27, 0.7328], "chairL": [0.0273, 0.5658, 0.2495, 0.863], "chairR": [0.2373, 0.5576, 0.4445, 0.8248]};
   var SHADES = ["#3f5d56", "#a9563c", "#27405e", "#7d6a86", "#8a6a2f", "#5d6b3c", "#8c4350"];
   var FONTS = [["Bricolage Grotesque", "600;700;800", "Instrument Sans", "400;600", 700, "-.04em"], ["Familjen Grotesk", "600;700", "Familjen Grotesk", "400;500;700", 700, "-.045em"], ["Hanken Grotesk", "700;800", "Hanken Grotesk", "400;600", 800, "-.045em"]];
