@@ -2,7 +2,7 @@
    He writes "car":{"dust","foam","water","clean","after"} (a short line each) and the usual business, services, process and contact. Pictures and movement: scenes/wash.js + scenes/wash/ */
 (function (root) {
   "use strict";
-  var VER = 2, BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/";
+  var VER = 3, BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/";
   var FONTS = { modern: ["Archivo", "Archivo:wdth,wght@118,500;118,700"], editorial: ["Familjen Grotesk", "Familjen+Grotesk:wght@500;700"], warm: ["Bricolage Grotesque", "Bricolage+Grotesque:wght@500;700"], classic: ["Unbounded", "Unbounded:wght@400;700"] };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function pair(p) { if (typeof p === "string") p = { en: p, es: p }; p = p || {}; return { en: String(p.en || p.es || "").trim(), es: String(p.es || p.en || "").trim() }; }
@@ -40,7 +40,7 @@
     var c1 = function (x) { return Math.min(1, Math.max(0, x)); }, sm = function (x) { x = c1(x); return x * x * (3 - 2 * x); }, sec = one("#film"), caps = {}; q("[data-c]").forEach(function (c) { caps[c.getAttribute("data-c")] = c; });
     function word() { return L() === "es" ? "l\u00e1vame" : "wash me"; }
     W.Wash = function () {
-      if (W.__y || !W.SebaWash || calm) return; W.__y = 1; var F, film = W.__film, t = 0, v = 1, now = 0, last = 0, dead = false; H.classList.add("s3");
+      if (W.__y || !W.SebaWash || calm) return; W.__y = 1; var F, film = W.__film, t = 0, v = 1, now = 0, slow = .016, eased = 0, last = 0, dead = false; H.classList.add("s3");
       function off() { dead = true; H.classList.remove("s3"); }
       try { F = W.SebaWash.create({ canvas: one("#cv"), base: cfg.base, hand: "Gochi Hand" }); } catch (e) { console.warn("wash: " + e.message); } if (!F) return off(); W.__pen = function () { F.write(word()); if (t >= 13.5) paint(); };
       function win(k, a, b) { var c = caps[k]; if (!c) return; var o = (a < 0 ? 1 : sm((t - a) / .5)) * (1 - sm((t - b) / .45)); c.style.opacity = o; c.style.visibility = o > .01 ? "visible" : "hidden"; c.style.transform = "translateY(" + (a < 0 ? 0 : 24 * (1 - sm((t - a) / .7))) + "px)"; }
@@ -50,7 +50,7 @@
         win("dust", -1, 3.4); win("foam", 5.7, 7.4); win("water", 8.7, 10.1); win("clean", 10.6, 11.9); win("after", 12.4, 99);
         H.classList.toggle("down", t > 3.7); H.classList.toggle("white", t > 5.1 && t < 8.3);
       }
-      function loop(ms) { if (dead) return; requestAnimationFrame(loop); var dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms; now += dt; var r = sec.getBoundingClientRect(); if (r.bottom < 0 || document.hidden) return; if (t >= 13.5 && now > t + 3) return; step(dt); paint(); }
+      function loop(ms) { if (dead) return; requestAnimationFrame(loop); var raw = (ms - last) / 1000 || .016, dt = Math.min(.12, raw); last = ms; if (raw < .5) slow += (raw - slow) * .1; if (slow > .034 && !eased && now > .6) { eased = 1; F.size(.6); } now += dt; var r = sec.getBoundingClientRect(); if (r.bottom < 0 || document.hidden) return; if (t >= 13.5 && now > t + 3) return; step(dt); paint(); }
       /* it plays by itself, a scroll only hurries it */
       function step(dt) { var r = sec.getBoundingClientRect(), g = c1(-r.top / Math.max(1, r.height - innerHeight)); v += ((g > .05 ? 1.9 : 1) - v) * (1 - Math.exp(-dt * 5)); t = Math.min(13.5, t + v * dt); }
       W.__set = function (T) { t = T; now = T; paint(); return F; }; var lw = innerWidth; addEventListener("resize", function () { if (innerWidth !== lw || innerWidth > 900) { lw = innerWidth; F.size(); paint(); } });
