@@ -3230,9 +3230,31 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     return m && /"(business|name)"\s*:/.test(m[2]) ? m[2] : null;
   }
+  /* Claude, Dec 24, 2026: a free engine that takes over mid-file drops or adds a bracket, or starts the block again
+     after the end. Closes what was left open, drops a bracket that would end the file early, keeps the first whole block. */
+  function mendJson(src){
+    var out = "", st = [], str = false, i, c;
+    for (i = 0; i < src.length; i++) {
+      c = src[i];
+      if (str) { out += c; if (c === "\\") out += src[++i] || ""; else if (c === '"') str = false; continue; }
+      if (c === '"') { str = true; out += c; continue; }
+      if (c === "{" || c === "[") { st.push(c === "{" ? "}" : "]"); out += c; continue; }
+      if (c === "}" || c === "]") {
+        if (st.indexOf(c) < 0) continue;
+        if (st.length === 1 && /^\s*,\s*"/.test(src.slice(i + 1))) continue;
+        while (st[st.length - 1] !== c) out += st.pop();
+        out += st.pop(); if (!st.length) break; continue;
+      }
+      out += c;
+    }
+    return out.replace(/,\s*([}\]])/g, "$1");
+  }
   function parseLoose(src){
     var o;
-    try { o = JSON.parse(src); } catch (e) { o = JSON.parse(src.replace(/,\s*([}\]])/g, "$1").replace(/[\u201c\u201d]/g, '"')); }
+    try { o = JSON.parse(src); } catch (e) {
+      var tidy = src.replace(/,\s*([}\]])/g, "$1").replace(/[\u201c\u201d]/g, '"');
+      try { o = JSON.parse(tidy); } catch (e2) { try { o = JSON.parse(mendJson(src)); } catch (e3) { throw e2; } if (!o || !o.business || !Array.isArray(o.services) || !o.services.length) throw e2; }
+    }
     /* Claude, Dec 24, 2026: small brains write "look.moves" as a top-level key */
     if (o && Array.isArray(o["look.moves"])) {
       o.look = o.look && typeof o.look === "object" ? o.look : {};
