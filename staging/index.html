@@ -365,7 +365,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
-<script src="designs/film.js?v=11"></script>
+<script src="designs/film.js?v=12"></script>
 <script src="designs/shop.js?v=1"></script>
 <script src="designs/bag.js?v=5"></script>
 <script src="designs/roof.js?v=2"></script>
@@ -4543,8 +4543,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     } catch (e) {}
   }
   /* a store answer starts inside its block (designs/shop.js, join) */
-  function shopLead(){ return !!(window.AnimatorShop && !contState && templateTurn() && AnimatorShop.wants(sebaSaid().said)); }
-  function shopText(t){ return shopLead() ? AnimatorShop.join(t) : t; }
+  function leadTool(){ if (contState || !templateTurn()) return null; var said = sebaSaid().said; return window.AnimatorShop && AnimatorShop.wants(said) ? AnimatorShop : window.AnimatorFilm && AnimatorFilm.wants && AnimatorFilm.wants(said) ? AnimatorFilm : null; }
+  function shopLead(){ return !!leadTool(); }
+  function shopText(t){ var L = leadTool(); return L ? L.join(t) : t; }
   function gwMessages(){
     var msgs = [];
     for (var i = 0; i < chatLog.length; i++) {
@@ -4572,7 +4573,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         }
       }
     }
-    if (shopLead()) { while (msgs.length && msgs[msgs.length - 1].role === "assistant") msgs.pop(); msgs.push({ role: "assistant", content: AnimatorShop.lead() }); }
+    if (shopLead()) { while (msgs.length && msgs[msgs.length - 1].role === "assistant") msgs.pop(); msgs.push({ role: "assistant", content: leadTool().lead(sebaSaid().said) }); }
     return msgs;
   }
   /* Door timing (Dec 16 fix): the door streams keep-alives while it
