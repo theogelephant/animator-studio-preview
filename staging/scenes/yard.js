@@ -18,7 +18,7 @@
   var c1 = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x; }, st = function (x) { return sm((x - .28) / .44); }, sm = function (x) { x = c1(x); return x * x * (3 - 2 * x); }, mix = function (a, b, t) { return a + (b - a) * t; };
   function create(cv, o) {
     var gl = cv.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: true }); if (!gl) throw Error("no webgl");
-    var W, H, ph, dpr, base = o.base, tx = {}, NF = 60, NL = 40;
+    var W, H, ph, dpr, base = o.base, tx = {}, NF = 142;
     function prog(v, f) { var p = gl.createProgram(); [[v, 35633], [f, 35632]].forEach(function (x) { var s = gl.createShader(x[1]); gl.shaderSource(s, x[0]); gl.compileShader(s); if (!gl.getShaderParameter(s, 35713)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }); gl.bindAttribLocation(p, 0, "q"); gl.linkProgram(p); var u = {}, n = gl.getProgramParameter(p, 35718); while (n--) { var a = gl.getActiveUniform(p, n).name; u[a] = gl.getUniformLocation(p, a); } p.u = u; return p; }
     var P1 = prog(V, F1), P2 = prog(V, F2), P3 = prog(VP, FP), qb = gl.createBuffer(), pb = gl.createBuffer(); gl.bindBuffer(34962, qb); gl.bufferData(34962, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 35044); gl.enableVertexAttribArray(0); gl.enable(3042); gl.blendFunc(1, 771); gl.pixelStorei(37441, 1);
     function tex(src) { var t = gl.createTexture(); put(t, src); t.w = src.width; t.h = src.height; return t; }
@@ -30,10 +30,10 @@
     function bundle(set, k) { return new Promise(function (ok) { var s = document.createElement("script"); s.src = base + (ph ? "p/" : "w/") + set + k + ".js"; s.onload = ok; s.onerror = ok; document.head.appendChild(s); }); }
     root.__yd = function (set, m) { for (var k in m) { var b = atob(m[k]), n = b.length, a = new Uint8Array(n); while (n--) a[n] = b.charCodeAt(n); fr[set + k] = new Blob([a], { type: "image/webp" }); } };
     function near(set, i, n) { for (var d = 0; d < n; d++) { if (open[set + (i - d)] && open[set + (i - d)].ok) return open[set + (i - d)]; if (open[set + (i + d)] && open[set + (i + d)].ok) return open[set + (i + d)]; } return null; }
-    var want = "f", wi = 0;
-    function ask() { var L = [], q = [0, 1, 2, -1, 3, 4, 5, -2]; q.forEach(function (d) { var i = wi + d, s = want; if (s === "f" && i >= NF) { s = "l"; i -= NF; } else if (s === "l" && i < 0) { s = "f"; i += NF; } if (i >= 0) L.push(s + i); });
-      Object.keys(open).forEach(function (k) { if (L.indexOf(k) < 0 && open[k].ok && Object.keys(open).length > 11) { gl.deleteTexture(open[k]); delete open[k]; } });
-      L.forEach(function (k) { if (busy > 2 || open[k] || !fr[k]) return; open[k] = {}; busy++; bmp(fr[k]).then(function (b) { busy--; if (!open[k]) return; var t = tex(b); t.ok = 1; open[k] = t; if (b.close) b.close(); }, function () { busy--; }); }); }
+    var wi = 0, got = 0;
+    function ask() { var L = []; [0, 1, 2, 3, -1, 4, 5, 6, 7, 8].forEach(function (d) { var i = wi + d; if (i >= 0 && i < NF) L.push("d" + i); });
+      Object.keys(open).forEach(function (k) { if (L.indexOf(k) < 0 && open[k].ok && Object.keys(open).length > 14) { gl.deleteTexture(open[k]); delete open[k]; } });
+      L.forEach(function (k) { if (busy > 3 || open[k] || !fr[k]) return; open[k] = {}; busy++; bmp(fr[k]).then(function (b) { busy--; if (!open[k]) return; var t = tex(b); t.ok = 1; open[k] = t; if (b.close) b.close(); }, function () { busy--; }); }); }
     function size() { dpr = Math.min(root.devicePixelRatio || 1, 2); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; var k = Math.min(1, 2400 / Math.max(W, H) / dpr); cv.width = Math.round(W * dpr * k); cv.height = Math.round(H * dpr * k); gl.viewport(0, 0, cv.width, cv.height); if (o.name) word(); }
     /* where a picture of that shape sits so that it fills the screen, in screen parts */
     function cover(ar, z, cx, cy) { var sa = W / H, w = sa > ar ? 1 : ar / sa, h = sa > ar ? sa / ar : 1; z = z || 1; w *= z; h *= z; cx = cx == null ? .5 : cx; cy = cy == null ? .5 : cy; return [(1 - w) * cx, (1 - h) * cy, w, h]; }
@@ -61,17 +61,13 @@
     var CL = [[.18, .74, .9, 0, .0], [.86, .66, .8, 1, .05], [.45, 1.02, 1.25, 2, .1], [.95, .28, .7, 0, .16], [.05, .3, .75, 1, .2], [.6, .5, .7, 2, .26], [.3, .6, .9, 0, .33], [.75, .85, .95, 1, .38], [.5, .35, 1, 2, .45]];
     function draw(p, m, time) {
       gl.clearColor(.72, .8, .88, 1); gl.clear(16384); var sa = W / H;
-      /* p: 0-.2 sky, .1-.32 through the clouds, .24-.76 the fall, .76-1 the landing */
-      var fall = c1((p - .24) / .52), land = c1((p - .76) / .24), s0 = c1(p / .3);
+      /* p: 0-.2 sky, .1-.4 through the clouds, .22-1 one single fall to the house, always the same house */
+      var fall = c1((p - .22) / .78), s0 = c1(p / .3);
       if (p < .34) { var z = 1.04 + .05 * Math.sin(time * .05) + s0 * s0 * 2.4, cl = cover(tx.sky.w / tx.sky.h, z, .5 + .1 * Math.sin(time * .03), .5 + .5 * sm(s0 * 1.4)); pic(tx.sky, cl, {}); }
       var fa = sm((p - .22) / .08);
       if (fa > 0 && p < 1) {
-        var x = fall * (NF - 1), i = Math.floor(x), set = "f", N = NF; if (land > 0) { set = "l"; x = land * (NL - 1); i = Math.floor(x); N = NL; } want = set; wi = i; ask();
-        var a = near(set, i, 8) || near("f", NF - 1, 8), b = near(set, Math.min(N - 1, i + 1), 2) || a, R = cover(ph ? 9 / 16 : 16 / 9, 1, .5, mix(.5, .62, land)), dr = [1.18, 1.16, .02, 1];
-        if (set === "l") { if (land > .2) { var sky = tx.grey, y = mix(-1.1, 0, sm((land - .2) / .8)); pic(sky, back(sky, y), {}); }
-          if (land < .22) { var q = near("f", NF - 1, 6); pic(q, cover(ph ? 9 / 16 : 16 / 9, 1 + land * .5, .5, .5), { g: dr, n: .25 }); }
-          pic(a, R, { t2: b, mx: st(x - i), n: mix(.35, 1, land), a: sm(land / .2) }); if (land > .86) mow(0, time, 1, 1, sm((land - .86) / .13)); }
-        else { if (land === 0 && fa < 1) gl.enable(3042); pic(a, R, { t2: b, mx: b === a ? 0 : st(x - i), g: dr, n: .25, a: fa, w: .55 * (1 - sm((p - .26) / .16)) }); }
+        var x = fall * (NF - 1), i = Math.floor(x); wi = i; ask(); var a = near("d", i, 10), b = near("d", Math.min(NF - 1, i + 1), 2) || a, late = sm((fall - .3) / .6);
+        if (fall > .25) pic(tx.grey, back(tx.grey, mix(-.75, 0, late)), {}); pic(a, cover(ph ? 9 / 16 : 16 / 9, 1, .5, .62), { t2: b, mx: b === a ? 0 : x - i, n: mix(.4, 1, fall), g: [mix(1.2, 1, late), mix(1.17, 1, late), .015 * (1 - late), 1], a: fa, w: .5 * (1 - sm((p - .26) / .22)) }); if (fall > .955) mow(0, time, 1, 1, sm((fall - .955) / .04));
       }
       if (p >= 1) { var n = 1 - sm(m * 1.15 - .1); pic(tx.grey, back(tx.grey, 0), {}); if (n < 1) pic(tx.blue, back(tx.blue, 0, time), { a: 1 - n }); mow(m, time, n, 1 + .035 * sm(m)); }
       if (p < .5) CL.forEach(function (c, i) { var t = (p - c[4] * .55 - .015) / .16, z = Math.pow(2.9, t * 3.1 - .4), a = sm((t + .7) / .5) * (1 - sm((t - .62) / .34)); if (i < 3) a = Math.max(a, p < .1 ? sm(1 - t * .2) : 0) * (1 - sm((t - .62) / .34)); if (a <= .003) return; var w = c[2] * z * (sa < 1 ? 1.5 : .8), T = tx["cloud" + c[3]], h = w * sa * T.h / T.w, x = .5 + (c[0] - .5) * z * 1.15 + Math.sin(time * .07 + i) * .012, y = .55 + (c[1] - .45) * z * 1.1; pic(T, [x - w / 2, y - h / 2, w, h], { a: a * .97 }); });
@@ -79,9 +75,9 @@
     }
     function back(t, y, time) { var r = cover(t.w / t.h, sizeSky(t), .5 + .12 * Math.sin((time || 0) * .02), 0); r[1] = y; return r; }
     function sizeSky(t) { var a = t.w / t.h, sa = W / H; return sa < a ? .66 : 1; }
-    function start() { ph = W / H < .9; var d = ph ? "p/" : "w/", first = [ph ? "sky-p.webp" : "sky-w.webp", "cloud0.webp", "cloud1.webp", "cloud2.webp"].map(img); return Promise.all(first.concat(document.fonts && o.font ? document.fonts.load("400 60px '" + o.font + "'").catch(function () {}) : [])).then(function () { tx.sky = tx[ph ? "sky-p" : "sky-w"]; size(); (async function () { for (var k = 0; k < 6; k++) await bundle("f", k); await Promise.all(["grey.webp", "blue.webp", "ride.webp", d + "k0.webp"].map(img)); for (k = 0; k < 4; k++) await bundle("l", k); await Promise.all(["k1", "k2", "k3", "k4", "m1", "m2", "m3"].map(function (n) { return img(d + n + ".webp"); })); api.ready = true; })().catch(function (e) { console.warn("yard: " + e.message); }); }); }
+    function start() { ph = true; /* until the wide pictures are here: W / H < .9 */ var d = ph ? "p/" : "w/", first = [ph ? "sky-p.webp" : "sky-w.webp", "cloud0.webp", "cloud1.webp", "cloud2.webp"].map(img); return Promise.all(first.concat(document.fonts && o.font ? document.fonts.load("400 60px '" + o.font + "'").catch(function () {}) : [])).then(function () { tx.sky = tx[ph ? "sky-p" : "sky-w"]; size(); (async function () { var rest = Promise.all(["grey.webp", d + "k0.webp"].map(img)); for (var k = 0; k * 10 < NF; k++) { await bundle("d", k); got = Math.min(NF, k * 10 + 10); if (k === 2) await rest; } api.landed = true; await Promise.all(["blue.webp", "ride.webp", d + "k1.webp", d + "m1.webp"].map(img)); await Promise.all(["k2", "k3", "k4", "m2", "m3"].map(function (n) { return img(d + n + ".webp"); })); api.ready = true; })().catch(function (e) { console.warn("yard: " + e.message); }); }); }
     var none = document.createElement("canvas"); none.width = none.height = 1; tx.none = tex(none); W = innerWidth; H = innerHeight;
-    var api = { start: start, draw: draw, size: size, ready: false, busy: function () { return busy; }, has: function (k) { return !!fr[k]; }, open: open }; return api;
+    var api = { /* how far the fall may go with the pictures that have arrived */ room: function () { return api.landed ? 1 : got < 40 ? .16 : .22 + .78 * (got - 12) / NF; }, start: start, draw: draw, size: size, ready: false, busy: function () { return busy; }, has: function (k) { return !!fr[k]; }, open: open }; return api;
   }
   root.SebaYard = { create: create };
 })(window);
