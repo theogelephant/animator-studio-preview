@@ -120,6 +120,17 @@
       ],
       contact: [p("Order your cake", "Encargue su cake"), p("Call to order", "Llame para encargar")]
     },
+    handbags: {
+      head: [p("A bag for every day", "Un bolso para todos los días"), p("Leather bags in the color you want", "Bolsos de piel en el color que busca"), p("See every side of it", "Véalo por todos lados")],
+      story: [
+        { t: p("Hold it first", "Primero téngalo en la mano"), b: [p("Feel the leather.", "Sienta la piel."), p("Open it and see what fits.", "Ábralo y vea qué le cabe."), p("Try it on your shoulder.", "Pruébelo en el hombro.")] },
+        { t: p("One bag, four colors", "Un bolso, cuatro colores"), b: [p("Start with the shape.", "Empiece por la forma."), p("Then pick the leather.", "Después escoja la piel."), p("Take home the one you love.", "Llévese el que no deja de mirar.")] }
+      ],
+      steps: [
+        [p("Pick the bag", "Escoja el bolso"), p("Add the ones you like to your order.", "Agregue los que le gusten."), p("Send the text", "Mande el texto"), p("We tell you which colors we have.", "Le decimos qué colores tenemos."), p("Come by", "Pase por la tienda"), p("See it in your hand before you pay.", "Véalo en su mano antes de pagar.")]
+      ],
+      contact: [p("Ask about a bag", "Pregunte por un bolso"), p("Call the shop", "Llame a la tienda")]
+    },
     "t-shirts": {
       head: [p("Your idea, printed on a shirt", "Su idea, impresa en una camiseta"), p("Shirts for teams, crews and brands", "Camisetas para equipos, negocios y marcas"), p("Pick a shirt, pick a color, wear it", "Escoja la camiseta, el color y póngasela")],
       story: [
@@ -188,7 +199,7 @@
   };
   var FONTS_ALL = ["editorial", "classic", "warm", "modern"];
   var NAME_WORD = ["Alondra", "Ceiba", "Marea", "Brisa Sur", "Palmar", "Arrecife", "Mangle", "Cayo Luz", "Guayacán", "Colibrí", "Caracol", "Bahía Norte", "Jagüey", "Ámbar", "Sabal", "Corales", "Mamey", "Carey", "Garza", "Flamboyán", "Malecón", "Cenote", "Anón", "Ola Verde", "Manatí", "Sargazo", "Bucare", "Cocuyo", "Orquídea"];
-  var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), steakhouse: p("Steakhouse", "Parrilla"), bakery: p("Bakery", "Panadería"), "t-shirts": p("Tees", "Camisetas") };
+  var NAME_TRADE = { "pressure washing": p("Pressure Wash", "Lavado a Presión"), landscaping: p("Landscaping", "Jardinería"), remodeling: p("Remodeling", "Remodelaciones"), salon: p("Nail Studio", "Salón de Uñas"), cleaning: p("Cleaning", "Limpieza"), painting: p("Painting", "Pintura"), restaurant: p("Kitchen", "Cocina"), steakhouse: p("Steakhouse", "Parrilla"), bakery: p("Bakery", "Panadería"), "t-shirts": p("Tees", "Camisetas"), handbags: p("Handbags", "Bolsos") };
   /* Claude, Dec 24, 2026: a color or a business name Seba typed always wins over the variety below
      ("con color azul" came back purple). The newest message that names one wins, and in it the first color. English or Spanish, or a #hex. */
   var ASK_COLORS = [["#1f3a5f", "navy|dark blue|azul marino|azul oscuro"], ["#4fa3d1", "sky blue|light blue|celeste|azul claro"], ["#2563b0", "blue|azul|azules"], ["#1f8a8a", "teal|turquoise|turquesa"], ["#2f7d4f", "green|verde|verdes"], ["#b3272d", "red|rojo|roja|rojos"], ["#7a1f33", "burgundy|maroon|wine red|vino tinto|guinda"], ["#d9622b", "orange|naranja|anaranjado"], ["#d9a21b", "yellow|gold|golden|amarillo|amarilla|dorado|dorada"], ["#6d4a9c", "purple|violet|morado|morada|violeta"], ["#c9507f", "pink|rosado|rosada|rosa"], ["#7a5236", "brown|marron|cafe"], ["#24272c", "black|negro|negra"], ["#6b7280", "gray|grey|gris"]];
