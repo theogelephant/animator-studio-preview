@@ -184,7 +184,7 @@
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0;
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; } });
-    if ((F.process || []).length >= 3) { F.process = steps(k); n += 6; }
+    if ((F.process || []).length >= 3) { F.process = steps(k); if (F.story) F.story.title = { en: "How it goes", es: "Cómo lo hacemos" }; n += 6; }
     if (F.contact) { F.contact.title = pair(pick(T.ask)); n++; } return n;
   }
   root.AnimatorSaid = { has: function (k) { return !!S[k]; }, story: story, steps: steps, stock: stock, plain: plain, all: S };
