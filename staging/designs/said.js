@@ -5,6 +5,25 @@
 (function (root) {
   "use strict";
   var S = {
+    leak: {
+      sets: [
+        [["It started at three in the morning.", "Empezó a las tres de la mañana."], ["You put a towel down.", "Pusiste una toalla."], ["Then the towel floated.", "Después la toalla flotaba."], ["We closed the valve.", "Nosotros cerramos la llave."], ["You can have your towel back.", "Ya puedes recoger tu toalla."]],
+        [["You heard it and went back to sleep.", "Lo oíste y te volviste a dormir."], ["Your husband said, tomorrow.", "Tu esposo dijo: mañana."], ["Tomorrow came early.", "Mañana llegó temprano."], ["We came earlier.", "Nosotros llegamos antes."], ["Now go back to sleep.", "Ahora sí, vuelve a dormir."]],
+        [["It was only a drip.", "Era solo una gotita."], ["Your cousin brought tape.", "Tu primo trajo cinta."], ["The tape is floating.", "La cinta está flotando."], ["We brought the part.", "Nosotros trajimos la pieza."], ["Keep the tape for the gifts.", "Guarda la cinta para los regalos."]],
+        [["The family was in Orlando.", "La familia estaba en Orlando."], ["The sink stayed home.", "El fregadero se quedó en casa."], ["The neighbor called you.", "El vecino te llamó."], ["We had the key by nine.", "A las nueve ya teníamos la llave."], ["So, how was the trip?", "Entonces, ¿qué tal el viaje?"]]
+      ],
+      price: [["Leak repair", 145], ["Clogged drain", 120], ["Water heater", 1350], ["Faucets and toilets", 110]],
+      sv: [
+        [/leak|burst|fuga|gote|emerg/i, ["Leak repair", "Reparación de fugas"], [["We find it, close it and dry what we can.", "La buscamos, la cerramos y secamos lo que se pueda."]]],
+        [/drain|clog|sewer|destap|desag|tap[oó]n|snake/i, ["Clogged drain", "Desagüe tapado"], [["Cable first, camera if it comes back.", "Primero el cable, y la cámara si se vuelve a tapar."]]],
+        [/heater|calentador|boiler/i, ["Water heater", "Calentador de agua"], [["Old one out, new one in, hot water that night.", "Sacamos el viejo, ponemos el nuevo y esa noche hay agua caliente."]]],
+        [/repip|pipe|tuber|line/i, ["New pipes", "Tuberías nuevas"], [["The old rusty ones out, one wall at a time.", "Sacamos las oxidadas, una pared a la vez."]]],
+        [/shower|bath|tub|ducha|ba[ñn]/i, ["Showers and tubs", "Duchas y bañeras"], [["New valves, new heads, good pressure.", "Válvulas nuevas, regaderas nuevas, buena presión."]]],
+        [/faucet|toilet|fixture|sink|install|grifo|inodoro|llave|fregadero/i, ["Faucets and toilets", "Grifos e inodoros"], [["The one that runs all night, quiet again.", "El que suena toda la noche, callado otra vez."]]]
+      ],
+      steps: [[["Close the water", "Cierra el agua"], ["We tell you by phone which valve it is.", "Te decimos por teléfono cuál es la llave."]], [["We find it", "La encontramos"], ["You get the price before we open anything.", "Te damos el precio antes de abrir nada."]], [["We leave it dry", "Lo dejamos seco"], ["We run the water twice and mop before we go.", "Probamos el agua dos veces y trapeamos antes de irnos."]]],
+      ask: [["Where is the water coming from?", "¿De dónde sale el agua?"], ["Tell us what's leaking", "Cuéntanos qué gotea"]]
+    },
     lights: {
       sets: [
         [["It went during dinner.", "Se fue la luz en plena cena."], ["Your brother-in-law found a flashlight.", "Tu cuñado encontró una linterna."], ["We brought a real one.", "Nosotros trajimos una de verdad."], ["Kitchen. Balcony. Living room.", "Cocina. Balcón. Sala."], ["Sit down. It's still warm.", "Siéntense. Todavía está caliente."]],
