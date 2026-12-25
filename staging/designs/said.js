@@ -7,7 +7,7 @@
   var S = {
     move: {
       sets: [
-        [["Nobody sits on Grandma's sofa.", "En el sofá de la abuela no se sienta nadie."], ["Not even for the move.", "Ni para la mudanza."], ["So we took it for a ride.", "Así que lo sacamos a pasear."], ["It got there before lunch.", "Llegó antes del almuerzo."], ["Still, nobody sits.", "Y sigue sin sentarse nadie."]],
+        [["Nobody sits on Grandma's sofa.", "En el sofá de la abuelita no se sienta nadie."], ["Not even for the move.", "Ni para la mudanza."], ["So we took it for a ride.", "Así que lo sacamos a pasear."], ["It got there before lunch.", "Llegó antes del almuerzo."], ["Still, nobody sits.", "Y sigue sin sentarse nadie."]],
         [["Your cousin has a pickup.", "Tu primo tiene una camioneta."], ["He also has a bad back.", "También tiene mala la espalda."], ["We brought our own truck.", "Nosotros trajimos el camión."], ["Everything fit in one trip.", "Todo cupo en un solo viaje."], ["Your cousin brought the beer.", "Tu primo trajo la cerveza."]],
         [["It took four people to get it in.", "Hicieron falta cuatro para entrarlo."], ["That was in 1994.", "Eso fue en 1994."], ["We got it out with two.", "Nosotros lo sacamos entre dos."], ["Not one scratch.", "Ni un rayón."], ["Now, where does it go?", "Y ahora, ¿dónde lo ponemos?"]],
         [["You packed for three weeks.", "Empacaste durante tres semanas."], ["Every box says stuff.", "Todas las cajas dicen: cosas."], ["We carried all of them.", "Nosotros las cargamos todas."], ["It's all in the new place.", "Ya está todo en la casa nueva."], ["The coffee maker is in stuff.", "La cafetera está en: cosas."]]
@@ -17,7 +17,7 @@
         [/office|business|commercial|oficina|negocio/i, ["Office move", "Mudanza de oficina"], [["On a weekend, so Monday starts on time.", "En fin de semana, para que el lunes empiece a su hora."]]],
         [/storage|almac|dep[oó]sito|bodega/i, ["To or from storage", "Al almacén o del almacén"], [["We load it so you can still reach the winter clothes.", "Lo acomodamos para que todavía alcances la ropa de invierno."]]],
         [/pack|box|empac|caja|wrap/i, ["Packing", "Empacar"], [["We bring the boxes and the tape.", "Llevamos las cajas y la cinta."]]],
-        [/heavy|piano|safe|single|item|sofa|furniture|pesad|mueble|specialty|antique/i, ["One heavy thing", "Una sola cosa pesada"], [["The piano, the safe, Grandma's sofa.", "El piano, la caja fuerte, el sofá de la abuela."]]],
+        [/heavy|piano|safe|single|item|sofa|furniture|pesad|mueble|specialty|antique/i, ["One heavy thing", "Una sola cosa pesada"], [["The piano, the safe, Grandma's sofa.", "El piano, la caja fuerte, el sofá de la abuelita."]]],
         [/apartment|condo|studio|apart|local/i, ["Apartment move", "Mudanza de apartamento"], [["Two people and the truck, up to four hours.", "Dos personas y el camión, hasta cuatro horas."]]],
         [/house|home|famil|casa|resid|full|long|move|mudanza/i, ["House move", "Mudanza de casa"], [["Three people, and blankets on everything.", "Tres personas, y mantas en todo."]]]
       ],
