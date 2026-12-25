@@ -5,6 +5,26 @@
 (function (root) {
   "use strict";
   var S = {
+    chair: {
+      sets: [
+        [["Everybody here asks for the usual.", "Aquí todo el mundo pide lo de siempre."], ["Dad asked for the usual.", "Papá pedía lo de siempre."], ["Grandpa invented the usual.", "Lo de siempre lo inventó abuelo."], ["What's your usual?", "¿Y lo tuyo de siempre?"], ["No rush. Sit down.", "Sin apuro. Siéntate."]],
+        [["People fall asleep in this chair.", "En esta silla la gente se duerme."], ["Dad did, every time.", "Papá, todas las veces."], ["Grandpa came just for that.", "Abuelo venía nada más que a eso."], ["Right now it's free.", "Ahora mismo está libre."], ["We'll wake you up.", "Nosotros te despertamos."]],
+        [["The same cut since you were nine.", "El mismo corte desde los nueve años."], ["Dad said: short, like mine.", "Papá decía: cortico, como el mío."], ["Grandpa said nothing. He pointed.", "Abuelo no decía nada. Señalaba."], ["Today you pick.", "Hoy escoges tú."], ["Dad isn't looking.", "Papá no está mirando."]],
+        [["You always say just a little.", "Siempre dices: un poquito nada más."], ["Dad said that too.", "Papá decía lo mismo."], ["Grandpa left almost bald.", "Abuelo salía casi calvo."], ["How much is a little?", "¿Cuánto es un poquito?"], ["Show us with your fingers.", "Enséñanos con los dedos."]]
+      ],
+      price: [["Haircut", 30], ["Fade", 35], ["Beard", 20], ["Hot towel shave", 40], ["Haircut and beard", 48], ["Kid's cut", 22], ["Line-up", 15]],
+      sv: [
+        [/kid|child|boy|son\b|ni[nñ]o/i, ["Kid's cut", "Corte de niño"], [["Up to twelve. The first one can cry.", "Hasta los doce. En el primero se vale llorar."]]],
+        [/(cut|hair|fade|corte).*(beard|barba)|combo|full service|the works/i, ["Haircut and beard", "Corte y barba"], [["Forty-five minutes. You leave looking like the photo.", "Cuarenta y cinco minutos. Sales como en la foto."]]],
+        [/shave|razor|towel|afeit|navaja|toalla/i, ["Hot towel shave", "Afeitado con toalla caliente"], [["With the razor. You can close your eyes.", "Con navaja. Puedes cerrar los ojos."]]],
+        [/beard|mustache|barba|bigote/i, ["Beard", "Barba"], [["Lined up, trimmed, and a warm towel.", "Perfilada, recortada y con toalla tibia."]]],
+        [/fade|taper|skin|degrad|desvan/i, ["Fade", "Degradado"], [["From skin to as long as you want it.", "De la piel hasta donde lo quieras."]]],
+        [/line|edge|neck|shape|perfil|contorno|clean/i, ["Line-up", "Perfilado"], [["Forehead, sides and neck, between haircuts.", "Frente, lados y cuello, entre corte y corte."]]],
+        [/cut|trim|hair|scissor|usual|corte|pelo/i, ["Haircut", "Corte"], [["Scissors or clippers, and the neck clean.", "Tijera o máquina, y el cuello limpio."]]]
+      ],
+      steps: [[["Text us or walk in", "Escribe o entra"], ["If there's a wait, we tell you how long.", "Si hay cola, te decimos de cuánto."]], [["Say it with a number", "Dilo con un número"], ["Or show us the photo.", "O enséñanos la foto."]], [["Look at the back", "Mírate por detrás"], ["With the second mirror, before you get up.", "Con el segundo espejo, antes de levantarte."]]],
+      ask: [["The chair is free on Tuesday", "El martes la silla está libre"], ["Which day is yours?", "¿Qué día es el tuyo?"]]
+    },
     move: {
       sets: [
         [["Nobody sits on Grandma's sofa.", "En el sofá de la abuelita no se sienta nadie."], ["Not even for the move.", "Ni para la mudanza."], ["So we took it for a ride.", "Así que lo sacamos a pasear."], ["It got there before lunch.", "Llegó antes del almuerzo."], ["Still, nobody sits.", "Y sigue sin sentarse nadie."]],
@@ -257,7 +277,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; } });
