@@ -343,7 +343,14 @@
   }
   /* asked as "build" only because that door goes to the bigger engines first; the PC is the last resort. The second read. His answers in brackets came back broken and were thrown away, so the rows are plain numbered lines now,
      nine at a time: first the English said again, then the Spanish said fresh from that English (never from his first Spanish) */
-  function proof(F, door, code, done) {
+  /* asked to fix one line he sometimes answers without half of the site: what he already had for the same business stays */
+  var KEPT = {};
+  function keep(F) {
+    var b = F.business || {}, id = (pair(b.name).en + "|" + pair(b.city).en).toLowerCase(), old = KEPT[id], o = {}, has = function (v) { return Array.isArray(v) ? v.length : v && typeof v === "object" ? Object.keys(v).length : v; };
+    if (old) { old = JSON.parse(old); ["services", "prices", "process", "contact"].forEach(function (k) { if (!has(F[k]) && has(old[k])) F[k] = old[k]; }); if (Array.isArray(F.services) && Array.isArray(old.services) && !F.services.some(function (s) { return s && s.price; }) && !has(F.prices)) F.services = old.services; }
+    ["services", "prices", "process", "contact"].forEach(function (k) { if (has(F[k])) o[k] = F[k]; }); KEPT[id] = JSON.stringify(o);
+  }
+  function proof(F, door, code, done) { keep(F);
     var L = pairs(F), end = false, n = 0, H = { "Content-Type": "application/json", "X-Access-Code": code }, P = plan(F), weak = false, read = false, bank = P && P.shelf.own && root.AnimatorSaid && root.AnimatorSaid.has(P.key) ? P.key : "";
     /* whatever he did not get to read again comes from the checked lines */
     var fin = function () { if (end) return; end = true; if (bank && F.sample !== false && (weak || !read)) n += root.AnimatorSaid.plain(F, bank); pairs(F); done(n); }; if (!L.length) { read = true; return fin(); }
@@ -360,7 +367,7 @@
     /* the PC does not write the story then, he chooses it: one line for each moment, dealt in a new order every time */
     var choose = function (then) {
       var M = root.AnimatorSaid.deal(bank), B = F.business || {};
-      send("You direct the opening of " + pair(B.name).en + ", a " + (B.trade || "") + " company in " + (pair(B.city).en || "Miami") + ". Five short lines tell one little story to the customer. For each moment pick the one line that goes best with the others: together they must sound like one person telling one story, a little funny, never saying the same thing twice.\n" + M.map(function (o, i) { return "Moment " + (i + 1) + "\n" + o.map(function (x, j) { return "  " + "ABCDE".charAt(j) + ") " + x[0]; }).join("\n"); }).join("\n") + "\nAnswer with five lines like 1 | B and nothing else.", "", "chat", function (tx) { return rows(tx, 6).filter(Boolean).length >= 5; }, function (tx) {
+      send("This is a multiple choice quiz, answered with letters only, no html. An " + (P.key === "wash" ? "auto detailer" : P.key === "lights" ? "electrician" : "owner") + " in " + (pair(B.city).en || "Miami") + " tells a neighbor what happened. Five short lines tell one little story. For each moment pick the one line that goes best with the others: together they must sound like one person telling one story, a little funny, never saying the same thing twice.\n" + M.map(function (o, i) { return "Moment " + (i + 1) + "\n" + o.map(function (x, j) { return "  " + "ABCDE".charAt(j) + ") " + x[0]; }).join("\n"); }).join("\n") + "\nAnswer with five lines like 1 | B and nothing else.", "", "chat", function (tx) { return /<!doctype|<html/i.test(tx) || rows(tx, 6).filter(Boolean).length >= 5; }, function (tx) {
         var c = rows(tx, 5); if (end) return;
         P.film.forEach(function (s, i) { if (!M[i]) return; var j = "ABCDE".indexOf(String(c[i] || "").replace(/[^A-E]/g, "").charAt(0) || "A"), x = M[i][j] || M[i][0]; s.src.line = { en: x[0], es: x[1] }; n++; }); then();
       });
@@ -393,7 +400,7 @@
   function numbered(a) { return a.map(function (t, i) { return (i + 1) + " | " + t; }).join("\n"); }
   function PLAIN(G, F) {
     var st = G[0].story, city = pair((F.business || {}).city).en;
-    return "You are the owner of a small " + ((F.business || {}).trade || "home service") + " business in " + (city || "Miami") + ". " + (st ? "These " + G.length + " English lines tell one short story to a customer, in order. A clumsy machine drafted them. Repeat each line and correct only what is wrong in it: grammar, a missing word, a sentence nobody would say out loud. Keep the story and what each line is about." : "The English lines for your ad were drafted by a clumsy machine. Say each one the way you would really say it to a customer. Keep the meaning, the names and what is being sold. Everyday words, no slogans, no poetry.") +
+    return "You are the owner of a small " + String((F.business || {}).trade || "").replace(/^(other|)$/, "home service") + " business in " + (city || "Miami") + ". " + (st ? "These " + G.length + " English lines tell one short story to a customer, in order. A clumsy machine drafted them. Repeat each line and correct only what is wrong in it: grammar, a missing word, a sentence nobody would say out loud. Keep the story and what each line is about." : "The English lines for your ad were drafted by a clumsy machine. Say each one the way you would really say it to a customer. Keep the meaning, the names and what is being sold. Everyday words, no slogans, no poetry.") +
       "\nRules: keep every number. Correct grammar. Same length or shorter. If a line is already fine, repeat it exactly.\nExample\n1 | Nobody is touching that roof since ten years.\n2 | Turn-Up Leak Vanish\n3 | We clean the gutters every spring.\nAnswer\n1 | Nobody has touched that roof in ten years.\n2 | Leak repair\n3 | We clean the gutters every spring.\n\nNow these\n" + numbered(G.map(function (x) { return x.p.en; })) + "\nAnswer, " + G.length + " lines, nothing else";
   }
   function FRESH(en) {

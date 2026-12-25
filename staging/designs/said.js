@@ -22,7 +22,7 @@
         [/rewir|wiring|cable/i, ["New wiring", "Cableado nuevo"], [["Old wires out, room by room.", "Sacamos los cables viejos, cuarto por cuarto."]]],
         [/light|outlet|switch|fixture|luz|luces|enchufe|l[aá]mpara|install|instal/i, ["Lights and outlets", "Luces y enchufes"], [["New ones in, dead ones fixed.", "Ponemos nuevos y arreglamos los que no sirven."]]]
       ],
-      steps: [[["Tell us what happens", "Cuéntanos qué pasa"], ["What goes off, and what was on.", "Qué se apaga y qué estaba prendido."]], [["We find it", "Lo encontramos"], ["You get the price before we open the wall.", "Te damos el precio antes de abrir la pared."]], [["We label everything", "Marcamos todo"], ["Next time you know which switch it is.", "La próxima vez sabes cuál es."]]],
+      steps: [[["Tell us what happens", "Cuéntanos qué pasa"], ["What goes off, and what was running.", "Qué se apaga y qué estaba prendido."]], [["We find it", "Lo encontramos"], ["You get the price before we open the wall.", "Te damos el precio antes de abrir la pared."]], [["We label everything", "Marcamos todo"], ["Next time you know which switch it is.", "La próxima vez sabes cuál es."]]],
       ask: [["Tell us what went dark", "Cuéntanos qué se apagó"], ["What stopped working?", "¿Qué dejó de funcionar?"]]
     },
     pool: {
