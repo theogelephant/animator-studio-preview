@@ -75,8 +75,8 @@
     var bal = num(a && a.balance), fl = num(a && a.floor), goal = num(a && a.goal);
     if (bal === null || fl === null || goal === null || goal <= fl) return "";
     var pct = Math.max(0, Math.min(100, (bal - fl) / (goal - fl) * 100));
-    return "<h3>" + (a.name ? T(a.name) : L("TJR's practice account", "Cuenta de práctica de TJR")) + '</h3><div class="tr-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div><div class="tr-ends"><span>' +
-      L("Room before the loss limit", "Margen antes del límite") + "<b>" + money(Math.max(0, bal - fl)) + '</b></span><span>' + L("Left to the goal", "Falta para la meta") + "<b>" + money(Math.max(0, goal - bal)) + "</b></span></div>";
+    return "<h3>" + (a.name ? T(a.name) : L("TJR's practice account", "Cuenta de práctica de TJR")) + '</h3><p class="tr-bal"><b>' + money(bal) + "</b> " + L("practice money", "dinero de práctica") + '</p><div class="tr-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div><div class="tr-ends"><span>' +
+      L("Room before the loss limit", "Margen antes del límite") + "<b>" + money(Math.max(0, bal - fl)) + "</b>" + L("Stops at ", "Para en ") + money(fl) + "</span><span>" + L("Left to the goal", "Falta para la meta") + "<b>" + money(Math.max(0, goal - bal)) + "</b>" + L("Goal: ", "Meta: ") + money(goal) + "</span></div>";
   }
   var BOT = { running: ["Working", "Trabajando", "up"], needs_help: ["Needs help", "Necesita ayuda", "down"], stopped: ["Stopped", "Detenido", "down"] };
   var WHO = { self: ["Fixing it himself", "Lo arregla él"], claude: ["Ask Claude", "Pídele a Claude"], seba: ["You need to do this", "Te toca a ti"] };

@@ -8,6 +8,7 @@
 .tr-sub{color:var(--mut);font-size:15px;margin:0 0 6px}
 #trade-root .lk-row em{font-size:16px;white-space:nowrap}
 #trade-root .lk-row em small{font-weight:500}
+.tr-bal{margin:2px 0 0;color:var(--mut);font-size:15px}.tr-bal b{color:var(--txt);font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.2;margin-right:4px}
 .tr-bar{height:10px;border-radius:5px;background:var(--line);margin:14px 0 10px;overflow:hidden}
 .tr-bar i{display:block;height:100%;background:var(--txt);border-radius:5px}
 .tr-ends{display:flex;justify-content:space-between;gap:16px;color:var(--mut);font-size:14px;line-height:1.35}
