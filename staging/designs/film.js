@@ -344,18 +344,19 @@
   /* asked as "build" only because that door goes to the bigger engines first; the PC is the last resort. The second read. His answers in brackets came back broken and were thrown away, so the rows are plain numbered lines now,
      nine at a time: first the English said again, then the Spanish said fresh from that English (never from his first Spanish) */
   function proof(F, door, code, done) {
-    var L = pairs(F), end = false, n = 0, H = { "Content-Type": "application/json", "X-Access-Code": code }, P = plan(F), fin = function () { if (!end) { end = true; pairs(F); done(n); } }; if (!L.length) return fin();
+    var L = pairs(F), end = false, n = 0, H = { "Content-Type": "application/json", "X-Access-Code": code }, P = plan(F), weak = false, read = false, bank = P && P.shelf.own && root.AnimatorSaid && root.AnimatorSaid.has(P.key) ? P.key : "";
+    /* whatever he did not get to read again comes from the checked lines */
+    var fin = function () { if (end) return; end = true; if (bank && F.sample !== false && (weak || !read)) n += root.AnimatorSaid.plain(F, bank); pairs(F); done(n); }; if (!L.length) { read = true; return fin(); }
     setTimeout(fin, 150000);
     var send = function (ask, start, mode, full, then) {
-      var said = false, out = function (tx, eng) { if (!said) { said = true; then(tx, eng); } };
+      var said = false, out = function (tx, eng) { if (!said) { said = true; then(tx, eng); } }; setTimeout(function () { out(""); }, 45000);
       fetch(door + "/jobs", { method: "POST", headers: H, body: JSON.stringify({ messages: [{ role: "user", content: ask }].concat(start ? [{ role: "assistant", content: start }] : []), mode: mode }) }).then(function (r) { return r.json(); }).then(function (d) {
         if (!d || !d.id) return out("");
-        (function poll() { if (end) return; fetch(door + "/jobs/" + d.id, { headers: H }).then(function (r) { return r.json(); }).then(function (j) { if (j.state === "failed") return out(""); if (j.state !== "done" && !full(String(j.text || ""))) return setTimeout(poll, 1200); out(String(j.text || ""), j.engine); }).catch(function () { out(""); }); })();
+        (function poll() { if (end || said) return; fetch(door + "/jobs/" + d.id, { headers: H }).then(function (r) { return r.json(); }).then(function (j) { if (j.state === "failed") return out(""); if (j.state !== "done" && !full(String(j.text || ""))) return setTimeout(poll, 1200); out(String(j.text || ""), j.engine); }).catch(function () { out(""); }); })();
       }).catch(function () { out(""); });
     };
     var groups = [], story = L.filter(function (x) { return x.story; }), rest = L.filter(function (x) { return !x.story; }); if (story.length) groups.push(story); for (var i = 0; i < rest.length; i += 9) groups.push(rest.slice(i, i + 9));
     var rows = function (tx, k) { var o = [], re = /^\s*(\d+)\s*\|\s*(.+?)\s*$/gm, m; while ((m = re.exec(tx))) if (+m[1] >= 1 && +m[1] <= k && !o[m[1] - 1]) o[m[1] - 1] = m[2].replace(/^["\u201c]|["\u201d]$/g, "").replace(/\s*\u2014\s*/g, ", "); return o; };
-    var weak = false, bank = P && P.shelf.own && root.AnimatorSaid && root.AnimatorSaid.has(P.key) ? P.key : "";
     /* the PC does not write the story then, he chooses it: one line for each moment, dealt in a new order every time */
     var choose = function (then) {
       var M = root.AnimatorSaid.deal(bank), B = F.business || {};
@@ -365,7 +366,7 @@
       });
     };
     var next = function () {
-      var G = groups.shift(); if (!G || end) { if (weak && bank && !end && F.sample !== false) { n += root.AnimatorSaid.plain(F, bank); weak = false; } return fin(); }
+      var G = groups.shift(); if (!G || end) { read = true; return fin(); }
       var full = function (tx) { return rows(tx, G.length + 1).filter(Boolean).length >= G.length && /\n\s*$/.test(tx); };
       send(PLAIN(G, F), "", "build", full, function (tx) {
         var e = rows(tx, G.length), en = G.map(function (x, i) { return e[i] && same(x, x.p.en, e[i], 1) ? tidy(x.p.en, e[i]) : x.p.en; });
@@ -373,8 +374,8 @@
           var z = rows(tx, G.length); if (end) return;
           G.forEach(function (x, i) { if (!z[i] || !same(x, en[i], z[i], 0)) return; var b = tidy(en[i], z[i]); if (en[i] !== x.p.en || b !== x.p.es) n++; x.p.en = en[i]; x.p.es = b; });
           /* only the PC was free: its Spanish is shaky, so what the trade sells comes from the checked lines (designs/said.js) */
-          if (eng === "local" && !G[0].story) weak = true;
-          if (eng === "local" && G[0].story && bank) return choose(next);
+          if ((eng === "local" || !z.length) && !G[0].story) weak = true;
+          if ((eng === "local" || !z.length) && G[0].story && bank) return choose(next);
           next();
         });
       });
