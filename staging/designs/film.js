@@ -545,7 +545,7 @@
   function bare(nm, said) {
     var stem = function (w) { return w.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").replace(/(ings?|ers?|es|s)$/, ""); }, has = {}, low = String(said || "").toLowerCase(); String(said || "").split(/[^\p{L}\p{N}]+/u).forEach(function (w) { if (w) has[stem(w)] = 1; });
     "the of and in co inc llc company companies service services south florida miami hialeah local group shop team".split(" ").forEach(function (w) { has[stem(w)] = 1; });
-    var ws = String(nm || "").split(/[^\p{L}\p{N}]+/u).filter(Boolean); return !!said && ws.length > 0 && low.indexOf(String(nm).toLowerCase()) < 0 && (/miami|hialeah|doral|kendall|florida/i.test(nm) || ws.every(function (w) { return has[stem(w)]; }));
+    var ws = String(nm || "").split(/[^\p{L}\p{N}]+/u).filter(Boolean); return !!said && ws.length > 0 && low.indexOf(String(nm).toLowerCase()) < 0 && (/miami|hialeah|doral|kendall|florida|\bhood\b/i.test(nm) || ws.every(function (w) { return has[stem(w)]; }));
   }
   function proof(F, door, code, done, said) {
     if (F.sample === true && F.business && bare(pair(F.business.name).en, said)) delete F.business.name;
@@ -583,9 +583,9 @@
   /* sometimes he reads the notes of the scene out loud ("It gets dark. Every truck flashes its lights."): two lines like that and the five checked ones closest to them are taken.
      And four jobs at one same price is nobody's price list */
   function parrot(F, P, k) {
-    var ws = function (t) { return String(t || "").toLowerCase().match(/[a-z]{4,}/g) || []; }, S0 = P.shelf, notes = ws([S0.scene, S0.idea].concat(S0.tell5 || []).join(" ")), n = 0, his = P.film.map(function (s) { return pair(s.src.line).en; }), all = (root.AnimatorSaid.all[k] || {}).sets || [];
+    var ws = function (t) { return String(t || "").toLowerCase().match(/[a-z]{4,}/g) || []; }, S0 = P.shelf, notes = ws([S0.scene, S0.idea].concat(S0.tell5 || [], Object.keys(S0.shots || {}).map(function (q) { return pair(S0.shots[q]).en; })).join(" ")), n = 0, his = P.film.map(function (s) { return pair(s.src.line).en; }), all = (root.AnimatorSaid.all[k] || {}).sets || [];
     var known = {}; all.forEach(function (q) { q.forEach(function (l) { known[l[0]] = 1; }); });
-    if (his.filter(function (l) { var w = ws(l); return !known[l] && w.length && w.every(function (x) { return notes.indexOf(x) >= 0; }); }).length >= 2) { var M = root.AnimatorSaid.story(k, his); P.film.forEach(function (s, i) { if (M[i]) { s.src.line = { en: M[i][0], es: M[i][1] }; n++; } }); }
+    if (his.filter(function (l) { var w = ws(l); return !known[l] && w.length && w.filter(function (x) { return notes.indexOf(x) >= 0; }).length / w.length > .6; }).length >= 2) { var M = root.AnimatorSaid.story(k, his); P.film.forEach(function (s, i) { if (M[i]) { s.src.line = { en: M[i][0], es: M[i][1] }; n++; } }); }
     /* "$45 per lesson" has no Spanish: the jobs of a sample are whole jobs, so the number is enough */
     (F.services || []).forEach(function (s) { var m = /^\s*\$?\s*(\d[\d,.]*)\s*(per|a|an|\/|por)\b.*$/i.exec(String(pair(s.price).en || s.price || "")); if (m && k !== "wood" && k !== "wet" && k !== "fence") { s.price = "$" + m[1]; n++; } });
     var sv = F.services || [], pr = sv.map(function (s) { return String(pair(s.price).en || s.price || "").replace(/\D/g, ""); }); if (sv.length >= 3 && pr[0] && pr.every(function (x) { return x === pr[0]; })) { var st = root.AnimatorSaid.stock(k) || []; sv.forEach(function (s) { var v = st.filter(function (q) { return q.name.en === pair(s.name).en; })[0]; if (v) { s.price = v.price; n++; } }); }
