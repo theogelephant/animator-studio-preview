@@ -86,7 +86,7 @@
       o.ta = .20 * bump(t, 12.3, 12.8, 14.6, 15.1); o.a1 = o.a2 = bump(t, 13.0, 13.08, 13.12, 13.3); k = ease(lin(t, 16.1, 16.9)); o.ta += -.13 * k; o.tb = .15 * k; o.lock = t > 16.9 ? 1 : 0; o.flash = pop(t, 17.35); if (t > 17.35) o.af = 0; if (t > 17.66) o.lum = 0; return o;
     }
     /* two hundred photos, this one */
-    o.wall = 1; o.life = 17.35; o.ta = -.13; o.tb = .15; o.pu = .85; var e = ease(lin(t, 17.75, 22.4)); cam(wd ? [820, 560, 1010] : [872, 700, 2700], wd ? [470, 640, 1900] : [872, 860, 4000], e); o.z *= 1 - .02 * lin(t, 22, 24); o.life = 17.35; o.flash = .4 * pop(t, 17.75); return o;
+    o.wall = 1; o.life = 17.35; o.ta = -.13; o.tb = .15; o.pu = .85; var e = ease(lin(t, 17.75, 22.4)); cam(wd ? [820, 560, 1010] : [872, 700, 2700], wd ? [290, 640, 2050] : [872, 860, 4000], e); o.z *= 1 - .02 * lin(t, 22, 24); o.life = 17.35; o.flash = .4 * pop(t, 17.75); return o;
   }
   G.SebaFamily = { create: create, at: at, end: 24 };
 })(window);
