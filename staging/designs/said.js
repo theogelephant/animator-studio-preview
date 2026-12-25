@@ -6,7 +6,7 @@
   "use strict";
   var S = {
     phone: {
-      names: ["Face Down Phone Repair", "Do Not Look Phone Repair", "Your Mother Called Phone Repair", "Pocket Lint Phone Repair"],
+      names: ["Face Down Phone Repair", "Do Not Look Phone Repair", "Your Mother Called Phone Repair", "No More Rice Phone Repair"],
       sets: [
         [["It is still falling.", "Todavía está cayendo."], ["Face down. Of course.", "Boca abajo. Claro."], ["Maybe it is fine.", "A lo mejor no le pasó nada."], ["It is not fine.", "Sí le pasó."], ["Fixed. Your mother called.", "Listo. Te llamó tu mamá."]],
         [["You had it in your hand.", "Lo tenías en la mano."], ["Do not turn it over.", "No lo voltees."], ["Stay here. Think of the beach.", "Quédate aquí. Piensa en la playa."], ["Somebody had to look.", "Alguien tenía que mirar."], ["Fourteen calls. All from her.", "Catorce llamadas. Todas de ella."]],
