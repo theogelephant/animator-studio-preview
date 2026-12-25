@@ -7151,7 +7151,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     /* Claude, Dec 24, 2026: checked lines per trade for the generic parts and for any claim line (linebank.js) */
     /* a film he directed keeps his own steps, trips and titles: the stock lines ("Get your free estimate") are for the ready-made pages */
     var ownFilm = !!(window.AnimatorFilm && AnimatorFilm.fits(fill)), hisWords = ownFilm ? JSON.parse(JSON.stringify({ process: fill.process, services: fill.services, contact: fill.contact, story: fill.story })) : null;
+    var hisName = ownFilm ? String((fill.business || {}).name || "").trim() : "";
     if (window.AnimatorLines) try { window.AnimatorLines.apply(fill, (siteT || askT || {}).key || "", sebaAboutSite()); } catch (e) {}
+    /* a film keeps the name he invented for it: the stock names ("Cocuyo Remodeling") are for the ready-made pages */
+    if (hisName && fill.business.name !== hisName) { fill.business.name = hisName; delete fill.business.email; }
     /* a film keeps his own words, block by block. A block with a claim in it, or one he forgot, is left out: the shelf has a plain title for it (services keep the checked version) */
     if (hisWords) for (var hw in hisWords) { var hwOk = hisWords[hw] && !/\b(premium|best|luxur\w*|guarantee\w*|licensed|insured|certified|award\w*|mejor(es)?|lujo\w*|garant\w*|licencia\w*|asegurad\w*)\b/i.test(JSON.stringify(hisWords[hw])); if (hwOk) fill[hw] = hisWords[hw]; else if (hw !== "services") delete fill[hw]; }
     if (ownFilm) ["process", "contact", "story"].forEach(function (k) { if (!hisWords[k]) delete fill[k]; });
