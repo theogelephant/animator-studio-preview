@@ -5,6 +5,26 @@
 (function (root) {
   "use strict";
   var S = {
+    pane: {
+      names: ["The Still Candle", "Coffee After", "Two A.M. Windows", "Loose Coconut Windows"],
+      sets: [
+        [["Category 3, two in the morning.", "Categoría 3, las dos de la mañana."], ["Look at the candle.", "Mira la vela."], ["That was the neighbor's coconut.", "Ese fue el coco del vecino."], ["It cracked. It didn't open.", "Se rajó. No se abrió."], ["Six in the morning. Coffee?", "Las seis de la mañana. ¿Café?"]],
+        [["Two in the morning. It has a name now.", "Las dos de la mañana. Ya tiene nombre."], ["The candle doesn't know.", "La vela no se ha enterado."], ["Somebody lost a coconut.", "Alguien perdió un coco."], ["Cracked. Closed.", "Rajada. Cerrada."], ["The coffee came out good.", "El café quedó bueno."]],
+        [["Everybody else is in the bathroom.", "Los demás están metidos en el baño."], ["Here we lit a candle.", "Aquí prendimos una vela."], ["The coconut didn't come in.", "El coco no entró."], ["It left its mark, that's all.", "Dejó la marca, nada más."], ["Good morning. With sugar?", "Buenos días. ¿Con azúcar?"]],
+        [["The news says stay away from windows.", "En las noticias dicen: lejos de las ventanas."], ["The candle stayed.", "La vela se quedó."], ["The coconut tried.", "El coco lo intentó."], ["It cracked. It stayed shut.", "Se rajó. Siguió cerrada."], ["It's over. Make coffee.", "Ya pasó. Haz café."]]
+      ],
+      price: [["Impact windows", 950], ["Sliding glass door", 3800], ["Front door", 4200], ["French doors", 4600], ["Change a cracked glass", 650], ["Bathroom window", 700]],
+      sv: [
+        [/slid|patio|corredi/i, ["Sliding glass door", "Puerta corrediza"], [["The big one to the patio. It gets the most wind.", "La grande del patio. La que más viento coge."]]],
+        [/french|double door|doble/i, ["French doors", "Puertas francesas"], [["Two that open, and close like one.", "Dos que se abren, y cierran como una."]]],
+        [/crack|repair|replace.*glass|glass.*replace|change|broken|raja|roto|cambi|repar/i, ["Change a cracked glass", "Cambiar un vidrio rajado"], [["The frame stays, the glass is new.", "El marco se queda, el vidrio es nuevo."]]],
+        [/bath|small|ba[nñ]o|peque/i, ["Bathroom window", "Ventana del baño"], [["The little one everybody forgets.", "La chiquita que todo el mundo olvida."]]],
+        [/door|entry|puerta|entrada/i, ["Front door", "Puerta de entrada"], [["With glass or without. It closes heavy.", "Con vidrio o sin vidrio. Cierra pesada."]]],
+        [/window|impact|pane|ventana|vidrio/i, ["Impact windows", "Ventanas de impacto"], [["Per window, put in and sealed.", "Por ventana, puesta y sellada."]]]
+      ],
+      steps: [[["We measure", "Medimos"], ["Every window, one by one. No two are the same.", "Ventana por ventana. No hay dos iguales."]], [["We order your size", "Pedimos tu medida"], ["And we do the paperwork with the city.", "Y los papeles con la ciudad los hacemos nosotros."]], [["We put them in", "Las ponemos"], ["Old one out, new one in, the same day.", "Sale la vieja, entra la nueva, el mismo día."]]],
+      ask: [["How many windows do you have?", "¿Cuántas ventanas tienes?"], ["Count them. We'll wait.", "Cuéntalas. Te esperamos."]]
+    },
     chair: {
       names: ["The Usual Barbers", "Second Mirror Barbers", "Tuesday Chair Barbers"],
       sets: [
@@ -278,7 +298,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
