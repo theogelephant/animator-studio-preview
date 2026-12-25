@@ -22,7 +22,7 @@
         [/deep|big|profunda/i, ["The deep one", "La profunda"], [["Behind the fridge too. Be strong.", "Detrás del refrigerador también. Sé fuerte."]]],
         [/week|regular|standard|basic|month|clean|limp/i, ["The regular one", "La de siempre"], [["Every week or every two. The couch included.", "Cada semana o cada dos. Con sofá y todo."]]]
       ],
-      steps: [[["You send a photo", "Mandas una foto"], ["Don't clean before we come. Everybody does it.", "No limpies antes de que lleguemos. Todos lo hacen."]], [["We move the couch", "Movemos el sofá"], ["Yes, really. Look the other way if you want.", "Sí, de verdad. Si quieres, no mires."]], [["You come home", "Llegas a la casa"], ["Shoes off. You'll want to.", "Sin zapatos. Vas a querer."]]],
+      steps: [[["You send a photo", "Mandas una foto"], ["Don't clean before we come. Everybody does it.", "No limpies antes de que lleguemos. Todos lo hacen."]], [["We move the couch", "Movemos el sofá"], ["Yes, really. Look the other way if you want.", "Sí, de verdad. Si quieres, no mires."]], [["You come home", "Llegas a la casa"], ["Shoes off. You'll see why.", "Sin zapatos. Ya verás por qué."]]],
       ask: [["What lives under yours?", "¿Qué vive debajo del tuyo?"], ["When did you last move the couch?", "¿Cuándo moviste el sofá?"]]
     },
     duck: {
