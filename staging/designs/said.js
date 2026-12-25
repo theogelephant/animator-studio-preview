@@ -5,6 +5,25 @@
 (function (root) {
   "use strict";
   var S = {
+    sunny: {
+      names: ["The Cat Knew Solar", "Leave It On Solar", "August Bill Solar", "Same Sun Solar"],
+      sets: [
+        [["The cat knew first.", "La gata lo supo primero."], ["It comes in every day.", "Entra todos los días."], ["She never got a bill.", "A ella nunca le llegó un recibo."], ["Then it leaves.", "Después se va."], ["Not anymore.", "Ya no."]],
+        [["She works from home.", "Ella trabaja desde la casa."], ["Nine in the morning.", "Nueve de la mañana."], ["Do not move her.", "No la muevas."], ["Six in the afternoon.", "Seis de la tarde."], ["Overtime.", "Horas extra."]],
+        [["Nobody told her.", "Nadie le dijo nada."], ["She picked that spot.", "Ella escogió ese puesto."], ["She was right.", "Tenía razón."], ["Now what?", "¿Y ahora?"], ["We kept some.", "Guardamos un poco."]],
+        [["Look at her.", "Mírala."], ["All day like that.", "Así todo el día."], ["You pay. She doesn't.", "Tú pagas. Ella no."], ["Lights out.", "Se fue la luz."], ["Not here.", "Aquí no."]]
+      ],
+      price: [["The roof", 9800], ["The battery", 7500], ["The car plug", 650], ["The wash", 150], ["The check up", 120]],
+      sv: [
+        [/batter|storage|backup|night|bater/i, ["The battery", "La batería"], [["For the night, and for when the light goes.", "Para la noche, y para cuando se va la luz."]]],
+        [/car|ev\b|charg|plug|enchufe|carro/i, ["The car plug", "El enchufe del carro"], [["Your car eats at home.", "Tu carro come en casa."]]],
+        [/wash|clean|lava|limpi/i, ["The wash", "La lavada"], [["Pollen, dust, birds.", "Polen, polvo, pájaros."]]],
+        [/check|repair|inspect|mainten|service|fix|revis/i, ["The check up", "La revisión"], [["We go up so you don't.", "Subimos nosotros para que no subas tú."]]],
+        [/panel|solar|roof|install|home|house|system|techo/i, ["The roof", "El techo"], [["The panels, up there, working.", "Los paneles, allá arriba, trabajando."]]]
+      ],
+      steps: [[["You send the light bill", "Mandas el recibo de la luz"], ["The ugly one. August.", "El feo. El de agosto."]], [["We go up and look", "Subimos a mirar"], ["Sometimes it's a tree, and we tell you.", "A veces es un árbol, y te lo decimos."]], [["We plug in the sun", "Conectamos el sol"], ["The cat doesn't notice.", "La gata ni se entera."]]],
+      ask: [["How much was August?", "¿Cuánto llegó en agosto?"], ["Who leaves the lights on?", "¿Quién deja las luces prendidas?"]]
+    },
     petals: {
       names: ["Calm Down Flowers", "Today Is The Day Flowers", "He Forgot Flowers", "Act Surprised Flowers"],
       sets: [
@@ -15,11 +34,11 @@
       ],
       price: [["The dozen", 65], ["The small one", 35], ["The table", 55], ["The every Friday", 120], ["The wedding", 650], ["The plant", 30]],
       sv: [
-        [/wedding|bride|event|boda|novia/i, ["The wedding", "La boda"], [["The bride, the tables, the aunt.", "La novia, las mesas, la tía."]]],
+        [/wedding|bride|event|boda|novia/i, ["The wedding", "La boda"], [["The tables, the door, the cake.", "Las mesas, la entrada, el pastel."]]],
         [/friday|week|month|subscri|semana|viernes/i, ["The every Friday", "El de cada viernes"], [["You don't have to remember. We do.", "No tienes que acordarte. Nosotros sí."]]],
         [/table|center|arrange|mesa|centro/i, ["The table", "La mesa"], [["Tall enough to hide your brother in law.", "Alto, para tapar al cuñado."]]],
         [/plant|orchid|pot|planta|orqu/i, ["The plant", "La mata"], [["For people who say no flowers.", "Para el que dice que flores no."]]],
-        [/small|single|mini|little|chiqui/i, ["The small one", "El chiquito"], [["For no reason. Those are the best.", "Sin motivo. Esos son los mejores."]]],
+        [/small|single|mini|little|chiqui/i, ["The small one", "El chiquito"], [["For no reason. Those work too.", "Sin motivo. Esos también valen."]]],
         [/dozen|rose|bouquet|deliver|ramo|docena|rosa/i, ["The dozen", "La docena"], [["Roses. You know why.", "Rosas. Tú sabes por qué."]]]
       ],
       steps: [[["You tell us what happened", "Nos cuentas qué pasó"], ["All of it. We need the size.", "Todo. Hay que saber el tamaño."]], [["We make it", "Lo armamos"], ["You write the card. We fix it.", "Tú escribes la tarjeta. Nosotros la arreglamos."]], [["You walk in like nothing", "Entras como si nada"], ["Tag off. Always tag off.", "Sin el precio. Siempre sin el precio."]]],
@@ -842,11 +861,13 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; if (!v) return null; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; }).filter(Boolean);
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { petals: ["Flower shop in", "Floristería en"], peek: ["Blinds and shades in", "Persianas y cortinas en"], tow: ["Towing in", "Grúa en"], weld: ["Welding in", "Soldadura en"], hole: ["Window and patio screens in", "Mallas para ventanas y patios en"], stain: ["Carpet cleaning in", "Limpieza de alfombras en"], tries: ["Driving school in", "Escuela de manejo en"], pinata: ["Party rentals in", "Alquiler para fiestas en"], nails: ["Nails in", "Uñas en"], rainy: ["Gutters in", "Canales de techo en"], patch: ["Drywall repair in", "Arreglo de paredes en"], tint: ["Car window tint in", "Papel ahumado para carros en"], ring: ["Phone repair in", "Reparación de teléfonos en"], button: ["Tailor in", "Sastre en"], wet: ["Concrete in", "Concreto en"], mimi: ["Window cleaning in", "Limpieza de ventanas en"], dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { sunny: ["Solar panels in", "Paneles solares en"], petals: ["Flower shop in", "Floristería en"], peek: ["Blinds and shades in", "Persianas y cortinas en"], tow: ["Towing in", "Grúa en"], weld: ["Welding in", "Soldadura en"], hole: ["Window and patio screens in", "Mallas para ventanas y patios en"], stain: ["Carpet cleaning in", "Limpieza de alfombras en"], tries: ["Driving school in", "Escuela de manejo en"], pinata: ["Party rentals in", "Alquiler para fiestas en"], nails: ["Nails in", "Uñas en"], rainy: ["Gutters in", "Canales de techo en"], patch: ["Drywall repair in", "Arreglo de paredes en"], tint: ["Car window tint in", "Papel ahumado para carros en"], ring: ["Phone repair in", "Reparación de teléfonos en"], button: ["Tailor in", "Sastre en"], wet: ["Concrete in", "Concreto en"], mimi: ["Window cleaning in", "Limpieza de ventanas en"], dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     /* "Miami Metro" is a train: a sample works in its city and nearby */
     if (F.sample === true && c && /metro/i.test(JSON.stringify((F.business || {}).area || ""))) { F.business.area = { en: c + " and nearby", es: c + " y alrededores" }; n++; }
+    /* "Cuba Little": the name of a neighborhood is not translated */
+    if (F.sample === true && /Cuba Little|Peque\u00f1a Habana|Hait\u00ed Little/i.test(JSON.stringify((F.business || {}).area || "")) && c) { F.business.area = { en: c + " and nearby", es: c + " y alrededores" }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
       /* a sample only sells what this trade sells: a job nobody knows gives its place to the next one on the list */
       if (F.sample === true) for (i = 0; i < T.price.length; i++) { var q = T.sv.findIndex(function (v) { return v[1][0] === T.price[i][0]; }); if (q >= 0 && !used[q] && !(F.services || []).some(function (o) { return o !== s && T.sv[q][0].test(String((o.name || {}).en || o.name || "")); })) { used[q] = 1; s.name = pair(T.sv[q][1]); s.text = pair(pick(T.sv[q][2])); s.price = "$" + String(T.price[i][1]).replace(/(\d)(\d{3})$/, "$1,$2"); n += 2; return; } } });
