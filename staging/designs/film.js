@@ -658,6 +658,8 @@
   /* "Kendall TV Hanging" is not a name, it is the ask again: a sample takes one from the checked list */
   var SAID = "";
   function rename(F, k) {
+    /* a sample whose hours say no hour ("Open now") gets real ones */
+    var hb = F.business || {}; if (F.sample === true && (hb.hours === undefined || !/\d/.test(JSON.stringify(hb.hours)))) { hb.hours = { en: "Mon to Sat 8am to 6pm", es: "Lun a s\u00e1b 8am a 6pm" }; F.business = hb; }
     var B = F.business || {}, nm = pair(B.name).en || String(B.name || ""), city = String(pair(B.city).en || "").split(",")[0].trim().toLowerCase(), n = root.AnimatorSaid && root.AnimatorSaid.name(k);
     if (F.sample !== true || !nm || !n || nm === n) return 0;
     if (!(city.length > 3 && nm.toLowerCase().indexOf(city) >= 0 && SAID.toLowerCase().indexOf(nm.toLowerCase()) < 0) && !bare(nm, SAID)) return 0;

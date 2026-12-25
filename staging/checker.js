@@ -2526,7 +2526,7 @@
           esTexts.forEach(function (t) {
             if (enSet[t] && isEnglish(t, brandWords)) out.untranslated.push(t.slice(0, 70));
             var w = words(t);
-            SPANGLISH.forEach(function (s) { if (w.indexOf(s) >= 0 && !enSet[t]) out.spanglish.push(t.slice(0, 70)); });
+            SPANGLISH.forEach(function (s) { if (w.indexOf(s) >= 0 && brandWords.indexOf(s) < 0 && !enSet[t]) out.spanglish.push(t.slice(0, 70)); });
             if (/\$\s?\d[\d.,]*\s*desde\b/i.test(t)) out.desde.push(t.slice(0, 50));
           });
           document.querySelectorAll("body *").forEach(function (el) {
