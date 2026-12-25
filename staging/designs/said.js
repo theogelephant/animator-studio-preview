@@ -5,6 +5,26 @@
 (function (root) {
   "use strict";
   var S = {
+    tries: {
+      names: ["Fourteen Tries Driving School", "Nobody Looking Driving School", "Other Left Driving School", "Almost Parked Driving School"],
+      sets: [
+        [["A bus fits there.", "Ahí cabe una guagua."], ["Almost.", "Casi."], ["It's okay. Nobody's looking.", "Tranquilo. Nadie está mirando."], ["You're in!", "¡Entró!"], ["Okay. Everybody was looking.", "Bueno. Estaban mirando todos."]],
+        [["Plenty of room.", "Hay espacio de sobra."], ["That's one way.", "Es una forma."], ["We have all day.", "Tenemos todo el día."], ["Don't touch anything.", "No toques nada."], ["They're proud of you.", "Están orgullosos de ti."]],
+        [["Easy one first.", "Primero uno fácil."], ["Out. Again.", "Sal. Otra vez."], ["I had dinner plans.", "Yo tenía una cena."], ["Leave it there!", "¡Déjalo ahí!"], ["Tomorrow, the Palmetto.", "Mañana, el Palmetto."]],
+        [["Slowly. Mirror first.", "Despacio. Primero el espejo."], ["The other left.", "La otra izquierda."], ["Is it dark already?", "¿Ya es de noche?"], ["There!", "¡Ahí!"], ["Your mom will ask how it went.", "Tu mamá va a preguntar cómo te fue."]]
+      ],
+      price: [["One class", 55], ["Parking", 45], ["The Palmetto", 75], ["Test day", 120], ["Ten classes", 480], ["In the rain", 60]],
+      sv: [
+        [/test|exam|road test|dmv/i, ["Test day", "El día del examen"], [["You use our car. Breathe.", "Usas nuestro carro. Respira."]]],
+        [/park|parque|estacion/i, ["Parking", "Parquear"], [["We bring the cones.", "Nosotros llevamos los conos."]]],
+        [/highway|freeway|expressway|palmetto|autopista|defensive/i, ["The Palmetto", "El Palmetto"], [["At eleven. Not at five.", "A las once. A las cinco no."]]],
+        [/ten|package|pack|full|course|paquete|diez/i, ["Ten classes", "Diez clases"], [["By the sixth one we're friends.", "Para la sexta ya somos amigos."]]],
+        [/rain|night|lluvia|noche/i, ["In the rain", "Con lluvia"], [["It's Miami. You'll need it.", "Es Miami. Te va a hacer falta."]]],
+        [/class|lesson|hour|clase|beginner|teen|adult|behind/i, ["One class", "Una clase"], [["One hour. The radio stays off.", "Una hora. Con la radio apagada."]]]
+      ],
+      steps: [[["An empty lot", "Un parqueo vacío"], ["Nothing to hit. We checked.", "No hay a qué darle. Ya miramos."]], [["Your street", "Tu calle"], ["Ten miles an hour. Wave at people.", "A diez millas. Saluda a la gente."]], [["The Palmetto", "El Palmetto"], ["Now they honk at everybody, not only you.", "Ahí le pitan a todos, no solo a ti."]]],
+      ask: [["Who is learning, you or your kid?", "¿Quién va a aprender, tú o tu hijo?"], ["Did you ever drive before?", "¿Has manejado alguna vez?"]]
+    },
     pinata: {
       names: ["More Chairs Party Rentals", "The Cousins Too Party Rentals", "Grandma Next Party Rentals", "Your Turn Tito Party Rentals"],
       sets: [
@@ -702,7 +722,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; if (!v) return null; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; }).filter(Boolean);
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { pinata: ["Party rentals in", "Alquiler para fiestas en"], nails: ["Nails in", "Uñas en"], rainy: ["Gutters in", "Canales de techo en"], patch: ["Drywall repair in", "Arreglo de paredes en"], tint: ["Car window tint in", "Papel ahumado para carros en"], ring: ["Phone repair in", "Reparación de teléfonos en"], button: ["Tailor in", "Sastre en"], wet: ["Concrete in", "Concreto en"], mimi: ["Window cleaning in", "Limpieza de ventanas en"], dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { tries: ["Driving school in", "Escuela de manejo en"], pinata: ["Party rentals in", "Alquiler para fiestas en"], nails: ["Nails in", "Uñas en"], rainy: ["Gutters in", "Canales de techo en"], patch: ["Drywall repair in", "Arreglo de paredes en"], tint: ["Car window tint in", "Papel ahumado para carros en"], ring: ["Phone repair in", "Reparación de teléfonos en"], button: ["Tailor in", "Sastre en"], wet: ["Concrete in", "Concreto en"], mimi: ["Window cleaning in", "Limpieza de ventanas en"], dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
@@ -719,6 +739,8 @@
     /* a sample never asks more for the kid than for the grown up */
     if (k === "chair" && F.sample === true) { var by = function (n) { return (F.services || []).filter(function (s) { return ((s.name || {}).en || s.name) === n; })[0]; }, num = function (s) { return +(String(JSON.stringify(s && s.price || "")).match(/\d+/) || [0])[0]; }, kid = by("Kid's cut"), man = by("Haircut"); if (kid && man && num(kid) >= num(man)) kid.price = "$" + (num(man) > 26 ? 22 : Math.max(10, num(man) - 5)); }
     if ((F.process || []).length >= 3 || F.sample === true) { F.process = steps(k); if (F.sample === true && !F.story) F.story = {}; if (F.story) F.story.title = { en: "How it goes", es: "Cómo lo hacemos" }; n += 6; }
+    /* parties are on weekends, and the questions say so */
+    if (k === "pinata" && F.sample === true && F.business) F.business.hours = { en: "Mon to Sun, 8am to 7pm", es: "Lun a Dom, 8am a 7pm" };
     if (F.sample === true && !F.contact) F.contact = {}; if (F.contact) { F.contact.title = pair(pick(T.ask)); n++; } return n;
   }
   root.AnimatorSaid = { name: function (k) { return S[k] && S[k].names ? pick(S[k].names) : ""; }, has: function (k) { return !!S[k]; }, story: story, steps: steps, stock: stock, plain: plain, all: S };
