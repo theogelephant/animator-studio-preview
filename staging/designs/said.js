@@ -5,6 +5,28 @@
 (function (root) {
   "use strict";
   var S = {
+    mimi: {
+      names: ["Hold On Mimi Window Cleaning", "Hello Pigeon Window Cleaning", "Half a View Window Cleaning", "Not Cloudy Window Cleaning"],
+      sets: [
+        [["Mimi thinks it's cloudy.", "Mimi cree que está nublado."], ["She hasn't seen a bird since June.", "No ve un pájaro desde junio."], ["Hold on, Mimi.", "Espérate, Mimi."], ["It was the window.", "Era la ventana."], ["The pigeon was there the whole time.", "La paloma siempre estuvo ahí."]],
+        [["Cloudy again, says Lola.", "Otra vez nublado, dice Lola."], ["Four months and not one bird.", "Cuatro meses y ni un pájaro."], ["One second, Lola.", "Un segundo, Lola."], ["That was never the sky.", "Eso nunca fue el cielo."], ["Lola, this is Carlos.", "Lola, te presento a Carlos."]],
+        [["Canela gave up on the weather.", "Canela ya no cree en el clima."], ["The last bird was in spring.", "El último pájaro fue en primavera."], ["Look now.", "Mira ahora."], ["Oh. There's a beach.", "Mira. Hay una playa."], ["He waited for you, Canela.", "Él te esperó, Canela."]],
+        [["It's a grey day for Nube.", "Hoy está gris para Nube."], ["It's been grey since Easter.", "Está gris desde Semana Santa."], ["Don't move, Nube.", "No te muevas, Nube."], ["It's eighty degrees and sunny.", "Hace sol y treinta grados."], ["Somebody has been staring at you.", "Alguien te estaba mirando."]]
+      ],
+      price: [["Inside and outside", 159], ["Outside only", 99], ["The sliding doors", 79], ["Screens and tracks", 59], ["The high ones", 219], ["The storefront", 69], ["The skylight", 89], ["Mirrors", 49]],
+      sv: [
+        [/inside|both|whole|house|home|full|interior|dentro/i, ["Inside and outside", "Por dentro y por fuera"], [["One side is only half a view.", "Un solo lado es media vista."]]],
+        [/outside|exterior|fuera/i, ["Outside only", "Solo por fuera"], [["The side that gets the salt.", "El lado que recibe la sal."]]],
+        [/sliding|door|patio|balcony|corrediz/i, ["The sliding doors", "Las puertas corredizas"], [["People will walk into them. Sorry.", "La gente va a chocar con ellas. Perdón."]]],
+        [/screen|track|sill|malla|riel/i, ["Screens and tracks", "Mallas y rieles"], [["There's a beach in there.", "Ahí adentro hay una playa."]]],
+        [/high|second|floor|tall|story|alta/i, ["The high ones", "Las altas"], [["You stay down there. We go up.", "Tú quédate abajo. Nosotros subimos."]]],
+        [/store|shop|commercial|office|tienda|vitrina/i, ["The storefront", "La vitrina"], [["So they see the cake, not the hands.", "Para que vean el pastel y no las manos."]]],
+        [/skylight|roof|claraboya/i, ["The skylight", "La claraboya"], [["You forgot you had one.", "Se te olvidó que tenías una."]]],
+        [/mirror|shower|glass|espejo/i, ["Mirrors", "Espejos"], [["You look better already.", "Ya te ves mejor."]]]
+      ],
+      steps: [[["Count them", "Cuéntalas"], ["The bathroom one too.", "La del baño también."]], [["We say the price", "Te decimos el precio"], ["For all of them, before we start.", "Por todas, antes de empezar."]], [["Look outside", "Mira para afuera"], ["Hello, neighbor.", "Hola, vecino."]]],
+      ask: [["How many windows?", "¿Cuántas ventanas?"], ["When did you last see outside?", "¿Cuándo viste para afuera por última vez?"]]
+    },
     dads: {
       names: ["Before Five Junk Removal", "What Chair Junk Removal", "Still Good Hauling", "Yes That Too Junk Removal"],
       sets: [
@@ -516,7 +538,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; if (!v) return null; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; }).filter(Boolean);
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { mimi: ["Window cleaning in", "Limpieza de ventanas en"], dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
