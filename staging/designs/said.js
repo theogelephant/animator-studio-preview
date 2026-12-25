@@ -35,7 +35,7 @@
         [["Aunt Lola, crooked since March.", "Tía Lola, torcida desde marzo."], ["I got it, he said.", "Yo me encargo, dijo él."], ["He did not get it.", "No se encargó."], ["Aunt Lola is fine. The sofa left.", "Tía Lola está bien. El sofá se fue."], ["One screw. That was all.", "Un tornillo. Eso era todo."]],
         [["Look at Aunt Elena. Closer.", "Mira a tía Elena. Más cerca."], ["He has a hammer now.", "Ahora él tiene un martillo."], ["Other way, honey.", "Para el otro lado, mi amor."], ["Perfect. Now fix the house.", "Perfecto. Ahora arregla la casa."], ["Next time, call first.", "La próxima, llama primero."]]
       ],
-      price: [["The whole list, half a day", 249], ["TV on the wall", 119], ["Furniture put together", 89], ["Doors", 79], ["Shelves", 69], ["Pictures and mirrors", 59], ["Holes in the wall", 85], ["The small stuff", 65]],
+      price: [["The whole list", 249], ["TV on the wall", 119], ["Furniture", 89], ["Doors", 79], ["Shelves", 69], ["Pictures and mirrors", 59], ["Holes in the wall", 85], ["The small stuff", 65]],
       sv: [
         [/list|half|day|lista|hour|hora/i, ["The whole list", "La lista completa"], [["Half a day. You read it, we cross it out.", "Medio día. Tú la lees, nosotros tachamos."]]],
         [/\btv\b|tele/i, ["TV on the wall", "Televisor en la pared"], [["Straight, and nobody sees the cables.", "Derecho, y sin cables a la vista."]]],
