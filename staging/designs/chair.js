@@ -3,7 +3,7 @@
 (function (root) {
   "use strict";
   var VER = 1, BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/";
-  var FONTS = { modern: ["Outfit", "Outfit:wght@400;600"], editorial: ["Besley", "Besley:wght@500;600;700"], warm: ["Bricolage Grotesque", "Bricolage+Grotesque:wght@500;700"], classic: ["Newsreader", "Newsreader:opsz,wght@6..72,400;6..72,600"] };
+  var FONTS = { modern: ["Zilla Slab", "Zilla+Slab:wght@500;600;700"], editorial: ["Besley", "Besley:wght@500;600;700"], warm: ["Besley", "Besley:wght@500;600;700"], classic: ["Besley", "Besley:wght@500;600;700"] };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function pair(p) { if (typeof p === "string") p = { en: p, es: p }; p = p || {}; return { en: String(p.en || p.es || "").trim(), es: String(p.es || p.en || "").trim() }; }
   var t = function (en, es) { return { en: en, es: es }; }, LANG = "en";

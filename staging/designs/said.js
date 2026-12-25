@@ -286,8 +286,8 @@
       if (F.sample === true) for (i = 0; i < T.price.length; i++) { var q = T.sv.findIndex(function (v) { return v[1][0] === T.price[i][0]; }); if (q >= 0 && !used[q] && !(F.services || []).some(function (o) { return o !== s && T.sv[q][0].test(String((o.name || {}).en || o.name || "")); })) { used[q] = 1; s.name = pair(T.sv[q][1]); s.text = pair(pick(T.sv[q][2])); s.price = "$" + T.price[i][1]; n += 2; return; } } });
     /* a fence is never sold by the square foot, nor a move by the hour here: the whole job, with a from in front */
     if (k === "fence" || k === "move") (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""), v = T.price.filter(function (p) { return p[0] === t; })[0]; if (v && /sq|ft|foot|feet|pie|hour|hr|hora|mile/i.test(JSON.stringify(s.price || ""))) { s.price = "$" + String(v[1]).replace(/(\d)(\d{3})$/, "$1,$2"); s.from = true; n++; } });
-    if ((F.process || []).length >= 3) { F.process = steps(k); if (F.story) F.story.title = { en: "How it goes", es: "Cómo lo hacemos" }; n += 6; }
-    if (F.contact) { F.contact.title = pair(pick(T.ask)); n++; } return n;
+    if ((F.process || []).length >= 3 || F.sample === true) { F.process = steps(k); if (F.sample === true && !F.story) F.story = {}; if (F.story) F.story.title = { en: "How it goes", es: "Cómo lo hacemos" }; n += 6; }
+    if (F.sample === true && !F.contact) F.contact = {}; if (F.contact) { F.contact.title = pair(pick(T.ask)); n++; } return n;
   }
   root.AnimatorSaid = { name: function (k) { return S[k] && S[k].names ? pick(S[k].names) : ""; }, has: function (k) { return !!S[k]; }, story: story, steps: steps, stock: stock, plain: plain, all: S };
 })(window);
