@@ -365,8 +365,8 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
-<script src="designs/said.js?v=22"></script>
-<script src="designs/film.js?v=54"></script>
+<script src="designs/said.js?v=23"></script>
+<script src="designs/film.js?v=55"></script>
 <script src="designs/more.js?v=14"></script>
 <script src="designs/wordmark.js?v=4"></script>
 <script src="designs/estate.js?v=9"></script>
@@ -7658,7 +7658,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (tpBad && !tpBad.ok && (!qcState || qcState.rounds < QC_MAX_ROUNDS) && !overCap()) {
       qcState = qcState || { rounds: 0 };
       qcState.rounds++;
-      chatLog[rIdx].qcFailed = true;
+      chatLog[rIdx].qcFailed = true; if (window.ANIMATOR_BATCH) testNote("[test only] block refused: " + tpBad.error);
       /* Run 16 prompt 8 (Dec 19, 2026): the consumed reply's bubble
          stayed in the transcript as an empty outline at the settle.
          Its text is a site-json block — renderRich shows nothing for

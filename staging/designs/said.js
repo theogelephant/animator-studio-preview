@@ -175,11 +175,11 @@
         [/ceramic|coat|cer[aá]mic/i, ["Ceramic coating", "Protección cerámica"], [["Water rolls off and the sun does less damage.", "El agua resbala y el sol hace menos daño."]]],
         [/polish|correct|scratch|swirl|compound|puli|ray/i, ["Polish", "Pulido"], [["We take out the light scratches you see in the sun.", "Quitamos los rayones finos que se ven con el sol."]]],
         [/headlight|farol|luces|faro/i, ["Headlights", "Faros"], [["Yellow and cloudy, back to clear.", "De amarillos y opacos a claros."]]],
+        [/full|complet|package|paquete|and out|por fuera/i, ["Inside and out", "Por dentro y por fuera"], [["The whole car, top to bottom.", "El carro entero, de arriba a abajo."]]],
         [/inside|interior|seat|leather|dentro|asiento|cuero/i, ["Inside", "Por dentro"], [["Seats, carpets, dash and all the crumbs.", "Asientos, alfombras, tablero y todas las migas."]]],
-        [/full|complet|package|paquete/i, ["Inside and out", "Por dentro y por fuera"], [["The whole car, top to bottom.", "El carro entero, de arriba a abajo."]]],
         [/wash|foam|exterior|lavado|espuma/i, ["Wash and dry", "Lavado y secado"], [["Foam, soft mitts and a clean towel.", "Espuma, guantes suaves y toalla limpia."]]]
       ],
-      price: [["Inside and out", 189], ["Polish", 320], ["Ceramic coating", 690], ["Headlights", 80]],
+      price: [["Inside and out", 189], ["Inside", 120], ["Polish", 320], ["Ceramic coating", 690], ["Headlights", 80]],
       steps: [[["Text us the car", "Mándanos el carro"], ["Make, model and one honest photo.", "Marca, modelo y una foto sincera."]], [["We come to you", "Vamos a donde estés"], ["Home or work, we bring the water.", "Casa o trabajo, nosotros llevamos el agua."]], [["You get the keys back", "Te devolvemos las llaves"], ["We walk around it together before you pay.", "Lo revisamos juntos antes de que pagues."]]],
       ask: [["Book your car", "Reserva tu carro"], ["Send us the car", "Mándanos tu carro"]]
     },
