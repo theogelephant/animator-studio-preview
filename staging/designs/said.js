@@ -5,6 +5,26 @@
 (function (root) {
   "use strict";
   var S = {
+    lights: {
+      story: [
+        [["It went during dinner.", "Se fue la luz en plena cena."], ["It went in the ninth inning.", "Se fue en la novena entrada."], ["It went with the oven on.", "Se fue con el horno prendido."], ["Two in the morning. Nothing works.", "Dos de la mañana. Nada funciona."]],
+        [["Your brother-in-law found a flashlight.", "Tu cuñado encontró una linterna."], ["Your cousin pushed every breaker. Twice.", "Tu primo tocó todos los breakers. Dos veces."], ["Somebody lit the birthday candles.", "Alguien prendió las velas del cumpleaños."], ["Your husband said, don't touch anything.", "Tu esposo dijo: no toquen nada."]],
+        [["We found the problem.", "Nosotros encontramos el problema."], ["We brought a real flashlight.", "Nosotros trajimos una linterna de verdad."], ["We knew which one it was.", "Nosotros sabíamos cuál era."]],
+        [["Kitchen. Balcony. Living room.", "Cocina. Balcón. Sala."], ["The fridge. The AC. The game.", "La nevera. El aire. El juego."], ["One room. Then all of them.", "Un cuarto. Después todos."]],
+        [["Now somebody turn one off.", "Ahora que alguien apague una."], ["The ice cream survived.", "El helado se salvó."], ["So, who was winning?", "Entonces, ¿quién iba ganando?"], ["Who's paying this bill?", "¿Quién paga este recibo?"]]
+      ],
+      sv: [
+        [/panel|breaker/i, ["Breaker panel", "Panel eléctrico"], [["For the house that trips when you use the microwave.", "Para la casa que se apaga con el microondas."]]],
+        [/charger|cargador|\bev\b|car/i, ["Car charger", "Cargador para carro"], [["On your garage wall, with its own line.", "En la pared del garaje, con su propia línea."]]],
+        [/generator|generador|backup/i, ["Generator hookup", "Conexión de generador"], [["So the next storm is just rain.", "Para que la próxima tormenta sea solo lluvia."]]],
+        [/fan|ventilador|abanico/i, ["Ceiling fans", "Ventiladores de techo"], [["Hung straight, and it doesn't wobble.", "Bien puesto, y no se tambalea."]]],
+        [/find|fault|diagnos|falla|repair|repar|troubl|emerg/i, ["Finding the fault", "Buscar la falla"], [["Something keeps going off. We find out what.", "Algo se apaga a cada rato. Buscamos qué es."]]],
+        [/rewir|wiring|cable/i, ["New wiring", "Cableado nuevo"], [["Old wires out, room by room.", "Sacamos los cables viejos, cuarto por cuarto."]]],
+        [/light|outlet|switch|fixture|luz|luces|enchufe|l[aá]mpara|install|instal/i, ["Lights and outlets", "Luces y enchufes"], [["New ones in, dead ones fixed.", "Ponemos nuevos y arreglamos los que no sirven."]]]
+      ],
+      steps: [[["Tell us what happens", "Cuéntanos qué pasa"], ["What goes off, and what was on.", "Qué se apaga y qué estaba prendido."]], [["We find it", "Lo encontramos"], ["You get the price before we open the wall.", "Te damos el precio antes de abrir la pared."]], [["We label everything", "Marcamos todo"], ["Next time you know which switch it is.", "La próxima vez sabes cuál es."]]],
+      ask: [["Tell us what went dark", "Cuéntanos qué se apagó"], ["What stopped working?", "¿Qué dejó de funcionar?"]]
+    },
     pool: {
       story: [
         [["Nobody's been in since March.", "Nadie se mete desde marzo."], ["The kids left. The leaves didn't.", "Los hijos se fueron. Las hojas no."], ["The pump made a noise and quit.", "La bomba hizo un ruido y se paró."], ["Even the dog won't go near it.", "Ni el perro se le acerca."], ["You stopped looking out that window.", "Dejaste de mirar por esa ventana."]],
