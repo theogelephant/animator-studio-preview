@@ -5,6 +5,28 @@
 (function (root) {
   "use strict";
   var S = {
+    fridge: {
+      names: ["Two A.M. Appliance Repair", "Last Strawberry Appliance Repair", "Cold Milk Appliance Repair", "The Other Sock Appliance Repair"],
+      sets: [
+        [["Two in the morning.", "Las dos de la mañana."], ["Just one.", "Solo una."], ["Okay. One more.", "Bueno. Otra más."], ["And then the light didn't come on.", "Y entonces no prendió la luz."], ["Cold again. We can't explain the strawberries.", "Otra vez frío. Lo de las fresas no tiene explicación."]],
+        [["Everybody's asleep.", "Todos duermen."], ["Nobody counted them.", "Nadie las contó."], ["Somebody counted them.", "Alguien las contó."], ["It picked tonight to stop.", "Escogió esta noche para pararse."], ["It's cold. And it wasn't us.", "Ya enfría. Y no fuimos nosotros."]],
+        [["The note is new.", "La nota es nueva."], ["It didn't say how many.", "No decía cuántas."], ["Now it's underlined.", "Ahora está subrayado."], ["Nobody drew this part.", "Esto no lo dibujó nadie."], ["Fixed. The note can stay.", "Arreglada. La nota se queda."]],
+        [["You weren't hungry.", "No tenías hambre."], ["You just came to look.", "Solo viniste a mirar."], ["You came to look again.", "Viniste a mirar otra vez."], ["Now there's nothing to see.", "Ahora no se ve nada."], ["Light's back. Who ate them?", "Volvió la luz. ¿Quién se las comió?"]]
+      ],
+      price: [["Fridge", 149], ["Washer", 129], ["Dryer", 119], ["Oven and stove", 139], ["Dishwasher", 129], ["Freezer", 149], ["Ice maker", 115], ["Garbage disposal", 95]],
+      sv: [
+        [/ice|hielo/i, ["Ice maker", "Máquina de hielo"], [["No ice, or ice all over the kitchen.", "No hace hielo, o lo tira por toda la cocina."]]],
+        [/freezer|congelador/i, ["Freezer", "Congelador"], [["If there's a mountain of ice in there, call us.", "Si adentro hay una montaña de hielo, llámanos."]]],
+        [/fridge|refrig|nevera/i, ["Fridge", "Nevera"], [["Not cold, too cold, or making a lake on the floor.", "No enfría, enfría de más o hace un lago en el piso."]]],
+        [/dish|lavaplato|lavavajilla/i, ["Dishwasher", "Lavaplatos"], [["It hums, it stinks, or the glasses come out white.", "Zumba, huele mal o los vasos salen blancos."]]],
+        [/dry|secadora/i, ["Dryer", "Secadora"], [["Two rounds and still wet. Usually it's the vent.", "Dos vueltas y sigue mojada. Casi siempre es el ducto."]]],
+        [/wash|laundry|lavadora/i, ["Washer", "Lavadora"], [["It walks, it leaks, or it won't let go of the clothes.", "Camina, bota agua o no suelta la ropa."]]],
+        [/dispos|triturador/i, ["Garbage disposal", "Triturador"], [["First we get the spoon out.", "Primero sacamos la cuchara."]]],
+        [/oven|stove|range|cook|microwave|horno|estufa|cocina/i, ["Oven and stove", "Horno y estufa"], [["We test it with our own thermometer.", "Lo probamos con nuestro termómetro."]]]
+      ],
+      steps: [[["Tell us what it does", "Cuéntanos qué hace"], ["Or what it stopped doing. A video helps.", "O qué dejó de hacer. Un video ayuda."]], [["We say the price", "Te decimos el precio"], ["Before we take out one screw.", "Antes de sacar un tornillo."]], [["You plug it in", "Tú la enchufas"], ["We wait until it's cold, hot or spinning.", "Nos quedamos hasta que enfríe, caliente o gire."]]],
+      ask: [["What broke?", "¿Qué se dañó?"], ["What stopped working?", "¿Qué dejó de funcionar?"]]
+    },
     hose: {
       names: ["Somebody's Driveway", "First Color Pressure Washing", "Under the Green Pressure Washing", "Two Little Hands Pressure Washing"],
       sets: [
@@ -384,7 +406,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
