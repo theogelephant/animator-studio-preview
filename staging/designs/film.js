@@ -614,6 +614,7 @@
     var ws = String(nm || "").split(/[^\p{L}\p{N}]+/u).filter(Boolean); return !!said && ws.length > 0 && low.indexOf(String(nm).toLowerCase()) < 0 && (/miami|hialeah|doral|kendall|florida|\b(hood|luma|lumen|helios?|nova|apex|kai|sol|soleil)\b/i.test(nm) || ws.every(function (w) { return has[stem(w)]; }));
   }
   function proof(F, door, code, done, said) {
+    SAID = String(said || "");
     if (F.sample === true && F.business && bare(pair(F.business.name).en, said)) delete F.business.name;
     CHECKED = false;
     keep(F); var P = plan(F), B = F.business = F.business || {}, sv = Array.isArray(F.services) ? F.services.filter(function (s) { return s && pair(s.name).en; }) : [], named = pair(B.name).en && pair(B.name).en !== "Your business";
@@ -645,13 +646,21 @@
   var CHECKED = false;
   /* a story with a moment missing gets it back first, so no line lands on somebody else's picture */
   function whole(F) { town(F); var P = plan(F), Q; if (!P || !P.shelf.own || F.sample === false || !SPARE[P.shelf.own]) return P; Q = Object.keys(P.shelf.shots); if (P.film.length >= Q.length) return P; Q.forEach(function (n, i) { var L = SPARE[P.shelf.own][i]; if (L && !P.film.some(function (s) { return s.name === n; })) F.film.push({ shot: n, line: { en: L[0], es: L[1] } }); }); return plan(F) || P; }
-  function settle(F) { keep(F); var P = whole(F), M; if (!P || !P.shelf.own || F.sample === false || !root.AnimatorSaid || !root.AnimatorSaid.has(P.key)) return 0; M = root.AnimatorSaid.story(P.key, P.film.map(function (s) { return pair(s.src.line).en; })); P.film.forEach(function (s, i) { if (M[i]) s.src.line = { en: M[i][0], es: M[i][1] }; }); root.AnimatorSaid.plain(F, P.key); CHECKED = true; return M.length; }
+  function settle(F) { keep(F); var P = whole(F), M; if (!P || !P.shelf.own || F.sample === false || !root.AnimatorSaid || !root.AnimatorSaid.has(P.key)) return 0; M = root.AnimatorSaid.story(P.key, P.film.map(function (s) { return pair(s.src.line).en; })); P.film.forEach(function (s, i) { if (M[i]) s.src.line = { en: M[i][0], es: M[i][1] }; }); root.AnimatorSaid.plain(F, P.key); rename(F, P.key); CHECKED = true; return M.length; }
   /* sometimes he reads the notes of the scene out loud ("It gets dark. Every truck flashes its lights."): two lines like that and the five checked ones closest to them are taken.
      And four jobs at one same price is nobody's price list */
+  /* "Kendall TV Hanging" is not a name, it is the ask again: a sample takes one from the checked list */
+  var SAID = "";
+  function rename(F, k) {
+    var B = F.business || {}, nm = pair(B.name).en || String(B.name || ""), city = String(pair(B.city).en || "").split(",")[0].trim().toLowerCase(), n = root.AnimatorSaid && root.AnimatorSaid.name(k);
+    if (F.sample !== true || !nm || !n || nm === n) return 0;
+    if (!(city.length > 3 && nm.toLowerCase().indexOf(city) >= 0 && SAID.toLowerCase().indexOf(nm.toLowerCase()) < 0) && !bare(nm, SAID)) return 0;
+    B.name = n; return 1;
+  }
   function parrot(F, P, k) {
     var ws = function (t) { return String(t || "").toLowerCase().match(/[a-z]{3,}/g) || []; }, st4 = function (x) { return x.replace(/^fell$/, "fall").replace(/^came$/, "come").replace(/^went$/, "goes").slice(0, 4); }, S0 = P.shelf, notes = ws([S0.scene, S0.idea].concat(S0.tell5 || [], Object.keys(S0.shots || {}).map(function (q) { return (Array.isArray(S0.shots[q]) ? S0.shots[q][5] : pair(S0.shots[q]).en); })).join(" ")), nst = notes.map(st4), n = 0, his = P.film.map(function (s) { return pair(s.src.line).en; }), all = (root.AnimatorSaid.all[k] || {}).sets || [];
-    var known = {}; all.forEach(function (q) { q.forEach(function (l) { known[l[0]] = 1; }); });
-    if (his.filter(function (l) { var w = ws(l); return !known[l] && w.length && w.filter(function (x) { return nst.indexOf(st4(x)) >= 0; }).length / w.length > .6; }).length >= 2 || his.filter(function (l) { return !known[l] && l.split(" ").length > 6; }).length >= 3) { var M = root.AnimatorSaid.story(k, his); P.film.forEach(function (s, i) { if (M[i]) { s.src.line = { en: M[i][0], es: M[i][1] }; n++; } }); }
+    n += rename(F, k); var known = {}; all.forEach(function (q) { q.forEach(function (l) { known[l[0]] = 1; }); });
+    if (his.filter(function (l) { var w = ws(l); return !known[l] && w.length && w.filter(function (x) { return nst.indexOf(st4(x)) >= 0; }).length / w.length > .6; }).length >= 2 || his.some(function (l) { var w = ws(l); return !known[l] && w.length > 2 && w.every(function (x) { return nst.indexOf(st4(x)) >= 0; }) && l.split(" ").length > 4; }) || his.filter(function (l) { return !known[l] && l.split(" ").length > 6; }).length >= 3) { var M = root.AnimatorSaid.story(k, his); P.film.forEach(function (s, i) { if (M[i]) { s.src.line = { en: M[i][0], es: M[i][1] }; n++; } }); }
     /* "$45 per lesson" has no Spanish: the jobs of a sample are whole jobs, so the number is enough */
     (F.services || []).forEach(function (s) { var m = /^\s*\$?\s*(\d[\d,.]*)\s*(per|a|an|\/|por)\b.*$/i.exec(String(pair(s.price).en || s.price || "")); if (m && k !== "wood" && k !== "wet" && k !== "fence") { s.price = "$" + m[1]; n++; } });
     /* "$1500" on a list beside "$4,200" */
