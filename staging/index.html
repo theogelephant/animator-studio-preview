@@ -365,8 +365,8 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
-<script src="designs/said.js?v=16"></script>
-<script src="designs/film.js?v=51"></script>
+<script src="designs/said.js?v=17"></script>
+<script src="designs/film.js?v=52"></script>
 <script src="designs/more.js?v=12"></script>
 <script src="designs/wordmark.js?v=4"></script>
 <script src="designs/estate.js?v=9"></script>
@@ -381,7 +381,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/garage.js?v=1"></script>
 <script src="designs/fence.js?v=1"></script>
 <script src="designs/move.js?v=1"></script>
-<script src="designs/chair.js?v=1"></script>
+<script src="designs/chair.js?v=2"></script>
 <script src="designs/shop.js?v=1"></script>
 <script src="designs/bag.js?v=5"></script>
 <script src="designs/roof.js?v=2"></script>
@@ -7092,6 +7092,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       else if (/^(burn|wash|brush|one-light|unveil|fly-through)$/.test(mv[i])) mv[i] = (mv[i] === "burn" && food) ? "burn" : story;
     }
   }
+  var checkedLines = null;
   function resolveSitePhotos(reply, cb){
     var src = siteJsonOf(reply), fill;
     try { fill = parseLoose(src); } catch (e) { cb(reply); return; }
@@ -7101,9 +7102,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (!wrongAskedThisTurn && !overCap()) { if (window.ANIMATOR_BATCH) testNote("[test only] film missing, asked again"); cb(null, 'wrong:film (the "film" field with every moment of the story, each with its own line):page without "film"'); return; }
       if (AnimatorFilm.spare(fill, sebaSaid().said) && window.ANIMATOR_BATCH) testNote("[test only] film missing twice, plain lines used");
     }
+    /* a correction in the same turn never undoes the lines that were already checked: the PC rewrites what nobody asked it to */
+    if (checkedLines && checkedLines.turn === turnSerial && window.AnimatorFilm && fill.sample !== false) { ["film", "services", "process", "contact", "business"].forEach(function (k) { if (checkedLines.fill[k]) fill[k] = JSON.parse(JSON.stringify(checkedLines.fill[k])); }); fill.sample = true; if (!fill.restored) { fill.restored = 1; fill.proofed = 1; reply = reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }); src = siteJsonOf(reply); } }
     if (window.AnimatorFilm && AnimatorFilm.proof && !fill.proofed && AnimatorFilm.fits(fill) && chatMode() === "gateway" && !overCap()) {
       if (fill.sample === undefined && isDemoAsk()) fill.sample = true;
-      AnimatorFilm.proof(fill, getGwUrl(), getGwCode(), function (n) { fill.proofed = 1; if (window.ANIMATOR_BATCH) testNote("[test only] second read: " + n + " lines repaired"); resolveSitePhotos(reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }), cb); });
+      AnimatorFilm.proof(fill, getGwUrl(), getGwCode(), function (n) { fill.proofed = 1; if (fill.sample === true && AnimatorFilm.checked && AnimatorFilm.checked()) checkedLines = { turn: turnSerial, fill: JSON.parse(JSON.stringify(fill)) }; if (window.ANIMATOR_BATCH) testNote("[test only] second read: " + n + " lines repaired"); resolveSitePhotos(reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }), cb); });
       return;
     }
     if (window.AnimatorFilm && AnimatorFilm.settle && !fill.proofed && AnimatorFilm.fits(fill) && overCap() && (fill.sample === true || isDemoAsk())) { fill.proofed = 1; var settled = AnimatorFilm.settle(fill); if (settled) { if (window.ANIMATOR_BATCH) testNote("[test only] no time for a second read, checked lines used"); reply = reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }); src = siteJsonOf(reply); } }

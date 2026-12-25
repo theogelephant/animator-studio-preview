@@ -23,7 +23,7 @@
         [/line|edge|neck|shape|perfil|contorno|clean/i, ["Line-up", "Perfilado"], [["Forehead, sides and neck, between haircuts.", "Frente, lados y cuello, entre corte y corte."]]],
         [/cut|trim|hair|scissor|usual|corte|pelo/i, ["Haircut", "Corte"], [["Scissors or clippers, and the neck clean.", "Tijera o máquina, y el cuello limpio."]]]
       ],
-      steps: [[["Text us or walk in", "Escribe o entra"], ["If there's a wait, we tell you how long.", "Si hay cola, te decimos de cuánto."]], [["Say it with a number", "Dilo con un número"], ["Or show us the photo.", "O enséñanos la foto."]], [["Look at the back", "Mírate por detrás"], ["With the second mirror, before you get up.", "Con el segundo espejo, antes de levantarte."]]],
+      steps: [[["Walk in or text us", "Entra o escribe"], ["If there's a wait, we tell you how long.", "Si hay cola, te decimos de cuánto."]], [["Say it with a number", "Dilo con un número"], ["Or show us the photo.", "O enséñanos la foto."]], [["Look at the back", "Mírate por detrás"], ["With the second mirror, before you get up.", "Con el segundo espejo, antes de levantarte."]]],
       ask: [["The chair is free on Tuesday", "El martes la silla está libre"], ["Which day is yours?", "¿Qué día es el tuyo?"]]
     },
     move: {

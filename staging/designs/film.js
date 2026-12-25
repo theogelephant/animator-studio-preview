@@ -383,6 +383,7 @@
   /* he forgot pieces of a made up business (the PC does this): he is asked for only those, as plain rows. What he still leaves empty comes from the checked lines */
   var WHO = { chair: "owner of a barber shop", move: "owner of a house moving company (families, furniture and boxes)", fence: "fence builder", garage: "garage door technician", leak: "plumber", lights: "electrician", pool: "pool cleaner", wash: "auto detailer", heat: "AC technician", flip: "tile installer", rewind: "house cleaner", climb: "tree trimmer", estate: "landscaper" };
   function proof(F, door, code, done) {
+    CHECKED = false;
     keep(F); var P = plan(F), B = F.business = F.business || {}, sv = Array.isArray(F.services) ? F.services.filter(function (s) { return s && pair(s.name).en; }) : [], named = pair(B.name).en && pair(B.name).en !== "Your business";
     var priced = sv.some(function (s) { return s.price; }) || (F.prices || []).length; if (!P || !P.shelf.own || F.sample !== true || named && sv.length >= 3 && priced && B.hours) return reread(F, door, code, done);
     var end = false, go = function (tx) {
@@ -409,7 +410,8 @@
     return send;
   }
   /* no time left for a second read: the story and what the trade sells come from the checked lines (designs/said.js) */
-  function settle(F) { keep(F); var P = plan(F), M; if (!P || !P.shelf.own || F.sample === false || !root.AnimatorSaid || !root.AnimatorSaid.has(P.key)) return 0; M = root.AnimatorSaid.story(P.key, P.film.map(function (s) { return pair(s.src.line).en; })); P.film.forEach(function (s, i) { if (M[i]) s.src.line = { en: M[i][0], es: M[i][1] }; }); root.AnimatorSaid.plain(F, P.key); return M.length; }
+  var CHECKED = false;
+  function settle(F) { keep(F); var P = plan(F), M; if (!P || !P.shelf.own || F.sample === false || !root.AnimatorSaid || !root.AnimatorSaid.has(P.key)) return 0; M = root.AnimatorSaid.story(P.key, P.film.map(function (s) { return pair(s.src.line).en; })); P.film.forEach(function (s, i) { if (M[i]) s.src.line = { en: M[i][0], es: M[i][1] }; }); root.AnimatorSaid.plain(F, P.key); CHECKED = true; return M.length; }
   function reread(F, door, code, done) {
     var L = pairs(F), end = false, n = 0, P = plan(F), weak = false, read = false, bank = P && P.shelf.own && root.AnimatorSaid && root.AnimatorSaid.has(P.key) ? P.key : "";
     /* whatever he did not get to read again comes from the checked lines */
@@ -420,6 +422,7 @@
     var rows = function (tx, k) { var o = [], re = /^\s*(\d+)\s*[|.)]\s*(.+?)\s*$/gm, m; while ((m = re.exec(tx))) if (+m[1] >= 1 && +m[1] <= k && !o[m[1] - 1]) o[m[1] - 1] = m[2].replace(/^["\u201c]|["\u201d]$/g, "").replace(/\s*\u2014\s*/g, ", "); return o; };
     /* the PC does not write the story then: the five checked lines closest to what he wrote are taken, always one story that fits together */
     var choose = function (then) {
+      CHECKED = true;
       var M = root.AnimatorSaid.story(bank, P.film.map(function (s) { return pair(s.src.line).en; })); P.film.forEach(function (s, i) { if (M[i]) { s.src.line = { en: M[i][0], es: M[i][1] }; n++; } }); then();
     };
     var next = function () {
@@ -533,6 +536,6 @@
     var s0 = ""; try { s0 = localStorage.getItem("site_lang") || ""; } catch (e) {} if (s0 === "es" || s0 === "en") setLang(s0); else msg();
   }
 
-  root.AnimatorFilm = { settle: settle, shelf: SHELF, note: note, fits: fits, plan: plan, wants: wants, spare: spare, lead: lead, join: join, proof: proof }; (root.AnimatorDesigns = root.AnimatorDesigns || {}).film = render; (root.AnimatorStories = root.AnimatorStories || {})["own-film"] = { trades: ["film"], render: render, fits: fits };
+  root.AnimatorFilm = { settle: settle, checked: function () { return CHECKED; }, shelf: SHELF, note: note, fits: fits, plan: plan, wants: wants, spare: spare, lead: lead, join: join, proof: proof }; (root.AnimatorDesigns = root.AnimatorDesigns || {}).film = render; (root.AnimatorStories = root.AnimatorStories || {})["own-film"] = { trades: ["film"], render: render, fits: fits };
   if (typeof module !== "undefined" && module.exports) module.exports = { render: render, fits: fits, plan: plan, note: note };
 })(typeof window !== "undefined" ? window : globalThis);
