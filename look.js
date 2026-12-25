@@ -114,6 +114,12 @@
   });
   listed.push({ name: "Verde Vivo", en: "Demo: landscaping", es: "Demo: jardinería", url: "https://sebasites.com/demos/verde-vivo/", pic: "verde-vivo" });
   listed.sort(function (a, b) { var r = function (s) { var i = FIRST.indexOf(s.pic); return s.pic === "nivel" ? -1 : i < 0 ? 50 : i; }; return r(a) - r(b); });
+  /* Dec 25: the newest sites the Animator built, the ones Seba loves, go first */
+  listed = [
+    { name: "Three Drop Plumber", en: "Built by the Animator: plumber", es: "Hecho por el Animator: plomero", url: "https://claude.ai/artifact/7JhE73VTkcpjrLYBtcGNzK", pic: "three-drop-plumber" },
+    { name: "Midnight Tide", en: "Built by the Animator: boat trips", es: "Hecho por el Animator: paseos en bote", url: "https://claude.ai/artifact/1pyLDNaxj5NS7bnbTMm53f", pic: "midnight-tide" },
+    { name: "Bahía Norte", en: "Built by the Animator: landscaping", es: "Hecho por el Animator: jardinería", url: "https://claude.ai/artifact/9t5hWMLogRsmMktoDvtCcM", pic: "bahia-norte" }
+  ].concat(listed);
   function titleOf(html) {
     var m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html), t = m && m[1].trim();
     if (!t) { m = /<title[^>]*\bdata-en\s*=\s*"([^"]*)"/i.exec(html); t = m ? m[1] : ""; }
