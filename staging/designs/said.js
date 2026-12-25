@@ -25,7 +25,7 @@
         [/house|estate|whole|move[- ]?out|casa/i, ["The whole house", "La casa entera"], [["Slowly. The photos stay with you.", "Con calma. Las fotos se quedan contigo."]]]
       ],
       steps: [[["Send a photo", "Manda una foto"], ["From the door is fine. We don't scare easily.", "Desde la puerta está bien. No nos asustamos."]], [["We say the price", "Te decimos el precio"], ["It goes by how much truck it fills.", "Depende de cuánto camión llena."]], [["You point", "Tú señalas"], ["We carry. That's the whole job.", "Nosotros cargamos. Eso es todo."]]],
-      ask: [["What has to go?", "¿Qué hay que sacar?"], ["What time does he get home?", "¿A qué hora llega él?"]]
+      ask: [["What has to go?", "¿Qué hay que sacar?"], ["Is it the chair?", "¿Es el sillón?"]]
     },
     sock: {
       names: ["One Red Sock Laundry", "The Other Sock Laundry", "Sunday Line Laundry", "White Again Laundry"],
