@@ -57,7 +57,7 @@
         [["Max, since August.", "Max, desde agosto."], ["One little snip.", "Un cortecito."], ["Light. Finally.", "Luz. Por fin."], ["Is that a dog?", "¿Eso es un perro?"], ["That's one good looking dog.", "Qué perro más guapo."]],
         [["Luna can't see you.", "Luna no te ve."], ["Almost there, pretty.", "Ya casi, linda."], ["There's a wall. Good to know.", "Hay una pared. Bueno saberlo."], ["And who is she?", "¿Y ella quién es?"], ["I like her.", "Me cae bien."]]
       ],
-      price: [["Bath and brush", 45], ["Full haircut", 75], ["Face and paws", 30], ["Nails", 18], ["Puppy's first haircut", 50], ["De-shedding", 60], ["Ears", 15], ["Knots", 25]],
+      price: [["Bath and brush", 45], ["Full haircut", 75], ["Face and paws", 30], ["Nails", 18], ["First haircut", 50], ["De-shedding", 60], ["Ears", 15], ["Knots", 25]],
       sv: [
         [/pupp|cachorr/i, ["First haircut", "Primer corte"], [["Slow, with breaks. He decides when we go on.", "Despacio y con pausas. Él decide cuándo seguimos."]]],
         [/shed|muda/i, ["De-shedding", "Quitar pelo muerto"], [["We take out another dog's worth of hair.", "Le sacamos pelo como para otro perro."]]],
@@ -491,7 +491,7 @@
   function steps(k) { return S[k] && S[k].steps.map(function (x) { return { title: pair(x[0]), text: pair(x[1]) }; }); }
   function stock(k) {
     var T = S[k]; if (!T || !T.price) return null;
-    return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
+    return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; if (!v) return null; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; }).filter(Boolean);
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
   var KICK = { sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
