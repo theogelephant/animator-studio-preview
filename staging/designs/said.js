@@ -5,6 +5,28 @@
 (function (root) {
   "use strict";
   var S = {
+    lock: {
+      names: ["Ask the Cat Locksmith", "Wrong Side Locksmith", "Back Door Locksmith", "Under the Mat Locksmith"],
+      sets: [
+        [["You only took the trash out.", "Solo sacaste la basura."], ["The door closed by itself.", "La puerta se cerró sola."], ["She has the keys.", "Las llaves las tiene ella."], ["She's thinking about it.", "Lo está pensando."], ["She never opened. We did.", "Ella nunca abrió. Nosotros sí."]],
+        [["It was one minute.", "Era un minuto."], ["Then you heard the click.", "Y sonó el clic."], ["Somebody's home.", "Hay alguien en casa."], ["She won't get up.", "No se piensa parar."], ["You're in. She didn't notice.", "Ya entraste. Ella ni se enteró."]],
+        [["You went to get the mail.", "Fuiste a buscar el correo."], ["The wind did the rest.", "El viento hizo lo demás."], ["There they are.", "Ahí están."], ["Don't ask her.", "A ella no le pidas nada."], ["Open. No thanks to her.", "Abierta. Y no fue gracias a ella."]],
+        [["In your socks.", "En medias."], ["And the door went click.", "Y la puerta hizo clic."], ["She saw the whole thing.", "Ella lo vio todo."], ["She's not telling.", "No piensa decir nada."], ["Come in. It's your couch too.", "Entra. El sofá también es tuyo."]]
+      ],
+      price: [["Locked out", 79], ["Rekey", 89], ["New lock", 129], ["Car opened", 85], ["Key copies", 8], ["Lost all the keys", 149], ["Mailbox lock", 65], ["Smart lock", 119]],
+      sv: [
+        [/car|auto|vehicle|carro/i, ["Car opened", "Abrir el carro"], [["Yes, we see the keys on the seat too.", "Sí, nosotros también vemos las llaves en el asiento."]]],
+        [/mail|buz[oó]n/i, ["Mailbox lock", "Cerradura del buzón"], [["The bills will find you again.", "Las cuentas te van a volver a encontrar."]]],
+        [/smart|keypad|digital|inteligente/i, ["Smart lock", "Cerradura con código"], [["A code. You can't leave it on the couch.", "Un código. Ese no se queda en el sofá."]]],
+        [/re-?key|combinaci[oó]n/i, ["Rekey", "Cambio de combinación"], [["Same lock, new key. The old ones stop working.", "La misma cerradura, otra llave. Las viejas dejan de abrir."]]],
+        [/lost|perd/i, ["Lost all the keys", "Perdí todas las llaves"], [["The lock tells us what key it wants.", "La cerradura nos dice qué llave quiere."]]],
+        [/cop(y|ies|ia)|duplic|cut|spare/i, ["Key copies", "Copias de llaves"], [["Make two. One is for the neighbor you like.", "Haz dos. Una es para el vecino que te cae bien."]]],
+        [/out|open|afuera|abrir/i, ["Locked out", "Me quedé afuera"], [["You're outside. The keys aren't.", "Tú estás afuera. Las llaves no."]]],
+        [/lock|deadbolt|install|cerradura/i, ["New lock", "Cerradura nueva"], [["We put it in and it closes without a push.", "La ponemos y cierra sin empujar."]]]
+      ],
+      steps: [[["Send us the door", "Mándanos la puerta"], ["A photo of the lock is enough.", "Con una foto de la cerradura basta."]], [["We say the price", "Te decimos el precio"], ["Before we get in the truck.", "Antes de montarnos en la camioneta."]], [["You go in first", "Tú entras primero"], ["The cat will act like nothing happened.", "La gata va a hacer como si nada."]]],
+      ask: [["Which door is it?", "¿Qué puerta es?"], ["Where did the keys stay?", "¿Dónde quedaron las llaves?"]]
+    },
     fridge: {
       names: ["Two A.M. Appliance Repair", "Last Strawberry Appliance Repair", "Cold Milk Appliance Repair", "The Other Sock Appliance Repair"],
       sets: [
@@ -406,7 +428,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
