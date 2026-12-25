@@ -8,7 +8,7 @@
     duck: {
       names: ["The Duck Stays Bathrooms", "Still Pink Bathrooms", "One Tile Fell Bathrooms", "You Touched It Bathrooms"],
       sets: [
-        [["Pink. Since 1987.", "Rosado. Desde 1987."], ["One fell.", "Se cayó uno."], ["Don't touch it.", "No lo toques."], ["You touched it.", "Lo tocaste."], ["The duck stays.", "El pato se queda."]],
+        [["All pink. Everything.", "Todo rosado. Todo."], ["One fell.", "Se cayó uno."], ["Don't touch it.", "No lo toques."], ["You touched it.", "Lo tocaste."], ["The duck stays.", "El pato se queda."]],
         [["Pink was the style.", "El rosado estaba de moda."], ["That one was loose.", "Ese ya estaba flojo."], ["Leave it alone.", "Déjalo quieto."], ["Well. Now we have to.", "Bueno. Ahora sí toca."], ["Same duck. New bathroom.", "El mismo pato. Otro baño."]],
         [["Grandma picked this color.", "Este color lo escogió tu abuela."], ["Did you hear that?", "¿Oíste eso?"], ["Just tape it.", "Ponle cinta."], ["The tape didn't work.", "La cinta no aguantó."], ["Even she likes this one.", "Este le gusta hasta a ella."]],
         [["The duck has seen everything.", "El pato lo ha visto todo."], ["Almost everything.", "Casi todo."], ["Nobody move.", "Que nadie se mueva."], ["Somebody moved.", "Alguien se movió."], ["He likes the green.", "Le gusta el verde."]]
