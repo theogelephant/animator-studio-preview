@@ -9,9 +9,9 @@
       names: ["Not Yet Dry Concrete", "Nobody Touch It Concrete", "Pancho Was Here Concrete", "One Small Hand Concrete"],
       sets: [
         [["Fresh concrete. Nobody touch it.", "Concreto fresco. Que nadie lo toque."], ["Pancho.", "Pancho."], ["Sofía. On the bike.", "Sofía. En la bici."], ["Okay. Again.", "Bueno. Otra vez."], ["Those can stay.", "Esas se quedan."]],
-        [["It needs one day. Just one.", "Necesita un día. Uno solo."], ["Hi, Canela.", "Hola, Canela."], ["And Lucas behind her.", "Y Lucas atrás."], ["From the top.", "Desde el principio."], ["Leave that one alone.", "Esa no la toques."]],
-        [["Do not step here. Please.", "No pisen aquí. Por favor."], ["Thank you, Toby.", "Gracias, Toby."], ["Valeria, the other way!", "¡Valeria, por el otro lado!"], ["We have all day.", "Tenemos todo el día."], ["This is the good part.", "Esta es la parte buena."]],
-        [["We went to get water.", "Fuimos a buscar agua."], ["Luna came to see it.", "Luna vino a verlo."], ["Then Diego found his bike.", "Después Diego encontró su bici."], ["One more time.", "Una vez más."], ["He asked first. It stays.", "Él pidió permiso. Se queda."]]
+        [["It needs one day. Just one.", "Necesita un día. Uno solo."], ["Hi, Pancho.", "Hola, Pancho."], ["And Sofía behind him.", "Y Sofía atrás."], ["From the top.", "Desde el principio."], ["Leave that one alone.", "Esa no la toques."]],
+        [["Do not step here. Please.", "No pisen aquí. Por favor."], ["Thank you, Pancho.", "Gracias, Pancho."], ["Sofía, the other way!", "¡Sofía, por el otro lado!"], ["We have all day.", "Tenemos todo el día."], ["This is the good part.", "Esta es la parte buena."]],
+        [["We went to get water.", "Fuimos a buscar agua."], ["Pancho came to see it.", "Pancho vino a verlo."], ["Then Sofía found her bike.", "Después Sofía encontró su bici."], ["One more time.", "Una vez más."], ["She asked first. It stays.", "Ella pidió permiso. Se queda."]]
       ],
       price: [["The front path", 1450], ["The driveway", 5900], ["The patio", 3200], ["The sidewalk", 1900], ["The steps", 890], ["The slab", 2400], ["The crack", 190], ["The old one, gone", 1100]],
       sv: [
