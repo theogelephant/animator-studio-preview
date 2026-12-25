@@ -5,6 +5,28 @@
 (function (root) {
   "use strict";
   var S = {
+    groom: {
+      names: ["Hold Still Dog Grooming", "Good Side Dog Grooming", "Who Is That Dog Grooming", "Handsome Boy Dog Grooming"],
+      sets: [
+        [["This is what Coco sees.", "Esto es lo que ve Coco."], ["Hold still, handsome.", "Quieto, guapo."], ["Something's out there.", "Ahí hay algo."], ["Who's that guy?", "¿Y ese quién es?"], ["Oh. It's me.", "Ah. Soy yo."]],
+        [["Hi. I'm Bruno.", "Hola. Soy Bruno."], ["Somebody has scissors.", "Alguien tiene una tijera."], ["Was that always there?", "¿Eso siempre estuvo ahí?"], ["He looks nice.", "Ese se ve bien."], ["Wait. He blinks when I blink.", "Espera. Parpadea cuando yo parpadeo."]],
+        [["Max, since August.", "Max, desde agosto."], ["One little snip.", "Un cortecito."], ["Light. Finally.", "Luz. Por fin."], ["Is that a dog?", "¿Eso es un perro?"], ["That's one good looking dog.", "Qué perro más guapo."]],
+        [["Luna can't see you.", "Luna no te ve."], ["Almost there, pretty.", "Ya casi, linda."], ["There's a wall. Good to know.", "Hay una pared. Bueno saberlo."], ["And who is she?", "¿Y ella quién es?"], ["I like her.", "Me cae bien."]]
+      ],
+      price: [["Bath and brush", 45], ["Full haircut", 75], ["Face and paws", 30], ["Nails", 18], ["Puppy's first haircut", 50], ["De-shedding", 60], ["Ears", 15], ["Knots", 25]],
+      sv: [
+        [/pupp|cachorr/i, ["First haircut", "Primer corte"], [["Slow, with breaks. He decides when we go on.", "Despacio y con pausas. Él decide cuándo seguimos."]]],
+        [/shed|muda/i, ["De-shedding", "Quitar pelo muerto"], [["We take out another dog's worth of hair.", "Le sacamos pelo como para otro perro."]]],
+        [/knot|mat(ted|s)|nudo/i, ["Knots", "Nudos"], [["We don't pull. It grows back.", "No halamos. Vuelve a crecer."]]],
+        [/face|paw|cara|pata/i, ["Face and paws", "Cara y patas"], [["So he sees you, and you see him.", "Para que él te vea y tú lo veas."]]],
+        [/nail|u[\u00f1n]a/i, ["Nails", "Uñas"], [["Your floor will thank you.", "El piso te lo va a agradecer."]]],
+        [/\bears?\b|oreja|o[i\u00ed]do/i, ["Ears", "Orejas"], [["He heard you all along. Now he has no excuse.", "Siempre te oyó. Ahora no tiene excusa."]]],
+        [/cut|trim|groom|corte|full/i, ["Full haircut", "Corte completo"], [["Bath, cut, ears and nails. And his good side.", "Baño, corte, orejas y uñas. Y su mejor ángulo."]]],
+        [/bath|wash|brush|ba\u00f1o/i, ["Bath and brush", "Baño y cepillo"], [["He leaves smelling good. Until he finds the grass.", "Sale oliendo rico. Hasta que encuentra la hierba."]]]
+      ],
+      steps: [[["Send us his photo", "Mándanos su foto"], ["The one where he looks terrible.", "Esa donde sale horrible."]], [["Tell us how he is", "Cuéntanos cómo es"], ["If he bites, we'd like to know.", "Si muerde, nos gustaría saberlo."]], [["Come get him", "Ven a buscarlo"], ["Try not to say wow. He'll get ideas.", "Trata de no decir wow. Se lo va a creer."]]],
+      ask: [["What's his name?", "¿Cómo se llama?"], ["Who's coming in?", "¿Quién viene?"]]
+    },
     lock: {
       names: ["Ask the Cat Locksmith", "Wrong Side Locksmith", "Back Door Locksmith", "Under the Mat Locksmith"],
       sets: [
@@ -428,7 +450,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
