@@ -315,11 +315,12 @@
     var x0 = o.align === "center" ? -Math.max(0, hl ? hl.lp : 0, hl ? hl.rp - wide : 0) : 0, x1 = Math.max(wide, hl ? hl.rp : 0), t0 = Math.min(top, -AS - extra); if (o.align === "center") x1 = wide - x0;
     /* on the left the word itself starts at the margin, what flies in from the left may pass over it */
     var first = hl && hl.host === 0 && o.align !== "center" ? 0 : x0, vw = Math.round(x1 - first), vh = Math.round(y + desc - t0);
-    return { html: '<svg class="wm' + (o.cls ? " " + o.cls : "") + '" viewBox="' + Math.round(first) + " " + Math.round(t0) + " " + vw + " " + vh + '" style="--wmw:' + (vw / 1000).toFixed(3) + '" fill="currentColor" overflow="visible" aria-hidden="true" focusable="false"' + (data && !o.still ? " data-wm='" + JSON.stringify(data).replace(/'/g, "&#39;") + "'" : "") + ">" + out + "</svg>", w: vw, h: vh, key: key };
+    return { html: '<svg class="pw' + (o.cls ? " " + o.cls : "") + '" viewBox="' + Math.round(first) + " " + Math.round(t0) + " " + vw + " " + vh + '" style="--wmw:' + (vw / 1000).toFixed(3) + '" fill="currentColor" overflow="visible" aria-hidden="true" focusable="false"' + (data && !o.still ? " data-wm='" + JSON.stringify(data).replace(/'/g, "&#39;") + "'" : "") + ">" + out + "</svg>", w: vw, h: vh, key: key };
   }
 
   /* ---- printed into the page: plays every picture word when it is on the screen, again when it is tapped ---- */
   function run(K, F) {
+    var box = document.querySelector(".intro .wm"), big = document.getElementById("pwi"); if (box && big) box.innerHTML = big.innerHTML;
     var still = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches, q = document.querySelectorAll("svg[data-wm]"), all = [];
     Array.prototype.forEach.call(q, function (v) {
       var D = JSON.parse(v.getAttribute("data-wm")), f = F[D.key], art = v.querySelector("[data-art]"), gl = {}, ol = v.querySelector("[data-ol]"), pt = v.querySelector("[data-paint]"), clip, t0 = 0, raf = 0, seen = false, box = v.closest("[data-wm-tap]") || v; if (!f) return;
@@ -341,21 +342,24 @@
   function script(keys) { var o = [], had = {}; keys.forEach(function (k) { if (!had[k]) { had[k] = 1; o.push(JSON.stringify(k) + ":" + ACTS[k].f.toString()); } }); return "<script>(" + run.toString() + ")((" + kit.toString() + ")(),{" + o.join(",") + "});</" + "script>"; }
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  var CSS = ".wm{display:block;width:calc(var(--wmw)*1em);max-width:100%;height:auto;cursor:pointer}h1 .wm{width:calc(var(--wmw)*var(--wmk,1)*1em)}h1 .wm.mid,.wmb .wm{margin-inline:auto}h1 .wm.mid{max-width:86%}.wmn{" + HID + "}.mark .wm,.brand .wm{width:auto;height:var(--wmh,38px);max-width:min(56vw,420px)}.wmb{padding:clamp(70px,13vw,170px) clamp(20px,5vw,72px);display:grid;justify-items:center;background:inherit}.wmb .wm{font-size:clamp(90px,17vw,230px)}.wmb [data-wml]{display:none}html[lang=en] .wmb [data-wml=en],html[lang=es] .wmb [data-wml=es]{display:block;width:100%;display:grid;justify-items:center}";
+  var CSS = ".pw{display:block;width:calc(var(--wmw)*1em);max-width:100%;height:auto;cursor:pointer}h1 .pw{width:calc(var(--wmw)*var(--wmk,1)*1em)}h1 .pw.mid,.wmb .pw{margin-inline:auto}h1 .pw.mid{max-width:86%}.wmn{" + HID + "}.mark .pw,.brand .pw{width:auto;height:var(--wmh,38px);max-width:min(56vw,420px)}.wm .pw{width:auto;height:var(--wmh,38px);max-width:min(52vw,420px)}.intro .wm .pw{width:min(calc(var(--wmw)*42vh),80vw);height:auto;max-width:80vw;max-height:none}.wmb{padding:clamp(70px,13vw,170px) clamp(20px,5vw,72px);display:grid;justify-items:center;background:inherit}.wmb .pw{font-size:clamp(90px,17vw,230px)}.wmb [data-wml]{display:none}html[lang=en] .wmb [data-wml=en],html[lang=es] .wmb [data-wml=es]{display:block;width:100%;display:grid;justify-items:center}";
   /* ---- the finished page gets its picture word. Only the big name and the name in the header change, the text stays there for readers and search ---- */
   function apply(html, F, said) {
     try {
-      if (!html || /data-wordmark=/.test(html)) return html; var P = plan(F, said); if (!P) return html; var keys = [], done = false, name = String((F.business || {}).name || "").trim(), hid = '<span class="wmn">' + esc(name) + "</span>";
+      if (!html || /data-wordmark=/.test(html)) return html; var P = plan(F, said); if (!P) return html; var keys = [], intro = "", done = false, name = String((F.business || {}).name || "").trim(), hid = '<span class="wmn">' + esc(name) + "</span>";
       if (P.key) {
         var center = /data-object="(rewind)"/.test(html);
         html = html.replace(/(<h1\b[^>]*class="[^"]*\bnm\b[^"]*"[^>]*>)([^<]*)(<\/h1>)/, function (all, a, tx, z) { if (tx.trim() !== esc(name)) return all; done = true; keys.push(P.key); return a + hid + svg(name, P.key, P.at, { rows: true, align: center ? "center" : "left", cls: center ? "mid" : "" }).html + z; });
         html = html.replace(/(<a\b[^>]*class="(?:mark|brand)\b[^"]*"[^>]*>)([^<]*)(<\/a>)/, function (all, a, tx, z) { if (tx.trim() !== esc(name)) return all; var one = svg(name, P.key, P.at, { rows: name.length > 13 ? 11 : 0, still: true }); return a + hid + one.html.replace('style="', 'style="--wmh:' + (one.h > 1900 ? 50 : one.h > 1300 ? 42 : 34) + "px;") + z; });
+        /* the story template: name in the header and the footer, and the curtain at the start, which stays until the picture has played */
+        var tpl = 0; html = html.replace(/(<a\b[^>]*class="wm"[^>]*>)([\s\S]*?)(<\/a>)/g, function (all, a, tx, z) { if (a.indexOf('aria-label="' + esc(name) + '"') < 0) return all; tpl++; var one = svg(name, P.key, P.at, { rows: name.length > 13 ? 11 : 0, still: true }); return a + one.html.replace('style="', 'style="--wmh:' + (one.h > 1900 ? 50 : one.h > 1300 ? 42 : 34) + "px;") + z; });
+        if (tpl) { done = true; keys.push(P.key); html = html.replace("setTimeout(close, last * 70 + 2100)", "setTimeout(close, " + Math.round(ACTS[P.key].len * 1000 + 1500) + ")"); intro = '<template id="pwi">' + svg(name, P.key, P.at, { rows: 11, align: "center" }).html + "</template>"; }
       }
       /* the last thing before the contact, big: the name again, or one word of the trade when no letter of the name fits */
       { var w = P.key ? [name, name] : [P.row[2], P.row[3]], bands = ["en", "es"].map(function (l, j) { var k = null, at = -1, tx = w[j]; if (P.key) { k = P.key; at = P.at; } else P.row[1].split(" ").some(function (x) { at = spot(tx, x); if (at >= 0) k = x; return !!k; }); if (!k) return null; keys.push(k); return '<div data-wml="' + l + '"><span class="wmn" lang="' + l + '">' + esc(tx) + "</span>" + svg(tx, k, at, { rows: 12, align: "center" }).html + "</div>"; });
         if (bands[0] && bands[1]) { var b = '<section class="wmb" data-wm-tap translate="no">' + bands.join("") + "</section>", n = html.length; html = html.replace(/<(?:section|div)\b[^>]*id="contact"/, function (m) { return b + m; }); if (html.length !== n) done = true; } }
       if (!done) return html;
-      return html.replace(/<html\b/, '<html data-wordmark="' + keys[0] + '"').replace("</head>", "<style>" + CSS + "</style></head>").replace(/<\/body>(?![\s\S]*<\/body>)/, function () { return script(keys) + "</body>"; });
+      return html.replace(/<html\b/, '<html data-wordmark="' + keys[0] + '"').replace("</head>", "<style>" + CSS + "</style></head>").replace(/<\/body>(?![\s\S]*<\/body>)/, function () { return intro + script(keys) + "</body>"; });
     } catch (e) { if (root.ANIMATOR_BATCH && root.console) console.error("wordmark", e); return html; }
   }
 

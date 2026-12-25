@@ -341,6 +341,7 @@ input,textarea,select{font-size:16px !important}
 <link rel="stylesheet" href="look.css?v=1"> <!-- Stage look, Dec 23 -->
 <script src="checker.js"></script>
 <script src="templates.js"></script>
+<script src="wordmark.js?v=3"></script> <!-- picture-word logos, live since Seba's yes, Dec 24 -->
 </head>
 <body>
 
@@ -2717,7 +2718,12 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (src === null || !window.AnimatorTemplates) return null;
     if (tplCache[src]) return tplCache[src];
     var r;
-    try { r = { ok: true, html: window.AnimatorTemplates.assemble(parseLoose(src), { web3formsKey: getW3Key() }).html }; }
+    try {
+      var fill = parseLoose(src);
+      r = { ok: true, html: window.AnimatorTemplates.assemble(fill, { web3formsKey: getW3Key() }).html };
+      /* one letter of the name becomes the thing the business does; samples only, a real client keeps the name as it is */
+      if (window.AnimatorWordmark && (fill.sample || fill.wordmark || (fill.business || {}).becomes)) r.html = window.AnimatorWordmark.apply(r.html, fill);
+    }
     catch (e) { r = { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
     tplCache[src] = r;
     return r;
@@ -3312,6 +3318,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (photoToolOn()) n += "\n\nRuntime note: the photo tool is ON in this app. Follow your Connectors protocol: when you need real photos, reply first with [PHOTO: ...] marker lines only, and the app will search Pexels and send you the real photo URLs mapped to your queries.";
     else n += "\n\nRuntime note: the photo tool is OFF (no Pexels key is saved in this app). Do not emit [PHOTO: ...] markers. Use only photo URLs Seba gives you in the chat, or the Pollinations fallback pattern from your Connectors instructions when Seba approves generated images.";
     if (window.AnimatorTemplates && templateTurn()) n += "\n\nRuntime note: TEMPLATE MODE is ON. For a standard business website (one business, its services, contact), do NOT write html, CSS or JavaScript. The app owns a finished design with all the motion built in (name intro, drawing-to-photo hero, moving services band, scroll story, timed showcase, flow field, filmstrip, prices, EN/ES, call bar, privacy and terms). Your build reply is: your building and estimate line, then ONE ```site-json block, then the Done line. To change a template site, send the complete corrected site-json block again. Write html only if Seba asks for something the template cannot be (a game, a tool, a one-off layout he describes).\n" + window.AnimatorTemplates.schemaText();
+    if (window.AnimatorWordmark && window.AnimatorTemplates && templateTurn()) n += window.AnimatorWordmark.note(sebaSaid().said);
     var w3 = getW3Key();
     if (w3) n += "\n\nYour Web3Forms access key is " + w3 + ". For any contact or quote form, use action https://api.web3forms.com/submit with a hidden access_key field set to it, plus a redirect to a thank-you state on the same page.";
     return n;
