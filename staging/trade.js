@@ -2,6 +2,8 @@
    Data: GET <door>/trades with the access code. Nothing is stored in this public repo and no example numbers live here.
    Shape: { updated, account:{name,balance,floor,goal,start}, lanes:[{id,name,plain,status}], trades:[{id,lane,label,date,side,
    entry_time,entry,stop,target,exit_time,exit,contracts,pnl_net,followed_plan,good,mistake,fix,bars:[[minute,open,high,low,close]]}] }
+   Optional, from TJR running on his own: bot:{status,last_check,doing,learned}, open_now, today:{pnl_net,trades},
+   problems:[{at,what,fix,who,open,count}]. status is "running", "needs_help" or "stopped"; who is "self", "claude" or "seba".
    label is "paper", "backtest" or "live". Any text may be a string or {en,es}. Times are "HH:MM", New York. */
 (function () {
   "use strict";
@@ -77,9 +79,26 @@
     return "<h3>" + (a.name ? T(a.name) : L("Practice account", "Cuenta de práctica")) + '</h3><div class="tr-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div><div class="tr-ends"><span>' +
       L("Room before the loss limit", "Margen antes del límite") + "<b>" + money(Math.max(0, bal - fl)) + '</b></span><span>' + L("Left to the goal", "Falta para la meta") + "<b>" + money(Math.max(0, goal - bal)) + "</b></span></div>";
   }
+  var BOT = { running: ["Working", "Trabajando", "up"], needs_help: ["Needs help", "Necesita ayuda", "down"], stopped: ["Stopped", "Detenido", "down"] };
+  var WHO = { self: ["Fixing it himself", "Lo arregla él"], claude: ["Ask Claude", "Pídele a Claude"], seba: ["You need to do this", "Te toca a ti"] };
+  function when(iso) { var f = function (g) { return new Date(iso).toLocaleString(g, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }; return L(f("en-US"), f("es-US")); }
+  function botPanel() { /* how he is doing today, what broke and who fixes it */
+    var b = data.bot, st = b && BOT[b.status]; if (!st) return "";
+    var pnl = num(data.today && data.today.pnl_net), n = num(data.today && data.today.trades) || 0, now = num(data.open_now);
+    var h = '<div class="tr-bot"><p class="tr-state ' + st[2] + '">TJR: ' + L(st[0], st[1]) + "</p>" + (b.doing ? "<p>" + T(b.doing) + "</p>" : "");
+    if (pnl !== null) h += '<div class="lk-row"><span>' + L("Today", "Hoy") + "<small>" + L(n + (n === 1 ? " trade" : " trades"), n + (n === 1 ? " operación" : " operaciones")) + '</small></span><em class="' + (pnl > 0 ? "ok" : pnl < 0 ? "bad" : "") + '">' + money(pnl, true) + "</em></div>";
+    if (now !== null) h += '<div class="lk-row"><span>' + L("Open now", "Abierta ahora") + "<small>" + L("Not final yet", "Todavía no es final") + '</small></span><em class="' + (now > 0 ? "ok" : now < 0 ? "bad" : "") + '">' + money(now, true) + "</em></div>";
+    if (b.learned) h += '<p class="tr-note"><b>' + L("What he knows so far", "Lo que sabe hasta ahora") + "</b>" + T(b.learned) + "</p>";
+    var bad = data.problems.filter(function (p) { return p.open; }), old = data.problems.filter(function (p) { return !p.open; }).slice(0, 10);
+    var row = function (p) { var w = WHO[p.who]; return '<div class="tr-prob' + (p.open ? " on" : "") + '"><b>' + T(p.what) + "</b><p>" + T(p.fix) + "</p><small>" + (p.open ? (w ? L(w[0], w[1]) + " · " : "") : L("Fixed", "Arreglado") + " · ") + when(p.at) + "</small></div>"; };
+    h += "<h3>" + L("Problems", "Problemas") + "</h3>" + (bad.length ? bad.map(row).join("") : '<p class="tr-sub">' + L("Nothing to fix right now.", "Nada que arreglar ahora.") + "</p>");
+    if (old.length) h += '<details class="tr-old"><summary>' + L("Fixed before", "Arreglados antes") + "&nbsp;(" + old.length + ")</summary>" + old.map(row).join("") + "</details>";
+    return h + "</div>";
+  }
   function draw() {
+    var top = botPanel();
     var kinds = ["live", "paper", "backtest"].filter(function (k) { return rows(k).length; });
-    if (!kinds.length) { root.innerHTML = empty; return; }
+    if (!kinds.length) { root.innerHTML = top ? top + limits(data.account) + '<p class="tr-sub">' + L("No trades yet.", "Todavía no hay operaciones.") + "</p>" : empty; return; }
     if (kinds.indexOf(kind) < 0) kind = kinds.indexOf("paper") >= 0 ? "paper" : kinds[0];
     var list = rows(kind).sort(function (a, b) { var x = a.date + (a.entry_time || ""), y = b.date + (b.entry_time || ""); return x < y ? 1 : x > y ? -1 : 0; });
     var sum = list.reduce(function (s, t) { return s + t.pnl_net; }, 0), won = list.filter(function (t) { return t.pnl_net > 0; }).length, K = KINDS[kind];
@@ -99,13 +118,13 @@
     }).join("");
     if (list.length > shown) h += '<button type="button" class="lk-pill tr-more">' + L("Show more", "Ver más") + "</button>";
     if (data.updated && !isNaN(new Date(data.updated))) { var up = function (g) { return new Date(data.updated).toLocaleString(g, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }; h += '<p class="tr-sub">' + L("Updated " + up("en-US"), "Actualizado " + up("es-US")) + "</p>"; }
-    root.innerHTML = h;
+    root.innerHTML = top + h;
   }
   function set(j) {
     var ok = j && Array.isArray(j.trades) ? j.trades.filter(function (t) { /* an unlabeled or half-written trade is never shown */
       return t && KINDS.hasOwnProperty(t.label) && num(t.pnl_net) !== null && /^\d{4}-\d\d-\d\d$/.test(t.date) && (t.side === "long" || t.side === "short"); }) : [];
     ok.forEach(function (t) { t.pnl_net = Number(t.pnl_net); });
-    data = { updated: j && j.updated, account: j && j.account, lanes: j && Array.isArray(j.lanes) ? j.lanes : [], trades: ok };
+    data = { bot: j && j.bot, today: j && j.today, open_now: j ? j.open_now : null, problems: (j && Array.isArray(j.problems) ? j.problems : []).filter(function (p) { return p && p.what && !isNaN(new Date(p.at)); }), updated: j && j.updated, account: j && j.account, lanes: j && Array.isArray(j.lanes) ? j.lanes : [], trades: ok };
     draw();
   }
   function note(en, sp) { root.innerHTML = '<p class="lk-empty">' + L(en, sp) + "</p>"; }
