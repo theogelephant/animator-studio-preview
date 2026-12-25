@@ -5,6 +5,25 @@
 (function (root) {
   "use strict";
   var S = {
+    fence: {
+      sets: [
+        [["This is Canelo.", "Este es Canelo."], ["He had breakfast at three houses.", "Hoy desayunó en tres casas."], ["We put up a fence.", "Nosotros le pusimos una cerca."], ["Now he eats at home.", "Ahora come en su casa."], ["The neighbors miss him.", "Los vecinos lo extrañan."]],
+        [["He's a very good boy.", "Es un perro muy bueno."], ["He's also very good at leaving.", "También es muy bueno para irse."], ["We closed the yard.", "Nosotros cerramos el patio."], ["He checked every board.", "Él revisó tabla por tabla."], ["He says it's fine.", "Dice que está bien."]],
+        [["Bruno knows the whole street.", "Bruno conoce a toda la cuadra."], ["The mailman has his own photo of him.", "El cartero tiene una foto con él."], ["We took two days.", "Nosotros tardamos dos días."], ["Bruno stays home now.", "Ahora Bruno se queda en casa."], ["The mailman visits.", "El cartero viene de visita."]],
+        [["He came home with a shoe.", "Llegó a casa con un zapato."], ["It wasn't your shoe.", "El zapato no era tuyo."], ["We built him a fence.", "Nosotros le hicimos una cerca."], ["Your street has its shoes back.", "La cuadra ya tiene sus zapatos."], ["He is looking at yours.", "Ahora está mirando los tuyos."]]
+      ],
+      price: [["Wood privacy fence", 2900], ["White vinyl", 3800], ["Black metal", 4200], ["Chain link", 1600], ["Gates", 420], ["Fence repair", 180]],
+      sv: [
+        [/repair|storm|fix|repar|torment|damage/i, ["Fence repair", "Reparación de cercas"], [["The part the storm took, matched to the rest.", "La parte que se llevó la tormenta, igual al resto."]]],
+        [/gate|port[oó]n/i, ["Gates", "Portones"], [["Wide enough for the mower. It closes with one finger.", "Cabe la podadora y cierra con un dedo."]]],
+        [/vinyl|vinil|pvc/i, ["White vinyl", "Vinil blanco"], [["You never paint it. The hose is enough.", "Nunca hay que pintarla. Basta con la manguera."]]],
+        [/alumin|metal|iron|hierro|steel|pool|piscina/i, ["Black metal", "Metal negro"], [["You keep the view, and it goes well around a pool.", "No pierdes la vista, y va bien con una piscina."]]],
+        [/chain|malla|link/i, ["Chain link", "Malla"], [["Simple, strong and up in a day or two.", "Sencilla, fuerte y lista en uno o dos días."]]],
+        [/wood|privacy|cedar|pine|picket|madera|privad|fence|cerca|install/i, ["Wood privacy fence", "Cerca de madera"], [["Six feet tall, with the posts set in concrete.", "Seis pies de alto, con los postes en concreto."]]]
+      ],
+      steps: [[["Walk the yard with us", "Camina el patio con nosotros"], ["We measure it and you get the price that day.", "Lo medimos y ese día tienes el precio."]], [["We ask for the permit", "Nosotros pedimos el permiso"], ["You don't stand in any line.", "Tú no haces ninguna fila."]], [["Posts first, then boards", "Primero postes, después tablas"], ["We leave when the gate closes with one finger.", "Nos vamos cuando la puerta cierra con un dedo."]]],
+      ask: [["How many neighbors know your dog?", "¿Cuántos vecinos conocen a tu perro?"], ["Tell us about your yard", "Cuéntanos de tu patio"]]
+    },
     garage: {
       sets: [
         [["Grandpa's car is in there.", "Ahí está el carro del abuelo."], ["The door won't let it out.", "La puerta no lo deja salir."], ["He asks about it every Sunday.", "Cada domingo pregunta por él."], ["We opened it on a Saturday.", "Nosotros la abrimos un sábado."], ["Sunday, he drives.", "El domingo maneja él."]],
@@ -219,7 +238,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; } });
