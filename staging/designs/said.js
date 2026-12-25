@@ -1,0 +1,151 @@
+/* Checked lines, English and Spanish side by side, for the trades that have their own story (Claude, Dec 24, 2026).
+   The bigger free engines write good Spanish; the PC brain does not. So when only the PC answered the second read (designs/film.js, proof),
+   he does not write here, he chooses: one line for each of the five moments, and the plain words for what the trade sells.
+   story: five moments, each with lines that go with any line of the other moments. sv: [what it matches, name, texts]. steps: three each. */
+(function (root) {
+  "use strict";
+  var S = {
+    pool: {
+      story: [
+        [["Nobody's been in since March.", "Nadie se mete desde marzo."], ["The kids left. The leaves didn't.", "Los hijos se fueron. Las hojas no."], ["The pump made a noise and quit.", "La bomba hizo un ruido y se paró."], ["Even the dog won't go near it.", "Ni el perro se le acerca."], ["You stopped looking out that window.", "Dejaste de mirar por esa ventana."]],
+        [["Then you called.", "Entonces llamaste."], ["Then came the birthday invitations.", "Entonces llegó un cumpleaños."], ["Until your grandson asked to swim.", "Hasta que tu nieto quiso nadar."], ["Then the family said they're coming.", "Entonces la familia dijo que viene."]],
+        [["Give it five days.", "Dale cinco días."], ["We need three visits.", "Necesitamos tres visitas."], ["Leave us the gate code.", "Déjanos el código de la reja."], ["Three visits. Then look.", "Tres visitas. Y después mira."]],
+        [["There's the bottom.", "Ahí está el fondo."], ["You can see the drain again.", "Ya se ve el desagüe."], ["That's where your sunglasses went.", "Ahí estaban tus lentes."], ["It was blue the whole time.", "Siempre fue azul."]],
+        [["Last one in makes the sandwiches.", "El último hace los sándwiches."], ["Who's bringing the towels?", "¿Quién trae las toallas?"], ["Shoes off. You first.", "Sin zapatos. Tú primero."], ["Now nobody wants to get out.", "Ahora nadie quiere salir."], ["Call them. Tell them to bring ice.", "Llámalos. Que traigan hielo."]]
+      ],
+      sv: [
+        [/week|month|maint|semanal|mensual|manten/i, ["Weekly pool care", "Mantenimiento semanal"], [["We skim, brush, vacuum and test the water, every week.", "Sacamos hojas, cepillamos, aspiramos y medimos el agua, cada semana."], ["One visit a week. You just swim.", "Una visita por semana. Tú solo nada."]]],
+        [/green|algae|rescue|turn|recover|verde|alga|rescate/i, ["Green to blue", "De verde a azul"], [["Algae out, filter clean, water clear.", "Fuera las algas, filtro limpio, agua clara."], ["For a pool nobody has touched in months.", "Para la piscina que nadie toca hace meses."]]],
+        [/leak|fuga/i, ["Leak check", "Revisión de fugas"], [["We find where the water is going and show you.", "Buscamos por dónde se va el agua y te lo enseñamos."]]],
+        [/pump|filter|heater|equip|bomba|filtro|calentador/i, ["Pump and filter", "Bomba y filtro"], [["We open it, clean it and tell you what it needs.", "La abrimos, la limpiamos y te decimos qué le falta."]]],
+        [/tile|deck|azulejo|losa|terraza/i, ["Tile line", "Línea de azulejos"], [["We scrub the white ring off, all the way around.", "Quitamos la raya blanca, por todo el borde."]]],
+        [/chem|test|qu[ií]mic|clor/i, ["Water test", "Prueba del agua"], [["Chlorine, pH and salt, written down for you.", "Cloro, pH y sal, anotados para ti."]]]
+      ],
+      steps: [[["Send a photo", "Manda una foto"], ["We tell you what it needs and what it costs.", "Te decimos qué necesita y cuánto cuesta."]], [["We clean it", "La limpiamos"], ["You don't have to be home, just leave the gate open.", "No tienes que estar, solo deja la reja abierta."]], [["You swim", "Tú nadas"], ["We text you when the water is ready.", "Te escribimos cuando el agua está lista."]]],
+      ask: [["Get a price for your pool", "Pide precio para tu piscina"], ["Tell us about your pool", "Cuéntanos de tu piscina"]]
+    },
+    wash: {
+      story: [
+        [["The kids next door left you a note.", "Los niños de al lado te dejaron una nota."], ["Your brother-in-law wrote that.", "Eso lo escribió tu cuñado."], ["It's been like this since the beach.", "Está así desde la playa."], ["Somebody had to tell you.", "Alguien te lo tenía que decir."]],
+        [["Give us the keys.", "Danos las llaves."], ["Go have a coffee.", "Ve a tomarte un café."], ["Leave it with us.", "Déjalo con nosotros."], ["Give us the morning.", "Danos la mañana."]],
+        [["There it goes.", "Ahí se va."], ["Nobody has to know.", "Nadie se tiene que enterar."], ["That was half the beach.", "Eso era media playa."]],
+        [["You forgot it was this red.", "Se te olvidó que era tan rojo."], ["This is why you bought it.", "Por esto lo compraste."], ["Like the day you drove it home.", "Como el día que lo trajiste a casa."], ["Red. It was always red.", "Rojo. Siempre fue rojo."]],
+        [["Park it where they can see it.", "Parquéalo donde lo vean."], ["No more fries in the back.", "No más papitas atrás."], ["Now nobody leans on it.", "Ahora que nadie se recueste."], ["Take the long way home.", "Vete por el camino largo."]]
+      ],
+      sv: [
+        [/ceramic|coat|cer[aá]mic/i, ["Ceramic coating", "Protección cerámica"], [["Water rolls off and the sun does less damage.", "El agua resbala y el sol hace menos daño."]]],
+        [/polish|correct|scratch|swirl|compound|puli|ray/i, ["Polish", "Pulido"], [["We take out the light scratches you see in the sun.", "Quitamos los rayones finos que se ven con el sol."]]],
+        [/headlight|farol|luces|faro/i, ["Headlights", "Faros"], [["Yellow and cloudy, back to clear.", "De amarillos y opacos a claros."]]],
+        [/inside|interior|seat|leather|dentro|asiento|cuero/i, ["Inside", "Por dentro"], [["Seats, carpets, dash and all the crumbs.", "Asientos, alfombras, tablero y todas las migas."]]],
+        [/full|complet|package|paquete/i, ["Inside and out", "Por dentro y por fuera"], [["The whole car, top to bottom.", "El carro entero, de arriba a abajo."]]],
+        [/wash|foam|exterior|lavado|espuma/i, ["Wash and dry", "Lavado y secado"], [["Foam, soft mitts and a clean towel.", "Espuma, guantes suaves y toalla limpia."]]]
+      ],
+      steps: [[["Text us the car", "Mándanos el carro"], ["Make, model and one honest photo.", "Marca, modelo y una foto sincera."]], [["We come to you", "Vamos a donde estés"], ["Home or work, we bring the water.", "Casa o trabajo, nosotros llevamos el agua."]], [["You get the keys back", "Te devolvemos las llaves"], ["We walk around it together before you pay.", "Lo revisamos juntos antes de que pagues."]]],
+      ask: [["Book your car", "Reserva tu carro"], ["Send us the car", "Mándanos tu carro"]]
+    },
+    heat: {
+      story: [
+        [["It quit on Saturday, at midnight.", "Se dañó un sábado, a medianoche."], ["It died the day of the baby shower.", "Se murió el día del baby shower."], ["It stopped with grandma visiting.", "Se paró con la abuela de visita."], ["Two in the morning. No air.", "Dos de la mañana. Sin aire."]],
+        [["The other guy said Thursday.", "El otro dijo que el jueves."], ["Your husband opened every window.", "Tu esposo abrió todas las ventanas."], ["Your cousin said he could fix it.", "Tu primo dijo que él lo arreglaba."], ["Somebody said, buy a fan.", "Alguien dijo: compra un ventilador."]],
+        [["We said, on our way.", "Nosotros dijimos: vamos para allá."], ["We brought the part.", "Nosotros trajimos la pieza."], ["We picked up the phone.", "Nosotros contestamos el teléfono."]],
+        [["The kids are finally asleep.", "Los niños por fin duermen."], ["The dog came back inside.", "El perro volvió a entrar."], ["Grandma put the fan down.", "La abuela soltó el abanico."], ["Nobody is sleeping on the tile.", "Ya nadie duerme en el piso."]],
+        [["Who took the blanket?", "¿Quién se llevó la cobija?"], ["Now find your socks.", "Ahora busca las medias."], ["Don't touch the thermostat.", "No toques el termostato."], ["Now somebody's cold.", "Ahora alguien tiene frío."]]
+      ],
+      sv: [
+        [/new|install|replac|nuevo|instal|cambi/i, ["New unit", "Equipo nuevo"], [["We size it for your house and take the old one away.", "Lo escogemos según tu casa y nos llevamos el viejo."]]],
+        [/tune|maint|manten|check|clean.*coil/i, ["Tune up", "Mantenimiento"], [["Coils, drain and filter, before the summer does it for you.", "Serpentín, drenaje y filtro, antes de que llegue el calor."]]],
+        [/duct|conducto|vent/i, ["Duct cleaning", "Limpieza de conductos"], [["Years of dust out of the air you breathe.", "Años de polvo fuera del aire que respiras."]]],
+        [/thermostat|termostato|smart/i, ["Thermostat", "Termostato"], [["We put it in and show you how to use it.", "Lo instalamos y te enseñamos a usarlo."]]],
+        [/emerg|repair|fix|repara|arregl|urgen/i, ["AC repair", "Reparación de aire"], [["We find what broke and give you the price first.", "Buscamos qué se dañó y te damos el precio primero."]]]
+      ],
+      steps: [[["You call", "Llamas"], ["Tell us what it's doing, or not doing.", "Dinos qué hace, o qué no hace."]], [["We look", "Revisamos"], ["You see the broken part and the price before we start.", "Ves la pieza dañada y el precio antes de empezar."]], [["It's cool again", "Vuelve el frío"], ["We stay until the house feels right.", "Nos quedamos hasta que la casa esté fresca."]]],
+      ask: [["Book an AC visit", "Pide una visita"], ["Is it hot in there?", "¿Hace calor ahí adentro?"]]
+    },
+    flip: {
+      story: [
+        [["This floor came with the house.", "Este piso vino con la casa."], ["It was on sale in 1994.", "Estaba en especial en 1994."], ["The last owner picked it.", "Lo escogió el dueño anterior."], ["Nobody ever chose this floor.", "Este piso nadie lo escogió."]],
+        [["Your grandmother had a better one.", "Tu abuela tenía uno mejor."], ["You remember the porch in Santiago.", "Te acuerdas del portal en Santiago."], ["The one in Havana was better.", "El de La Habana era mejor."], ["Think of your aunt's kitchen.", "Piensa en la cocina de tu tía."]],
+        [["Cold under your feet at noon.", "Frío en los pies al mediodía."], ["Dominoes until the coffee ran out.", "Dominó hasta que se acabó el café."], ["You learned to dance on it.", "Ahí aprendiste a bailar."], ["You ran across it with no shoes.", "Corrías por él sin zapatos."]],
+        [["We still know how.", "Todavía sabemos hacerlo."], ["We lay every single one.", "Las ponemos una por una."], ["We grew up on that floor.", "Nosotros crecimos en ese piso."]],
+        [["Tell her to take her shoes off.", "Dile que se quite los zapatos."], ["Now sell the rug.", "Ahora vende la alfombra."], ["Call your mother. Send a photo.", "Llama a tu mamá. Mándale una foto."], ["Shoes stay at the door.", "Los zapatos se quedan en la puerta."]]
+      ],
+      sv: [
+        [/shower|bath|ducha|ba[ñn]o/i, ["Showers", "Duchas"], [["Walls, floor and a slope that drains.", "Paredes, piso y una caída que sí drena."]]],
+        [/kitchen|backsplash|cocina|wall|pared/i, ["Kitchen walls", "Paredes de cocina"], [["Behind the stove, up to the cabinets.", "Detrás de la estufa, hasta los gabinetes."]]],
+        [/grout|repair|lechada|repar|restor|restaur/i, ["Grout and repairs", "Lechada y arreglos"], [["Loose tiles down, dark lines clean.", "Losas flojas pegadas, juntas limpias."]]],
+        [/patio|outdoor|terraza|exterior|porch/i, ["Patios", "Terrazas"], [["Tile that doesn't slip when it rains.", "Losa que no resbala cuando llueve."]]],
+        [/floor|install|lay|piso|instal|coloc|custom|tile/i, ["New floor", "Piso nuevo"], [["Old floor out, new one in, straight lines.", "Sacamos el viejo y ponemos el nuevo, bien derecho."]]]
+      ],
+      steps: [[["We measure", "Medimos"], ["We bring samples and leave you a written price.", "Llevamos muestras y te dejamos el precio por escrito."]], [["We lay it", "Lo ponemos"], ["One room at a time, so you can live there.", "Un cuarto a la vez, para que puedas vivir ahí."]], [["You walk on it", "Lo caminas"], ["We tell you the day, and we clean up first.", "Te decimos qué día, y antes limpiamos todo."]]],
+      ask: [["Get a price for your floor", "Pide precio para tu piso"], ["Show us your floor", "Enséñanos tu piso"]]
+    },
+    rewind: {
+      story: [
+        [["Forty people came last night.", "Anoche vinieron cuarenta personas."], ["Your sister turned fifty here.", "Tu hermana cumplió cincuenta aquí."], ["The cousins from Hialeah came.", "Vinieron los primos de Hialeah."], ["Somebody sang until two.", "Alguien cantó hasta las dos."]],
+        [["You said, tomorrow.", "Dijiste: mañana."], ["You turned off the light.", "Apagaste la luz."], ["You went to bed.", "Te fuiste a dormir."], ["Then you closed the door.", "Entonces cerraste la puerta."]],
+        [["We came at seven.", "Llegamos a las siete."], ["We came at eight.", "Llegamos a las ocho."], ["We came at nine.", "Llegamos a las nueve."]],
+        [["You were still asleep.", "Tú seguías durmiendo."], ["You were out getting pastelitos.", "Tú estabas buscando pastelitos."], ["You had breakfast out.", "Tú desayunaste afuera."], ["You took the kids to the park.", "Llevaste los niños al parque."]],
+        [["What party?", "¿Qué fiesta?"], ["Nothing happened here.", "Aquí no pasó nada."], ["Who, us?", "¿Quién, nosotros?"], ["It was a quiet night.", "Fue una noche tranquila."]]
+      ],
+      sv: [
+        [/party|event|fiesta|evento/i, ["The morning after", "El día después"], [["You had the party. We do the rest.", "Tú hiciste la fiesta. Nosotros el resto."]]],
+        [/move|mudanza/i, ["Move out", "Mudanza"], [["Empty house, inside every drawer.", "Casa vacía, por dentro de cada gaveta."]]],
+        [/deep|profund/i, ["Deep clean", "Limpieza a fondo"], [["Behind the stove, under the bed, on top of the fridge.", "Detrás de la estufa, debajo de la cama, encima del refrigerador."]]],
+        [/window|ventana|glass|vidrio/i, ["Windows", "Ventanas"], [["Glass, tracks and screens.", "Vidrio, rieles y mallas."]]],
+        [/office|oficina|commerc/i, ["Offices", "Oficinas"], [["Before you open or after you close.", "Antes de abrir o después de cerrar."]]],
+        [/week|month|regular|standard|home|house|semana|casa|hogar/i, ["Every two weeks", "Cada dos semanas"], [["The same crew, so you explain it once.", "El mismo equipo, así lo explicas una sola vez."]]]
+      ],
+      steps: [[["Tell us the house", "Cuéntanos de la casa"], ["Rooms, bathrooms and pets.", "Cuartos, baños y mascotas."]], [["We come", "Vamos"], ["We bring the products and the vacuum.", "Llevamos los productos y la aspiradora."]], [["You come home", "Llegas a casa"], ["If we missed something, tell us and we come back.", "Si algo se nos pasó, dinos y volvemos."]]],
+      ask: [["Get a price for your house", "Pide precio para tu casa"], ["Tell us about last night", "Cuéntanos de anoche"]]
+    },
+    climb: {
+      story: [
+        [["It was here before the house.", "Estaba aquí antes que la casa."], ["Your father planted it.", "Lo sembró tu papá."], ["The kids learned to climb on it.", "Ahí los niños aprendieron a trepar."], ["It came with the house.", "Vino con la casa."]],
+        [["Then it started leaning.", "Hasta que empezó a inclinarse."], ["Then it reached the roof.", "Hasta que llegó al techo."], ["Then the last storm cracked it.", "Hasta que la última tormenta lo rajó."], ["Until a branch hit the car.", "Hasta que una rama le dio al carro."]],
+        [["Your husband has a ladder. No.", "Tu esposo tiene una escalera. No."], ["Three crews came. Nobody went up.", "Vinieron tres equipos. Nadie subió."], ["The neighbor said, not me.", "El vecino dijo: yo no."], ["Everybody looked up and left.", "Todos miraron arriba y se fueron."]],
+        [["We go up.", "Nosotros subimos."], ["We do. Every day.", "Nosotros sí. Todos los días."], ["We brought the ropes.", "Nosotros trajimos las cuerdas."]],
+        [["Now you sleep when it storms.", "Ahora duermes cuando hay tormenta."], ["There's sun in the kitchen again.", "Volvió el sol a la cocina."], ["The kids are back outside.", "Los niños volvieron al patio."], ["Let it rain.", "Que llueva."]]
+      ],
+      sv: [
+        [/stump|toc[oó]n|tronco/i, ["Stump grinding", "Sacar el tocón"], [["Gone below the grass, so you can plant again.", "Por debajo de la hierba, para que vuelvas a sembrar."]]],
+        [/palm/i, ["Palms", "Palmas"], [["Dry fronds and seeds down before they fall.", "Bajamos pencas secas y semillas antes de que se caigan."]]],
+        [/storm|debris|emerg|torment|escombro/i, ["After a storm", "Después de una tormenta"], [["We clear the driveway first, then the rest.", "Primero abrimos la entrada, después lo demás."]]],
+        [/remov|cut down|tala|cort|quitar/i, ["Tree removal", "Quitar un árbol"], [["Down in pieces, with ropes, away from the house.", "En partes, con cuerdas, lejos de la casa."]]],
+        [/trim|prun|poda|crown|branch|rama/i, ["Trimming", "Poda"], [["Off the roof, off the wires, still a tree.", "Lejos del techo y de los cables, y sigue siendo un árbol."]]]
+      ],
+      steps: [[["We look up", "Miramos"], ["We come see it and tell you if it can stay.", "Vamos a verlo y te decimos si se puede quedar."]], [["We go up", "Subimos"], ["Ropes, helmets and somebody watching below.", "Cuerdas, cascos y alguien cuidando abajo."]], [["We rake", "Rastrillamos"], ["The wood leaves with us and the yard stays clean.", "La madera se va con nosotros y el patio queda limpio."]]],
+      ask: [["Get a price for your tree", "Pide precio para tu árbol"], ["Send us a photo of the tree", "Mándanos una foto del árbol"]]
+    },
+    estate: {
+      story: [
+        [["From up here every yard looks fine.", "Desde aquí arriba todo jardín se ve bien."], ["From far away, what a house.", "De lejos, qué casa."], ["It looks great from the sky.", "Desde el cielo se ve preciosa."]],
+        [["Then you get closer.", "Hasta que te acercas."], ["Then you open the gate.", "Hasta que abres la reja."], ["Until you try to find the path.", "Hasta que buscas el camino."]],
+        [["Nobody has touched it in months.", "Nadie lo ha tocado en meses."], ["You had a baby. The grass knew.", "Tuviste un bebé. La hierba lo supo."], ["The last guy stopped coming.", "El último dejó de venir."], ["It rained all summer.", "Llovió todo el verano."]],
+        [["Give us a morning.", "Danos una mañana."], ["Leave us the gate code.", "Déjanos el código de la reja."], ["We'll be done by noon.", "Al mediodía está listo."]],
+        [["Now it looks like home.", "Ahora sí parece tu casa."], ["Invite them. All of them.", "Invítalos. A todos."], ["Coffee tastes better out here.", "El café sabe mejor aquí afuera."], ["The kids found the ball.", "Los niños encontraron la pelota."]]
+      ],
+      sv: [
+        [/overgrown|clean|limp|abandon|haul/i, ["Overgrown yards", "Patios abandonados"], [["Tall grass, vines and branches, gone and hauled away.", "Hierba alta, enredaderas y ramas, cortadas y recogidas."]]],
+        [/hedge|trim|prun|bush|poda|seto/i, ["Hedges", "Setos"], [["Straight on top, square on the sides.", "Derechos arriba, parejos a los lados."]]],
+        [/palm/i, ["Palms", "Palmas"], [["Dry fronds down before they fall.", "Bajamos las pencas secas antes de que se caigan."]]],
+        [/plant|flower|sod|mulch|design|siembr|flor|c[eé]sped nuevo|dise/i, ["Planting", "Siembra"], [["Plants that like the Florida sun.", "Plantas que aguantan el sol de Florida."]]],
+        [/irrig|sprink|riego/i, ["Sprinklers", "Riego"], [["We fix the heads and set the timer.", "Arreglamos los aspersores y ponemos la hora."]]],
+        [/mow|lawn|edg|c[eé]sped|grama|cort/i, ["Mowing", "Corte de hierba"], [["Cut, edged and blown clean.", "Cortada, bordeada y soplada."]]]
+      ],
+      steps: [[["Send us the address", "Mándanos la dirección"], ["We come look and give you a price.", "Vamos a verlo y te damos precio."]], [["We cut", "Cortamos"], ["You don't have to be home.", "No tienes que estar en casa."]], [["We keep it that way", "Lo mantenemos así"], ["We come back on your day.", "Volvemos el día que te toca."]]],
+      ask: [["Get a price for your yard", "Pide precio para tu jardín"], ["Show us your yard", "Enséñanos tu patio"]]
+    }
+  };
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function pair(a) { return { en: a[0], es: a[1] }; }
+  /* the lines of a trade in a new order every time, so his first choice is not always the same line */
+  function deal(k) { return S[k] && S[k].story.map(function (m) { return m.slice().sort(function () { return Math.random() - .5; }); }); }
+  /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
+  function plain(F, k) {
+    var T = S[k], n = 0, used = {}; if (!T) return 0;
+    (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; } });
+    if ((F.process || []).length >= 3) { F.process = T.steps.map(function (x) { return { title: pair(x[0]), text: pair(x[1]) }; }); n += 6; }
+    if (F.contact) { F.contact.title = pair(pick(T.ask)); n++; } return n;
+  }
+  root.AnimatorSaid = { has: function (k) { return !!S[k]; }, deal: deal, plain: plain, all: S };
+})(window);

@@ -321,33 +321,69 @@
   /* the second read: the PC brain writes well enough but slips (a Spanish word that does not exist, a line left without its first word). When the site is written, every line goes back to the engine once, alone, with one job: find what is broken. It may only repair a line, never touch names, prices or numbers. No answer in 80 seconds = the site goes on as it is. */
   var SLIP = { "look limpio": "acabado limpio", "damos vuelta a los bordes": "recortamos los bordes", podado: "poda", cespedeo: "corte de c\u00e9sped", deslevelad: "disparej", "cortadura de c\u00e9sped": "corte de c\u00e9sped", taponizad: "tapizad", "belly de cerdo": "panceta de cerdo", "carl\u00f3n": "carb\u00f3n", sirvid: "servid", peperron: "pepperon", aparcas: "te estacionas" };
   function pairs(F) {
-    var out = [], add = function (o, k, what) { var p = o && o[k]; if (!p) return; if (typeof p === "string") p = o[k] = { en: p, es: p }; if (typeof p.en !== "string" || typeof p.es !== "string") return; if (/\bin \d+[.!]?$/i.test(p.en) && /minutos/i.test(p.es)) p.en = p.en.replace(/(\d)([.!]?)$/, "$1 minutes$2"); ["en", "es"].forEach(function (l) { var s = p[l].trim().replace(/\s*\u2014\s*/g, ", ").replace(/\u2011/g, "-"); if (l === "es") for (var f in SLIP) s = s.replace(new RegExp("\\b" + f, "gi"), SLIP[f]); p[l] = s; if (s && !/^(iphone|e-?mail)/i.test(s)) p[l] = s.charAt(0).toUpperCase() + s.slice(1); }); if (p.en || p.es) out.push({ p: p, what: what }); };
+    var out = [], add = function (o, k, what) { var p = o && o[k]; if (!p) return; if (typeof p === "string") p = o[k] = { en: p, es: p }; if (typeof p.en !== "string" || typeof p.es !== "string") return; if (/\bin \d+[.!]?$/i.test(p.en) && /minutos/i.test(p.es)) p.en = p.en.replace(/(\d)([.!]?)$/, "$1 minutes$2"); ["en", "es"].forEach(function (l) { var s = p[l].trim().replace(/\s*\u2014\s*/g, ", ").replace(/\u2011/g, "-"); if (l === "es") for (var f in SLIP) s = s.replace(new RegExp("\\b" + f, "gi"), SLIP[f]); p[l] = s; if (s && !/^(iphone|e-?mail)/i.test(s)) p[l] = s.charAt(0).toUpperCase() + s.slice(1); }); if (p.en || p.es) out.push({ p: p, what: what, story: k === "line" }); };
     (F.film || []).forEach(function (s) { add(s, "line", "line over the picture \"" + String(s.shot).replace(/-/g, " ") + "\""); });
     /* the same days in both languages */
     var hr = (F.business || {}).hours, DAY = { mon: "lun", tue: "mar", wed: "mi\u00e9", thu: "jue", fri: "vie", sat: "s\u00e1b", sun: "dom" }; if (hr && typeof hr.en === "string" && /^(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?s?|to|and|[ap]\.?m\.?|[\s\d:,.&\u2013-])+$/i.test(hr.en)) hr.es = hr.en.replace(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*/gi, function (m, d) { d = DAY[d.toLowerCase()]; return d.charAt(0).toUpperCase() + d.slice(1); }).replace(/\bto\b/gi, "a").replace(/\band\b/gi, "y");
     add(F.hero, "kicker", "small line over the name"); add(F.hero, "sub", "one plain fact"); (F.services || []).forEach(function (s) { add(s, "name", "name on the price list"); add(s, "text", "what it is: " + pair(s.name).en); });
     add(F.story, "title", "title of the steps"); (F.process || []).forEach(function (s) { if (s && s.title && s.title.en) ["en", "es"].forEach(function (l) { s.title[l] = String(s.title[l] || "").replace(/^\s*\d+\s*[.):-]\s*/, ""); }); add(s, "title", "step"); add(s, "text", "step text"); }); add(F.contact, "title", "booking title"); return out;
   }
+  /* asked as "build" only because that door goes to the bigger engines first; the PC is the last resort. The second read. His answers in brackets came back broken and were thrown away, so the rows are plain numbered lines now,
+     nine at a time: first the English said again, then the Spanish said fresh from that English (never from his first Spanish) */
   function proof(F, door, code, done) {
-    var L = pairs(F), nums = function (s) { return (String(s).match(/\d+/g) || []).join(); }, end = false, t0 = Date.now(), fin = function (n) { if (!end) { end = true; done(n); } }; if (!L.length) return fin(0);
-    var ask0 = function () { return "Proofread the text of a small website for " + pair((F.business || {}).name).en + " (" + ((F.business || {}).trade || "") + "). This is not a build. Each row is [number, English, Spanish, what it is].\n" + JSON.stringify(L.map(function (x, i) { return [i, x.p.en, x.p.es, x.what]; })) + "\nFind the rows with a real mistake: a word that does not exist, English left inside the Spanish, a grammar mistake in either language (you walk away with proud), a sentence with a word missing, a Spanish text that says something else than the English, a line that does not make sense or is false for its picture, a promise nobody can keep (your roof is safe all week), the name of a place that is not " + (pair((F.business || {}).city).en || "in the area") + " or near it, a line that talks about the website, a movie, scenes or photos instead of the work, a line so poetic that no worker would say it out loud (shadows, whispers, awakens, transformation), or a slogan word (perfection, authentic, soul, secret, golden, unforgettable). Repair only those, in the short plain words a real owner would say, Spanish as spoken in Miami, with accents. Keep numbers, prices and names. Answer with one JSON list with only the repaired rows, [[number,\"English\",\"Spanish\"],...], or [] when all is right."; }, ask = ask0();
-    var H = { "Content-Type": "application/json", "X-Access-Code": code }, bad = function () { fin(0); }; var P = plan(F), own = P && P.shelf.own; setTimeout(bad, own ? 130000 : 80000);
-    var n = 0, send = function (ask, start, then) {
-      fetch(door + "/jobs", { method: "POST", headers: H, body: JSON.stringify({ messages: [{ role: "user", content: ask }, { role: "assistant", content: "```json\n" + start }], mode: "build" }) }).then(function (r) { return r.json(); }).then(function (d) {
-        if (!d || !d.id) return then("");
-        (function poll() { if (end) return; fetch(door + "/jobs/" + d.id, { headers: H }).then(function (r) { return r.json(); }).then(function (j) { if (j.state === "failed") return then(""); if (j.state !== "done") return setTimeout(poll, 2000); then(String(j.text || "")); }).catch(function () { then(""); }); })();
-      }).catch(function () { then(""); });
+    var L = pairs(F), end = false, n = 0, H = { "Content-Type": "application/json", "X-Access-Code": code }, P = plan(F), fin = function () { if (!end) { end = true; pairs(F); done(n); } }; if (!L.length) return fin();
+    setTimeout(fin, 150000);
+    var send = function (ask, start, mode, full, then) {
+      var said = false, out = function (tx, eng) { if (!said) { said = true; then(tx, eng); } };
+      fetch(door + "/jobs", { method: "POST", headers: H, body: JSON.stringify({ messages: [{ role: "user", content: ask }].concat(start ? [{ role: "assistant", content: start }] : []), mode: mode }) }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.id) return out("");
+        (function poll() { if (end) return; fetch(door + "/jobs/" + d.id, { headers: H }).then(function (r) { return r.json(); }).then(function (j) { if (j.state === "failed") return out(""); if (j.state !== "done" && !full(String(j.text || ""))) return setTimeout(poll, 1200); out(String(j.text || ""), j.engine); }).catch(function () { out(""); }); })();
+      }).catch(function () { out(""); });
     };
-    /* first both languages for broken lines, then the Spanish alone, every row written again from the English */
-    var rest = function () {
-      send(ask, "[", function (tx) {
-        n += repair(L, tx, nums);
-        send(SPANISH(F, L), "[[0,\"", function (tx) { fin(n + spanish(L, "[[0,\"" + tx, nums)); });
+    var groups = [], story = L.filter(function (x) { return x.story; }), rest = L.filter(function (x) { return !x.story; }); if (story.length) groups.push(story); for (var i = 0; i < rest.length; i += 9) groups.push(rest.slice(i, i + 9));
+    var rows = function (tx, k) { var o = [], re = /^\s*(\d+)\s*\|\s*(.+?)\s*$/gm, m; while ((m = re.exec(tx))) if (+m[1] >= 1 && +m[1] <= k && !o[m[1] - 1]) o[m[1] - 1] = m[2].replace(/^["\u201c]|["\u201d]$/g, "").replace(/\s*\u2014\s*/g, ", "); return o; };
+    var weak = false, bank = P && P.shelf.own && root.AnimatorSaid && root.AnimatorSaid.has(P.key) ? P.key : "";
+    /* the PC does not write the story then, he chooses it: one line for each moment, dealt in a new order every time */
+    var choose = function (then) {
+      var M = root.AnimatorSaid.deal(bank), B = F.business || {};
+      send("You direct the opening of " + pair(B.name).en + ", a " + (B.trade || "") + " company in " + (pair(B.city).en || "Miami") + ". Five short lines tell one little story to the customer. For each moment pick the one line that goes best with the others: together they must sound like one person telling one story, a little funny, never saying the same thing twice.\n" + M.map(function (o, i) { return "Moment " + (i + 1) + "\n" + o.map(function (x, j) { return "  " + "ABCDE".charAt(j) + ") " + x[0]; }).join("\n"); }).join("\n") + "\nAnswer with five lines like 1 | B and nothing else.", "", "chat", function (tx) { return rows(tx, 6).filter(Boolean).length >= 5; }, function (tx) {
+        var c = rows(tx, 5); if (end) return;
+        P.film.forEach(function (s, i) { if (!M[i]) return; var j = "ABCDE".indexOf(String(c[i] || "").replace(/[^A-E]/g, "").charAt(0) || "A"), x = M[i][j] || M[i][0]; s.src.line = { en: x[0], es: x[1] }; n++; }); then();
       });
     };
-    if (!own) return rest();
+    var next = function () {
+      var G = groups.shift(); if (!G || end) { if (weak && bank && !end && F.sample !== false) { n += root.AnimatorSaid.plain(F, bank); weak = false; } return fin(); }
+      var full = function (tx) { return rows(tx, G.length + 1).filter(Boolean).length >= G.length && /\n\s*$/.test(tx); };
+      send(PLAIN(G, F), "", "build", full, function (tx) {
+        var e = rows(tx, G.length), en = G.map(function (x, i) { return e[i] && same(x, x.p.en, e[i], 1) ? tidy(x.p.en, e[i]) : x.p.en; });
+        send(FRESH(en), "", "build", full, function (tx, eng) {
+          var z = rows(tx, G.length); if (end) return;
+          G.forEach(function (x, i) { if (!z[i] || !same(x, en[i], z[i], 0)) return; var b = tidy(en[i], z[i]); if (en[i] !== x.p.en || b !== x.p.es) n++; x.p.en = en[i]; x.p.es = b; });
+          /* only the PC was free: its Spanish is shaky, so what the trade sells comes from the checked lines (designs/said.js) */
+          if (eng === "local" && !G[0].story) weak = true;
+          if (eng === "local" && G[0].story && bank) return choose(next);
+          next();
+        });
+      });
+    };
+    if (!P || !P.shelf.own) return next();
     /* one single move lives from its five lines: he says them again out loud before anything else is read */
-    var best = null, left = 3, say = function () { send(VOICE(F, P), "[[1,\"", function (tx) { var g = voice("[[1,\"" + tx, P.shelf); if (g && (!best || g.bad < best.bad)) best = g; if (--left && (!best || best.bad)) return say(); if (best) P.film.forEach(function (s, i) { s.src.line = { en: best[i + 1][0], es: best[i + 1][1] }; n++; }); L = pairs(F); ask = ask0(); rest(); }); }; say();
+    var best = null, left = 3, say = function () { send(VOICE(F, P), "```json\n[[1,\"", "build", function () { return false; }, function (tx, eng) { if (eng === "local" && bank) { groups = groups.filter(function (g) { return !g[0].story; }); return choose(next); } var g = voice("[[1,\"" + tx, P.shelf); if (g && (!best || g.bad < best.bad)) best = g; if (--left && (!best || best.bad)) return say(); if (best) P.film.forEach(function (s, i) { s.src.line = { en: best[i + 1][0], es: best[i + 1][1] }; n++; }); L = pairs(F); groups[0] = L.filter(function (x) { return x.story; }); next(); }); }; say();
+  }
+  /* a new line may take the place of the old one: same numbers, no longer, nothing promised that was not there */
+  function same(x, a, b, en) {
+    var nums = function (s) { return (String(s).match(/\d+/g) || []).join(); }, W = /\b(licensed|insured|guarantee\w*|best|perfect\w*|same[- ]day|by hand|24\/7|garantiza\w*|mejor(es)?|licenciad\w*|asegurad\w*|mismo d\u00eda|perfect[oa]s?)\b/i;
+    return nums(a) === nums(b) && b.length <= a.length * (en ? 1.35 : 1.7) + 14 && b.length >= a.length * .3 && !/[<>{}\[\]|]/.test(b) && !(W.test(b) && !W.test(a)) && !(en ? /[\u00f1\u00bf\u00a1]/.test(b) : /\b(the|and|with|your|we)\b/i.test(b)) && !(/^name/.test(x.what) && b.split(" ").length > 6);
+  }
+  function tidy(a, b) { if (!/[.!?]$/.test(a)) b = b.replace(/\.$/, ""); else if (!/[.!?]$/.test(b)) b += "."; return b.charAt(0).toUpperCase() + b.slice(1); }
+  function numbered(a) { return a.map(function (t, i) { return (i + 1) + " | " + t; }).join("\n"); }
+  function PLAIN(G, F) {
+    var st = G[0].story, city = pair((F.business || {}).city).en;
+    return "You are the owner of a small " + ((F.business || {}).trade || "home service") + " business in " + (city || "Miami") + ". " + (st ? "These " + G.length + " English lines tell one short story to a customer, in order. A clumsy machine drafted them. Repeat each line and correct only what is wrong in it: grammar, a missing word, a sentence nobody would say out loud. Keep the story and what each line is about." : "The English lines for your ad were drafted by a clumsy machine. Say each one the way you would really say it to a customer. Keep the meaning, the names and what is being sold. Everyday words, no slogans, no poetry.") +
+      "\nRules: keep every number. Correct grammar. Same length or shorter. If a line is already fine, repeat it exactly.\nExample\n1 | Nobody is touching that roof since ten years.\n2 | Turn-Up Leak Vanish\n3 | We clean the gutters every spring.\nAnswer\n1 | Nobody has touched that roof in ten years.\n2 | Leak repair\n3 | We clean the gutters every spring.\n\nNow these\n" + numbered(G.map(function (x) { return x.p.en; })) + "\nAnswer, " + G.length + " lines, nothing else";
+  }
+  function FRESH(en) {
+    return "Translate each line into the Spanish an owner in Miami says out loud to a customer (t\u00fa, never usted, never vos). Natural, short, correct grammar and accents, never word by word, no slang.\nExample\n1 | We check the pump and clean the basket.\n2 | Weekly Service\n3 | You'll love walking in again.\nAnswer\n1 | Revisamos la bomba y limpiamos la canasta.\n2 | Servicio semanal\n3 | Te va a encantar volver a entrar.\n\nNow these\n" + numbered(en) + "\nAnswer, " + en.length + " lines, nothing else";
   }
   function VOICE(F, P) {
     var S = P.shelf;
@@ -359,20 +395,6 @@
     g.bad = 0; for (i = 1; i < 6; i++) { if (!g[i] || !g[i][0] || !g[i][1] || g[i][0].length > 70 || g[i][1].length > 84 || /[<>{}]/.test(g[i].join())) return null; var w = g[i][0].split(/\s+/).length; if (w > (i === 4 ? 6 : 10)) g.bad++; if (w < 2 || /perfect|transform|magic|neglect|premium|pristine|\b(we|they)'ll fix|\bsick\b|\bdied\b|car\b/i.test(g[i][0]) || S.bad.test(g[i][0])) g.bad++; }
     if (S.turn && !S.turn.test(g[2][0])) g.bad++; if (/^(but|then|until)/i.test(g[3][0])) g.bad++; if (/\b(in|en)\s+(\d+|\w+ty|\w+enta)\W*$/i.test(g[4].join("\n")) || /\bin (\d+|\w+ty)\W*$/i.test(g[4][0])) g.bad += 2; return g;
   }
-  function SPANISH(F, L) {
-    return "You are a Miami copy editor whose first language is Spanish. This is not a build. Below are the lines of a small website for a business (" + ((F.business || {}).trade || "") + "), each with a draft Spanish text. Write the Spanish again the way a Cuban or Venezuelan owner in Miami would say it to a neighbor: same meaning as the English, short, correct grammar and accents, real everyday words, never a word that does not exist (segurizamos), never word by word. Speak to the customer as usted or without a pronoun, the same way in every line. Keep numbers and names. Rows are [number, English, draft Spanish].\n" + JSON.stringify(L.map(function (x, i) { return [i, x.p.en, x.p.es]; })) + "\nAnswer with one JSON list with every row: [[number,\"Spanish\"],...]";
-  }
-  function spanish(L, tx, nums) {
-    var n = 0, re = /\[\s*(\d+)\s*,\s*("(?:[^"\\]|\\.)*")\s*\]/g, m;
-    while ((m = re.exec(tx))) { var x = L[+m[1]], b; try { b = JSON.parse(m[2]).trim(); } catch (e) { continue; } if (!x || !b || !x.p.es || b === x.p.es || b === x.p.en && b.split(" ").length > 2 || nums(b) !== nums(x.p.es) || b.length > x.p.es.length * 1.6 + 14 || b.length < x.p.es.length * .4 || /[<>{}\[\]]|\b(garantiza\w*|mejor|licenciad\w*|asegurad\w*|the|and|with)\b/i.test(b)) continue; if (!/[.!?]$/.test(x.p.en)) b = b.replace(/\.$/, ""); x.p.es = b.charAt(0).toUpperCase() + b.slice(1); n++; }
-    return n;
-  }
-  function repair(L, tx, nums) {
-    var n = 0, re = /\[\s*(\d+)\s*,\s*("(?:[^"\\]|\\.)*")\s*,\s*("(?:[^"\\]|\\.)*")/g, m; if (!/^\s*(```(json)?\s*)?\[/.test(tx)) tx = "[" + tx;
-    while ((m = re.exec(tx))) { var x = L[+m[1]], a, b; try { a = JSON.parse(m[2]).trim(); b = JSON.parse(m[3]).trim(); } catch (e) { continue; } if (!x || !a !== !x.p.en || !b !== !x.p.es || nums(a) !== nums(x.p.en) || a.length > x.p.en.length * 1.6 + 14 || b.length > x.p.es.length * 1.6 + 14 || /[<>{}]|\b(licensed|insured|guarantee|best|garantiza|mejor)\b/i.test(a + b)) continue; if (a !== x.p.en || b !== x.p.es) { x.p.en = a; x.p.es = b; n++; } }
-    return n;
-  }
-
   function render(fill, opts) {
     opts = opts || {}; var F = fill || {}, P = plan(F); if (!P) return root.AnimatorDesigns.kit(F);
     if (P.shelf.own) { var own = root.AnimatorDesigns[P.shelf.own]; if (!own) return root.AnimatorDesigns.kit(F); var Y = {}, K = Object.keys(P.shelf.shots), M = P.shelf.keys; P.film.forEach(function (s) { Y[M[K.indexOf(s.name) + 1]] = s.line; }); if (!pair(Y[M[1]]).en) Y[M[1]] = pair((F.hero || {}).headline); (F.services || []).forEach(function (s) { if (F.sample !== false && !/\d/.test(JSON.stringify([s.price || "", (s.photo || {}).price || ""]))) P.shelf.cost.some(function (c) { return c[0].test(pair(s.name).en) && (s.price = c[1], s.from = true); }); }); F[M[0]] = Y; return own(F, opts); }
