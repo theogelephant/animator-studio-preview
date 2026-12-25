@@ -5,6 +5,28 @@
 (function (root) {
   "use strict";
   var S = {
+    crook: {
+      names: ["Aunt Carmen Handyman", "One Screw Handyman", "That Drawer Handyman", "Since March Handyman"],
+      sets: [
+        [["Aunt Carmen was a little crooked.", "Tía Carmen estaba un poco torcida."], ["He said: give me a minute.", "Él dijo: dame un minuto."], ["Now she's worse.", "Ahora está peor."], ["Now she's straight. The house isn't.", "Ahora está derecha. La casa no."], ["Both straight. It was one screw.", "Las dos derechas. Era un tornillo."]],
+        [["Grandma Rosa, a little tilted.", "Abuela Rosa, un poco inclinada."], ["Don't call anybody, he said.", "No llames a nadie, dijo él."], ["Oh. That's not better.", "Ay. Eso no es mejor."], ["She's perfect. The living room, no.", "Ella quedó perfecta. La sala, no."], ["We came. Four minutes.", "Vinimos. Cuatro minutos."]],
+        [["Aunt Lola, crooked since March.", "Tía Lola, torcida desde marzo."], ["I got it, he said.", "Yo me encargo, dijo él."], ["He did not get it.", "No se encargó."], ["Aunt Lola is fine. The sofa left.", "Tía Lola está bien. El sofá se fue."], ["One screw. That was all.", "Un tornillo. Eso era todo."]],
+        [["Look at Aunt Elena. Closer.", "Mira a tía Elena. Más cerca."], ["He has a hammer now.", "Ahora él tiene un martillo."], ["Other way, honey.", "Para el otro lado, mi amor."], ["Perfect. Now fix the house.", "Perfecto. Ahora arregla la casa."], ["Next time, call first.", "La próxima, llama primero."]]
+      ],
+      price: [["The whole list, half a day", 249], ["TV on the wall", 119], ["Furniture put together", 89], ["Doors", 79], ["Shelves", 69], ["Pictures and mirrors", 59], ["Holes in the wall", 85], ["The small stuff", 65]],
+      sv: [
+        [/list|half|day|lista|hour|hora/i, ["The whole list", "La lista completa"], [["Half a day. You read it, we cross it out.", "Medio día. Tú la lees, nosotros tachamos."]]],
+        [/\btv\b|tele/i, ["TV on the wall", "Televisor en la pared"], [["Straight, and nobody sees the cables.", "Derecho, y sin cables a la vista."]]],
+        [/furnit|assembl|mueble|arma/i, ["Furniture", "Muebles"], [["Put together with all the screws.", "Armados con todos los tornillos."]]],
+        [/door|puerta|lock|hinge/i, ["Doors", "Puertas"], [["The one that squeaks and the one that won't close.", "La que chilla y la que no cierra."]]],
+        [/shel(f|ves)|repisa/i, ["Shelves", "Repisas"], [["Level. We put a marble on it.", "A nivel. Le ponemos una bolita encima."]]],
+        [/picture|mirror|art|hang|cuadro|espejo/i, ["Pictures and mirrors", "Cuadros y espejos"], [["One hole each. Not seven.", "Un hueco cada uno. No siete."]]],
+        [/hole|wall|drywall|patch|paint|hueco|pared/i, ["Holes in the wall", "Huecos en la pared"], [["The other six. Closed and painted.", "Los otros seis. Tapados y pintados."]]],
+        [/fan|light|faucet|small|odd|repair|fix|drawer/i, ["The small stuff", "Las cosas chiquitas"], [["The drawer, the handle, the thing that wobbles.", "La gaveta, la manija, eso que baila."]]]
+      ],
+      steps: [[["Send us the list", "Mándanos la lista"], ["A photo of the paper is fine.", "Una foto del papel sirve."]], [["We say the price", "Te decimos el precio"], ["For the list, not for the hour.", "Por la lista, no por la hora."]], [["You cross it out", "Tú vas tachando"], ["That part is the best one.", "Esa es la mejor parte."]]],
+      ask: [["What's on the list?", "¿Qué hay en la lista?"], ["How long is it?", "¿Qué tan larga es?"]]
+    },
     groom: {
       names: ["Hold Still Dog Grooming", "Good Side Dog Grooming", "Who Is That Dog Grooming", "Handsome Boy Dog Grooming"],
       sets: [
@@ -450,7 +472,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
