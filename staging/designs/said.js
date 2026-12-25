@@ -22,7 +22,7 @@
         [/door|entry|puerta|entrada/i, ["Front door", "Puerta de entrada"], [["With glass or without. It closes heavy.", "Con vidrio o sin vidrio. Cierra pesada."]]],
         [/window|impact|pane|ventana|vidrio/i, ["Impact windows", "Ventanas de impacto"], [["Per window, put in and sealed.", "Por ventana, puesta y sellada."]]]
       ],
-      steps: [[["We measure", "Medimos"], ["Every window, one by one. No two are the same.", "Ventana por ventana. No hay dos iguales."]], [["We order your size", "Pedimos tu medida"], ["And we do the paperwork with the city.", "Y los papeles con la ciudad los hacemos nosotros."]], [["We put them in", "Las ponemos"], ["Old one out, new one in, the same day.", "Sale la vieja, entra la nueva, el mismo día."]]],
+      steps: [[["We measure", "Medimos"], ["Every window, one by one. No two are the same.", "Ventana por ventana. No hay dos iguales."]], [["We order your size", "Pedimos tu medida"], ["And we do the paperwork with the city.", "Y los papeles con la ciudad los hacemos nosotros."]], [["We install them", "Las instalamos"], ["Old one out, new one in. Then we vacuum.", "Sale la vieja, entra la nueva. Y pasamos la aspiradora."]]],
       ask: [["How many windows do you have?", "¿Cuántas ventanas tienes?"], ["Count them. We'll wait.", "Cuéntalas. Te esperamos."]]
     },
     chair: {
@@ -303,9 +303,13 @@
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
       /* a sample only sells what this trade sells: a job nobody knows gives its place to the next one on the list */
-      if (F.sample === true) for (i = 0; i < T.price.length; i++) { var q = T.sv.findIndex(function (v) { return v[1][0] === T.price[i][0]; }); if (q >= 0 && !used[q] && !(F.services || []).some(function (o) { return o !== s && T.sv[q][0].test(String((o.name || {}).en || o.name || "")); })) { used[q] = 1; s.name = pair(T.sv[q][1]); s.text = pair(pick(T.sv[q][2])); s.price = "$" + T.price[i][1]; n += 2; return; } } });
+      if (F.sample === true) for (i = 0; i < T.price.length; i++) { var q = T.sv.findIndex(function (v) { return v[1][0] === T.price[i][0]; }); if (q >= 0 && !used[q] && !(F.services || []).some(function (o) { return o !== s && T.sv[q][0].test(String((o.name || {}).en || o.name || "")); })) { used[q] = 1; s.name = pair(T.sv[q][1]); s.text = pair(pick(T.sv[q][2])); s.price = "$" + String(T.price[i][1]).replace(/(\d)(\d{3})$/, "$1,$2"); n += 2; return; } } });
     /* a fence is never sold by the square foot, nor a move by the hour here: the whole job, with a from in front */
     if (k === "fence" || k === "move") (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""), v = T.price.filter(function (p) { return p[0] === t; })[0]; if (v && /sq|ft|foot|feet|pie|hour|hr|hora|mile/i.test(JSON.stringify(s.price || ""))) { s.price = "$" + String(v[1]).replace(/(\d)(\d{3})$/, "$1,$2"); s.from = true; n++; } });
+    /* the picture for "window" is a window cleaner's tool: an impact window company keeps its name in plain letters, the candle is right above it */
+    if (k === "pane" && F.sample === true) F.wordmark = false;
+    /* windows and doors are sold with a from in front: the size decides */
+    if (k === "pane") (F.services || []).forEach(function (s) { s.from = true; });
     /* a sample never asks more for the kid than for the grown up */
     if (k === "chair" && F.sample === true) { var by = function (n) { return (F.services || []).filter(function (s) { return ((s.name || {}).en || s.name) === n; })[0]; }, num = function (s) { return +(String(JSON.stringify(s && s.price || "")).match(/\d+/) || [0])[0]; }, kid = by("Kid's cut"), man = by("Haircut"); if (kid && man && num(kid) >= num(man)) kid.price = "$" + (num(man) > 26 ? 22 : Math.max(10, num(man) - 5)); }
     if ((F.process || []).length >= 3 || F.sample === true) { F.process = steps(k); if (F.sample === true && !F.story) F.story = {}; if (F.story) F.story.title = { en: "How it goes", es: "Cómo lo hacemos" }; n += 6; }
