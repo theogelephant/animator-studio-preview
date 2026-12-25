@@ -23,7 +23,7 @@
         [/clean|check|exam|hygiene|visit|limpieza|revis/i, ["The cleaning", "La limpieza"], [["Every six months. Not every six years.", "Cada seis meses. No cada seis años."]]]
       ],
       steps: [[["Come in and sit", "Entra y siéntate"], ["The chair goes back. Everybody grabs it.", "La silla se echa para atrás. Todos se agarran."]], [["We look", "Miramos"], ["Then we ask you things while your mouth is full.", "Y te preguntamos cosas con la boca llena."]], [["Pick a sticker", "Escoge una calcomanía"], ["Grown people too.", "Los grandes también."]]],
-      ask: [["When was the last time?", "¿Cuándo fue la última vez?"], ["We are not mad. Come in.", "No estamos bravos. Ven."]]
+      ask: [["When was the last time?", "¿Cuándo fue la última vez?"], ["We are not mad at you.", "No estamos bravos contigo."]]
     },
     storm: {
       names: ["Not Our Chair Shutters", "Chair In The Palm Shutters", "Grandma Won Shutters", "It Did Not Turn Shutters"],
