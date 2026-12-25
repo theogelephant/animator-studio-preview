@@ -1,19 +1,18 @@
 /* TRADING TAB (Claude, Dec 23, 2026). Display only: it reads trades from the door and draws them. It never places, changes or stops a trade.
    Data: GET <door>/trades with the access code. Nothing is stored in this public repo and no example numbers live here.
    Shape: { updated, account:{name,balance,floor,goal,start}, lanes:[{id,name,plain,status}], trades:[{id,lane,label,date,side,
-   entry_time,entry,stop,target,exit_time,exit,contracts,pnl_net,followed_plan,good,mistake,fix,bars:[[minute,open,high,low,close]]}] }
+   entry_time,entry,stop,target,exit_time,exit,contracts,pnl_net,followed_plan,why,good,mistake,fix,bars:[[minute,open,high,low,close]]}] }
    Optional, from TJR running on his own: bot:{status,last_check,doing,learned}, open_now, today:{pnl_net,trades},
    problems:[{at,what,fix,who,open,count}]. status is "running", "needs_help" or "stopped"; who is "self", "claude" or "seba".
-   label is "paper", "backtest" or "live". Any text may be a string or {en,es}. Times are "HH:MM", New York. */
+   label is "paper" or "backtest". Seba, Dec 25: this tab is only TJR. His own Apex trades never go here, so any other label is not shown. Any text may be a string or {en,es}. Times are "HH:MM", New York. */
 (function () {
   "use strict";
   var d = document, root = d.getElementById("trade-root"), tab = d.querySelector('.lk-nav [data-lk="trade"]');
   if (!root || !tab) return;
   var empty = root.innerHTML, data = null, kind = "", shown = 20, loading = false;
   var KINDS = {
-    paper: ["Paper", "Práctica", "Practice trades. No real money.", "Operaciones de práctica. Sin dinero real."],
-    backtest: ["Past-price test", "Prueba con el pasado", "A replay on old prices. Nobody placed these trades.", "Una repetición con precios viejos. Nadie hizo estas operaciones."],
-    live: ["Real money", "Dinero real", "Trades with real money.", "Operaciones con dinero real."]
+    paper: ["Paper", "Práctica", "TJR's practice trades. No real money.", "Operaciones de práctica de TJR. Sin dinero real."],
+    backtest: ["Past-price test", "Prueba con el pasado", "A replay on old prices. Nobody placed these trades.", "Una repetición con precios viejos. Nadie hizo estas operaciones."]
   };
   var STATUS = { running: ["Running", "Activa"], stopped: ["Stopped", "Detenida"], testing: ["Testing", "En prueba"], rejected: ["Turned down", "Descartada"] };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
@@ -69,14 +68,14 @@
       fact("Out", "Salida", num(t.exit) === null ? "" : price(t.exit) + (t.exit_time ? " · " + clock(t.exit_time) : "")) +
       fact("Size", "Tamaño", c === null ? "" : L(c + (c === 1 ? " micro" : " micros"), c + (c === 1 ? " micro" : " micros"))) +
       fact("Followed the plan", "Siguió el plan", plan === true ? L("Yes", "Sí") : plan === false ? L("No", "No") : "") + "</dl>" +
-      [["good", "What went well", "Lo que salió bien"], ["mistake", "What went wrong", "Lo que salió mal"], ["fix", "The fix", "El arreglo"]].map(function (n) {
+      [["why", "Why", "Por qué"], ["good", "What went well", "Lo que salió bien"], ["mistake", "What went wrong", "Lo que salió mal"], ["fix", "The fix", "El arreglo"]].map(function (n) {
         return t[n[0]] ? '<p class="tr-note"><b>' + L(n[1], n[2]) + "</b>" + T(t[n[0]]) + "</p>" : ""; }).join("");
   }
   function limits(a) { /* the paper account against its loss limit and its goal */
     var bal = num(a && a.balance), fl = num(a && a.floor), goal = num(a && a.goal);
     if (bal === null || fl === null || goal === null || goal <= fl) return "";
     var pct = Math.max(0, Math.min(100, (bal - fl) / (goal - fl) * 100));
-    return "<h3>" + (a.name ? T(a.name) : L("Practice account", "Cuenta de práctica")) + '</h3><div class="tr-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div><div class="tr-ends"><span>' +
+    return "<h3>" + (a.name ? T(a.name) : L("TJR's practice account", "Cuenta de práctica de TJR")) + '</h3><div class="tr-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div><div class="tr-ends"><span>' +
       L("Room before the loss limit", "Margen antes del límite") + "<b>" + money(Math.max(0, bal - fl)) + '</b></span><span>' + L("Left to the goal", "Falta para la meta") + "<b>" + money(Math.max(0, goal - bal)) + "</b></span></div>";
   }
   var BOT = { running: ["Working", "Trabajando", "up"], needs_help: ["Needs help", "Necesita ayuda", "down"], stopped: ["Stopped", "Detenido", "down"] };
@@ -86,6 +85,7 @@
     var b = data.bot, st = b && BOT[b.status]; if (!st) return "";
     var pnl = num(data.today && data.today.pnl_net), n = num(data.today && data.today.trades) || 0, now = num(data.open_now);
     var h = '<div class="tr-bot"><p class="tr-state ' + st[2] + '">TJR: ' + L(st[0], st[1]) + "</p>" + (b.doing ? "<p>" + T(b.doing) + "</p>" : "");
+    h += '<p class="tr-sub">' + L("Only TJR's practice trades. Your own Apex trades are never here.", "Solo las operaciones de práctica de TJR. Tus operaciones de Apex nunca salen aquí.") + "</p>";
     if (pnl !== null) h += '<div class="lk-row"><span>' + L("Today", "Hoy") + "<small>" + L(n + (n === 1 ? " trade" : " trades"), n + (n === 1 ? " operación" : " operaciones")) + '</small></span><em class="' + (pnl > 0 ? "ok" : pnl < 0 ? "bad" : "") + '">' + money(pnl, true) + "</em></div>";
     if (now !== null) h += '<div class="lk-row"><span>' + L("Open now", "Abierta ahora") + "<small>" + L("Not final yet", "Todavía no es final") + '</small></span><em class="' + (now > 0 ? "ok" : now < 0 ? "bad" : "") + '">' + money(now, true) + "</em></div>";
     if (b.learned) h += '<p class="tr-note"><b>' + L("What he knows so far", "Lo que sabe hasta ahora") + "</b>" + T(b.learned) + "</p>";
@@ -97,7 +97,7 @@
   }
   function draw() {
     var top = botPanel();
-    var kinds = ["live", "paper", "backtest"].filter(function (k) { return rows(k).length; });
+    var kinds = ["paper", "backtest"].filter(function (k) { return rows(k).length; });
     if (!kinds.length) { root.innerHTML = top ? top + limits(data.account) + '<p class="tr-sub">' + L("No trades yet.", "Todavía no hay operaciones.") + "</p>" : empty; return; }
     if (kinds.indexOf(kind) < 0) kind = kinds.indexOf("paper") >= 0 ? "paper" : kinds[0];
     var list = rows(kind).sort(function (a, b) { var x = a.date + (a.entry_time || ""), y = b.date + (b.entry_time || ""); return x < y ? 1 : x > y ? -1 : 0; });

@@ -262,7 +262,7 @@
   /* ---------- trading: the frame only. The trade display mounts inside #trade-root and replaces the empty note. ---------- */
   var tr = el("section", "lk-page"); tr.id = "lk-trade";
   tr.innerHTML = '<h2 class="big">' + L("Trading", "Trading") + '</h2><div id="trade-root"><svg class="lk-chart" viewBox="0 0 350 130" aria-hidden="true"><path d="M20 96V60M20 52v-10M14 52h12v34h-12zM70 100V40M64 58h12v28h-12zM120 90V34M114 44h12v30h-12zM170 104V56M164 66h12v26h-12zM220 84V30M214 40h12v30h-12zM270 74V20M264 28h12v32h-12zM320 80V36M314 46h12v22h-12z"/></svg><p class="lk-empty">' +
-    L("No trades here yet. Once TJR's paper trades are connected, each one shows up here with its chart, what it made or lost, and what he learned.", "Aún no hay operaciones. Cuando se conecten las operaciones de práctica de TJR, cada una saldrá aquí con su gráfica, lo que ganó o perdió y lo que aprendió.") + "</p></div>";
+    L("No trades here yet. This tab is only for TJR's practice trades: what each one made or lost, mistakes and why. Your own Apex trades never go here.", "Aún no hay operaciones. Esta pestaña es solo para las operaciones de práctica de TJR: lo que ganó o perdió, los errores y por qué. Tus operaciones de Apex nunca van aquí.") + "</p></div>";
   d.querySelector("main").appendChild(tr);
 
   show("web", "home"); dress();
