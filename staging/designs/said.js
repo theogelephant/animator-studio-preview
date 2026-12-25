@@ -5,6 +5,28 @@
 (function (root) {
   "use strict";
   var S = {
+    ants: {
+      names: ["The Last Crumb Pest Control", "Eleven Ants Pest Control", "One Ant Pest Control", "Croissant Thief Pest Control"],
+      sets: [
+        [["One ant. No problem.", "Una hormiga. No pasa nada."], ["It had cousins.", "Tenía familia."], ["They're taking the croissant.", "Se llevan el croissant."], ["It doesn't fit.", "No cabe."], ["We had a word with them. Breakfast?", "Hablamos con ellas. ¿Desayunas?"]],
+        [["It's just one.", "Es una sola."], ["It told everybody.", "Se lo contó a todo el mundo."], ["There goes breakfast.", "Ahí va el desayuno."], ["Small door. Big croissant.", "Puerta chiquita. Croissant grande."], ["They brought it back. We asked nicely.", "Lo trajeron de vuelta. Se lo pedimos bien."]],
+        [["Eleven at night. One ant.", "Las once de la noche. Una hormiga."], ["She called home.", "Llamó a su casa."], ["That was for tomorrow.", "Eso era para mañana."], ["Nobody measured the door.", "Nadie midió la puerta."], ["Good morning. Nothing's missing.", "Buenos días. No falta nada."]],
+        [["You didn't see her.", "Tú no la viste."], ["She saw the croissant.", "Ella sí vio el croissant."], ["They even lift together.", "Hasta cargan juntas."], ["Now we know where they live.", "Ya sabemos dónde viven."], ["Back on the plate. Coffee?", "De vuelta en el plato. ¿Café?"]]
+      ],
+      price: [["Ants", 145], ["Roaches", 165], ["Mice", 225], ["Termite check", 95], ["Wasp nest", 135], ["Mosquitoes in the yard", 85], ["Bed bugs", 380], ["A visit every three months", 110]],
+      sv: [
+        [/roach|cucarach/i, ["Roaches", "Cucarachas"], [["Behind the fridge, under the sink, inside the wall.", "Detrás del refrigerador, debajo del fregadero, dentro de la pared."]]],
+        [/mice|mouse|rat|rodent|raton|rat[oó]n|roedor/i, ["Mice", "Ratones"], [["We look for the gap, then we close it.", "Buscamos el hueco y lo cerramos."]]],
+        [/termit|comej/i, ["Termite check", "Revisión de comején"], [["We tap the wood and listen.", "Tocamos la madera y escuchamos."]]],
+        [/bed ?bug|chinche/i, ["Bed bugs", "Chinches"], [["The mattress, the frame and the wall behind it.", "El colchón, la cama y la pared de atrás."]]],
+        [/wasp|hornet|avispa/i, ["Wasp nest", "Nido de avispas"], [["You stay inside. We go up the ladder.", "Tú te quedas adentro. Nosotros subimos la escalera."]]],
+        [/mosquito|yard|patio/i, ["Mosquitoes in the yard", "Mosquitos en el patio"], [["We start with the water nobody empties.", "Empezamos por el agua que nadie bota."]]],
+        [/month|quarter|plan|regular|every|mensual|visita|trimest/i, ["A visit every three months", "Una visita cada tres meses"], [["We look at the doors again before they do.", "Revisamos las puertas otra vez, antes que ellas."]]],
+        [/ant|hormig|pest|bug|insect|plaga/i, ["Ants", "Hormigas"], [["We follow the line to the hole and close it.", "Seguimos la fila hasta el hueco y lo cerramos."]]]
+      ],
+      steps: [[["We follow the line", "Seguimos la fila"], ["Please don't wipe it. We walk it to the end.", "No la limpies. La caminamos hasta el final."]], [["We find the door", "Buscamos la puerta"], ["There's always a gap. You'll see it with your own eyes.", "Siempre hay un hueco. Lo vas a ver con tus propios ojos."]], [["We close it", "La cerramos"], ["Two weeks later we come back and look.", "A las dos semanas volvemos a mirar."]]],
+      ask: [["Who's in your kitchen?", "¿Quién anda en tu cocina?"], ["What did you see last night?", "¿Qué viste anoche?"]]
+    },
     pane: {
       names: ["The Still Candle", "Coffee After", "Two A.M. Windows", "Loose Coconut Windows"],
       sets: [
@@ -298,7 +320,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
