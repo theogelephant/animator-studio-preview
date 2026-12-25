@@ -22,7 +22,7 @@
         [/faucet|toilet|fixture|sink|install|grifo|inodoro|llave|fregadero/i, ["Faucets and toilets", "Grifos e inodoros"], [["The one that runs all night, quiet again.", "El que suena toda la noche, callado otra vez."]]]
       ],
       steps: [[["Close the water", "Cierra el agua"], ["We tell you by phone which valve it is.", "Te decimos por teléfono cuál es la llave."]], [["We find it", "La encontramos"], ["You get the price before we open anything.", "Te damos el precio antes de abrir nada."]], [["We leave it dry", "Lo dejamos seco"], ["We run the water twice and mop before we go.", "Probamos el agua dos veces y trapeamos antes de irnos."]]],
-      ask: [["Where is the water coming from?", "¿De dónde sale el agua?"], ["Tell us what's leaking", "Cuéntanos qué gotea"]]
+      ask: [["Is it still dripping?", "¿Sigue goteando?"], ["Tell us what's leaking", "Cuéntanos qué gotea"]]
     },
     lights: {
       sets: [
