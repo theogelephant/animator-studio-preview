@@ -46,7 +46,7 @@
       function win(k, a, b) { var c = caps[k]; if (!c) return; var o = (a < 0 ? 1 : sm((t - a) / .5)) * (1 - sm((t - b) / .45)); c.style.opacity = o; c.style.visibility = o > .01 ? "visible" : "hidden"; c.style.transform = "translateY(" + (a < 0 ? 0 : 24 * (1 - sm((t - a) / .7))) + "px)"; }
       function paint() {
         F.draw(W.SebaCactus.at(t, F.wide()));
-        win("lives", -1, 3.4); win("years", 4.2, 7.9); win("met", 9.2, 12.3); win("help", 13.4, 16.5); win("drama", 18.0, 99);
+        win("lives", -1, 3.4); win("years", 4.2, 7.9); win("met", 9.2, 12.3); win("help", 13.4, 16.5); win("drama", 19.4, 99);
         H.classList.toggle("down", t > 2.9);
       }
       function loop(ms) { if (dead) return; requestAnimationFrame(loop); var raw = (ms - last) / 1000 || .016, dt = Math.min(.12, raw); last = ms; if (raw < .5) slow += (raw - slow) * .1; if (slow > .034 && !eased && now > .6) { eased = 1; F.size(.6); } now += dt; var r = sec.getBoundingClientRect(); if (r.bottom < 0 || document.hidden) return; step(dt); paint(); }
