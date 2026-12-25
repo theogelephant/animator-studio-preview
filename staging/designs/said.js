@@ -5,6 +5,25 @@
 (function (root) {
   "use strict";
   var S = {
+    garage: {
+      sets: [
+        [["Grandpa's car is in there.", "Ahí está el carro del abuelo."], ["The door won't let it out.", "La puerta no lo deja salir."], ["He asks about it every Sunday.", "Cada domingo pregunta por él."], ["We opened it on a Saturday.", "Nosotros la abrimos un sábado."], ["Sunday, he drives.", "El domingo maneja él."]],
+        [["It worked yesterday.", "Ayer funcionaba."], ["Today it got this far.", "Hoy llegó hasta aquí."], ["Your uncle hit it with a broom.", "Tu tío le dio con la escoba."], ["We changed the spring.", "Nosotros cambiamos el resorte."], ["The broom is fine too.", "La escoba también está bien."]],
+        [["You leave for work at seven.", "Sales a trabajar a las siete."], ["The door had other plans.", "La puerta tenía otros planes."], ["Your boss is calling.", "Te está llamando el jefe."], ["We came before lunch.", "Nosotros llegamos antes del almuerzo."], ["Blame the traffic.", "Échale la culpa al tráfico."]],
+        [["You said you'd call somebody.", "Dijiste que ibas a llamar a alguien."], ["That was in March.", "Eso fue en marzo."], ["It's December.", "Ya es diciembre."], ["We took one hour.", "Nosotros tardamos una hora."], ["March would have been nice.", "En marzo habría estado bien."]]
+      ],
+      price: [["Broken spring", 245], ["Door off its track", 180], ["New motor", 420], ["New door", 1450], ["Cables and rollers", 165], ["Tune-up", 95]],
+      sv: [
+        [/spring|resorte|emerg/i, ["Broken spring", "Resorte roto"], [["New spring, door balanced, same visit.", "Resorte nuevo y puerta balanceada, en la misma visita."]]],
+        [/track|riel|crooked|stuck|jam/i, ["Door off its track", "Puerta fuera del riel"], [["We put it back and find out why it jumped.", "La ponemos en su lugar y buscamos por qué se salió."]]],
+        [/opener|motor|remote|control|smart/i, ["New motor", "Motor nuevo"], [["Quiet, with battery and two remotes.", "Silencioso, con batería y dos controles."]]],
+        [/cable|roller|hinge|rueda|bisagra/i, ["Cables and rollers", "Cables y ruedas"], [["The worn ones out, the quiet ones in.", "Salen las gastadas y entran las que no suenan."]]],
+        [/tune|maint|mantenim|service plan|safety|inspec|adjust|lubric/i, ["Tune-up", "Mantenimiento"], [["We oil it, tighten it and test the sensors.", "La lubricamos, la apretamos y probamos los sensores."]]],
+        [/new|install|replace|door|panel|nueva|puerta/i, ["New door", "Puerta nueva"], [["Rated for hurricane wind, old one hauled away.", "Para viento de huracán, y nos llevamos la vieja."]]]
+      ],
+      steps: [[["Leave it where it is", "Déjala donde está"], ["Send one photo from inside.", "Manda una foto desde adentro."]], [["You get the price", "Te damos el precio"], ["Before we open the toolbox.", "Antes de abrir la caja de herramientas."]], [["Up and down, ten times", "Arriba y abajo, diez veces"], ["We test it with you before we leave.", "La probamos contigo antes de irnos."]]],
+      ask: [["Is your car stuck inside?", "¿Se quedó tu carro adentro?"], ["Tell us what the door does", "Cuéntanos qué hace la puerta"]]
+    },
     leak: {
       sets: [
         [["It started at three in the morning.", "Empezó a las tres de la mañana."], ["You put a towel down.", "Pusiste una toalla."], ["Then the towel floated.", "Después la toalla flotaba."], ["We closed the valve.", "Nosotros cerramos la llave."], ["You can have your towel back.", "Ya puedes recoger tu toalla."]],
