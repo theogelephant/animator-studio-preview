@@ -47,7 +47,7 @@
         [/fan|light|faucet|small|odd|repair|fix|drawer/i, ["The small stuff", "Las cosas chiquitas"], [["The drawer, the handle, the thing that wobbles.", "La gaveta, la manija, eso que baila."]]]
       ],
       steps: [[["Send us the list", "Mándanos la lista"], ["A photo of the paper is fine.", "Una foto del papel sirve."]], [["We say the price", "Te decimos el precio"], ["For the list, not for the hour.", "Por la lista, no por la hora."]], [["You cross it out", "Tú vas tachando"], ["That part is the best one.", "Esa es la mejor parte."]]],
-      ask: [["What's on the list?", "¿Qué hay en la lista?"], ["How long is it?", "¿Qué tan larga es?"]]
+      ask: [["What's on the list?", "¿Qué hay en la lista?"], ["What's first on the list?", "¿Qué es lo primero de la lista?"]]
     },
     groom: {
       names: ["Hold Still Dog Grooming", "Good Side Dog Grooming", "Who Is That Dog Grooming", "Handsome Boy Dog Grooming"],
@@ -69,7 +69,7 @@
         [/bath|wash|brush|ba\u00f1o/i, ["Bath and brush", "Baño y cepillo"], [["He leaves smelling good. Until he finds the grass.", "Sale oliendo rico. Hasta que encuentra la hierba."]]]
       ],
       steps: [[["Send us his photo", "Mándanos su foto"], ["The one where he looks terrible.", "Esa donde sale horrible."]], [["Tell us how he is", "Cuéntanos cómo es"], ["If he bites, we'd like to know.", "Si muerde, nos gustaría saberlo."]], [["Come get him", "Ven a buscarlo"], ["Try not to say wow. He'll get ideas.", "Trata de no decir wow. Se lo va a creer."]]],
-      ask: [["What's his name?", "¿Cómo se llama?"], ["Who's coming in?", "¿Quién viene?"]]
+      ask: [["What's his name?", "¿Cómo se llama?"], ["Who is it today?", "\u00bfA qui\u00e9n traes hoy?"]]
     },
     lock: {
       names: ["Ask the Cat Locksmith", "Wrong Side Locksmith", "Back Door Locksmith", "Under the Mat Locksmith"],
