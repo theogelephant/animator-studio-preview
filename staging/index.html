@@ -3312,6 +3312,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   function parseLoose(src){
     var o;
+    /* Claude, Dec 25, 2026: the PC brain sometimes writes "en" twice in one pair; the second one is the Spanish */
+    src = src.replace(/(\{\s*"en"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*)"en"(\s*:)/g, '$1"es"$2');
     try { o = JSON.parse(src); } catch (e) {
       var tidy = src.replace(/,\s*([}\]])/g, "$1").replace(/[\u201c\u201d]/g, '"');
       try { o = JSON.parse(tidy); } catch (e2) { try { o = JSON.parse(mendJson(src)); } catch (e3) { o = null; } var o2 = flatSite(src); if (o2.contact && siteScore(o2) >= 10 && siteScore(o2) > siteScore(o)) o = o2; if (!o || !o.business || !Array.isArray(o.services) || !o.services.length) throw e2; }
