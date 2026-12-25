@@ -23,7 +23,7 @@
         [/window|impact|pane|ventana|vidrio/i, ["Impact windows", "Ventanas de impacto"], [["Per window, put in and sealed.", "Por ventana, puesta y sellada."]]]
       ],
       steps: [[["We measure", "Medimos"], ["Every window, one by one. No two are the same.", "Ventana por ventana. No hay dos iguales."]], [["We order your size", "Pedimos tu medida"], ["And we do the paperwork with the city.", "Y los papeles con la ciudad los hacemos nosotros."]], [["We install them", "Las instalamos"], ["Old one out, new one in. Then we vacuum.", "Sale la vieja, entra la nueva. Y pasamos la aspiradora."]]],
-      ask: [["How many windows do you have?", "¿Cuántas ventanas tienes?"], ["Count them. We'll wait.", "Cuéntalas. Te esperamos."]]
+      ask: [["How many windows do you have?", "¿Cuántas ventanas tienes?"], ["Count your windows. We'll wait.", "Cuenta tus ventanas. Te esperamos."]]
     },
     chair: {
       names: ["The Usual Barbers", "Second Mirror Barbers", "Tuesday Chair Barbers"],
