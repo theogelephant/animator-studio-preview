@@ -5,6 +5,28 @@
 (function (root) {
   "use strict";
   var S = {
+    wet: {
+      names: ["Not Yet Dry Concrete", "Nobody Touch It Concrete", "Pancho Was Here Concrete", "One Small Hand Concrete"],
+      sets: [
+        [["Fresh concrete. Nobody touch it.", "Concreto fresco. Que nadie lo toque."], ["Pancho.", "Pancho."], ["Sofía. On the bike.", "Sofía. En la bici."], ["Okay. Again.", "Bueno. Otra vez."], ["Those can stay.", "Esas se quedan."]],
+        [["It needs one day. Just one.", "Necesita un día. Uno solo."], ["Hi, Canela.", "Hola, Canela."], ["And Lucas behind her.", "Y Lucas atrás."], ["From the top.", "Desde el principio."], ["Leave that one alone.", "Esa no la toques."]],
+        [["Do not step here. Please.", "No pisen aquí. Por favor."], ["Thank you, Toby.", "Gracias, Toby."], ["Valeria, the other way!", "¡Valeria, por el otro lado!"], ["We have all day.", "Tenemos todo el día."], ["This is the good part.", "Esta es la parte buena."]],
+        [["We went to get water.", "Fuimos a buscar agua."], ["Luna came to see it.", "Luna vino a verlo."], ["Then Diego found his bike.", "Después Diego encontró su bici."], ["One more time.", "Una vez más."], ["He asked first. It stays.", "Él pidió permiso. Se queda."]]
+      ],
+      price: [["The front path", 1450], ["The driveway", 5900], ["The patio", 3200], ["The sidewalk", 1900], ["The steps", 890], ["The slab", 2400], ["The crack", 190], ["The old one, gone", 1100]],
+      sv: [
+        [/driveway|entrada|carro/i, ["The driveway", "La entrada del carro"], [["Two cars, one bike, one dog.", "Dos carros, una bici, un perro."]]],
+        [/patio|backyard/i, ["The patio", "El patio"], [["The table stops moving.", "La mesa deja de bailar."]]],
+        [/sidewalk|acera|banqueta/i, ["The sidewalk", "La acera"], [["The one the tree lifted.", "La que levantó el árbol."]]],
+        [/path|walkway|walk\b|camin/i, ["The front path", "El caminito"], [["From the door to the street.", "De la puerta a la calle."]]],
+        [/step|stair|escal/i, ["The steps", "Los escalones"], [["All the same height, finally.", "Todos del mismo alto, por fin."]]],
+        [/crack|repair|resurfac|patch|fix|grieta/i, ["The crack", "La grieta"], [["Before it has leaves.", "Antes de que tenga hojas."]]],
+        [/slab|shed|foundation|pad|placa/i, ["The slab", "La placa"], [["For the shed, the AC, the grill.", "Para el cuartito, el aire, la parrilla."]]],
+        [/demol|remov|tear|break|old|haul|viej/i, ["The old one, gone", "El viejo, afuera"], [["We break it, we load it, we sweep.", "Lo rompemos, lo cargamos, barremos."]]]
+      ],
+      steps: [[["We measure", "Medimos"], ["And we say the price right there.", "Y te decimos el precio ahí mismo."]], [["We pour", "Echamos"], ["Early, before the sun.", "Temprano, antes del sol."]], [["Nobody touches it", "Nadie lo toca"], ["We know. Somebody will.", "Ya sabemos. Alguien lo va a tocar."]]],
+      ask: [["What are we pouring?", "¿Qué vamos a echar?"], ["Is there a dog?", "¿Hay perro?"]]
+    },
     mimi: {
       names: ["Hold On Mimi Window Cleaning", "Hello Pigeon Window Cleaning", "Half a View Window Cleaning", "Not Cloudy Window Cleaning"],
       sets: [
@@ -537,7 +559,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; if (!v) return null; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; }).filter(Boolean);
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { mimi: ["Window cleaning in", "Limpieza de ventanas en"], dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { wet: ["Concrete in", "Concreto en"], mimi: ["Window cleaning in", "Limpieza de ventanas en"], dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
