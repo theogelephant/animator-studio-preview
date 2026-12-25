@@ -17,14 +17,14 @@
       sv: [
         [/ice|hielo/i, ["Ice maker", "Máquina de hielo"], [["No ice, or ice all over the kitchen.", "No hace hielo, o lo tira por toda la cocina."]]],
         [/freezer|congelador/i, ["Freezer", "Congelador"], [["If there's a mountain of ice in there, call us.", "Si adentro hay una montaña de hielo, llámanos."]]],
-        [/fridge|refrig|nevera/i, ["Fridge", "Nevera"], [["Not cold, too cold, or making a lake on the floor.", "No enfría, enfría de más o hace un lago en el piso."]]],
+        [/fridge|refrig|nevera/i, ["Fridge", "Nevera"], [["Not cold, too cold, or making a lake on the floor.", "No enfría, se congela o hace un lago en el piso."]]],
         [/dish|lavaplato|lavavajilla/i, ["Dishwasher", "Lavaplatos"], [["It hums, it stinks, or the glasses come out white.", "Zumba, huele mal o los vasos salen blancos."]]],
         [/dry|secadora/i, ["Dryer", "Secadora"], [["Two rounds and still wet. Usually it's the vent.", "Dos vueltas y sigue mojada. Casi siempre es el ducto."]]],
         [/wash|laundry|lavadora/i, ["Washer", "Lavadora"], [["It walks, it leaks, or it won't let go of the clothes.", "Camina, bota agua o no suelta la ropa."]]],
         [/dispos|triturador/i, ["Garbage disposal", "Triturador"], [["First we get the spoon out.", "Primero sacamos la cuchara."]]],
         [/oven|stove|range|cook|microwave|horno|estufa|cocina/i, ["Oven and stove", "Horno y estufa"], [["We test it with our own thermometer.", "Lo probamos con nuestro termómetro."]]]
       ],
-      steps: [[["Tell us what it does", "Cuéntanos qué hace"], ["Or what it stopped doing. A video helps.", "O qué dejó de hacer. Un video ayuda."]], [["We say the price", "Te decimos el precio"], ["Before we take out one screw.", "Antes de sacar un tornillo."]], [["You plug it in", "Tú la enchufas"], ["We wait until it's cold, hot or spinning.", "Nos quedamos hasta que enfríe, caliente o gire."]]],
+      steps: [[["Tell us what it does", "Cuéntanos qué hace"], ["Or what it stopped doing. A video helps.", "O qué dejó de hacer. Un video ayuda."]], [["We say the price", "Te decimos el precio"], ["Before we take out one screw.", "Antes de sacar un tornillo."]], [["You try it yourself", "Tú la pruebas"], ["We wait until it's cold, hot or spinning.", "Nos quedamos hasta que enfríe, caliente o gire."]]],
       ask: [["What broke?", "¿Qué se dañó?"], ["What stopped working?", "¿Qué dejó de funcionar?"]]
     },
     hose: {
