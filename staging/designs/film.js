@@ -550,10 +550,19 @@
   /* a story with a moment missing gets it back first, so no line lands on somebody else's picture */
   function whole(F) { town(F); var P = plan(F), Q; if (!P || !P.shelf.own || F.sample === false || !SPARE[P.shelf.own]) return P; Q = Object.keys(P.shelf.shots); if (P.film.length >= Q.length) return P; Q.forEach(function (n, i) { var L = SPARE[P.shelf.own][i]; if (L && !P.film.some(function (s) { return s.name === n; })) F.film.push({ shot: n, line: { en: L[0], es: L[1] } }); }); return plan(F) || P; }
   function settle(F) { keep(F); var P = whole(F), M; if (!P || !P.shelf.own || F.sample === false || !root.AnimatorSaid || !root.AnimatorSaid.has(P.key)) return 0; M = root.AnimatorSaid.story(P.key, P.film.map(function (s) { return pair(s.src.line).en; })); P.film.forEach(function (s, i) { if (M[i]) s.src.line = { en: M[i][0], es: M[i][1] }; }); root.AnimatorSaid.plain(F, P.key); CHECKED = true; return M.length; }
+  /* sometimes he reads the notes of the scene out loud ("It gets dark. Every truck flashes its lights."): two lines like that and the five checked ones closest to them are taken.
+     And four jobs at one same price is nobody's price list */
+  function parrot(F, P, k) {
+    var ws = function (t) { return String(t || "").toLowerCase().match(/[a-z]{4,}/g) || []; }, S0 = P.shelf, notes = ws([S0.scene, S0.idea].concat(S0.tell5 || []).join(" ")), n = 0, his = P.film.map(function (s) { return pair(s.src.line).en; }), all = (root.AnimatorSaid.all[k] || {}).sets || [];
+    var known = {}; all.forEach(function (q) { q.forEach(function (l) { known[l[0]] = 1; }); });
+    if (his.filter(function (l) { var w = ws(l); return !known[l] && w.length && w.every(function (x) { return notes.indexOf(x) >= 0; }); }).length >= 2) { var M = root.AnimatorSaid.story(k, his); P.film.forEach(function (s, i) { if (M[i]) { s.src.line = { en: M[i][0], es: M[i][1] }; n++; } }); }
+    var sv = F.services || [], pr = sv.map(function (s) { return String(pair(s.price).en || s.price || "").replace(/\D/g, ""); }); if (sv.length >= 3 && pr[0] && pr.every(function (x) { return x === pr[0]; })) { var st = root.AnimatorSaid.stock(k) || []; sv.forEach(function (s) { var v = st.filter(function (q) { return q.name.en === pair(s.name).en; })[0]; if (v) { s.price = v.price; n++; } }); }
+    return n;
+  }
   function reread(F, door, code, done) {
     var P = whole(F), L = pairs(F), end = false, n = 0, weak = false, read = false, bank = P && P.shelf.own && root.AnimatorSaid && root.AnimatorSaid.has(P.key) ? P.key : "";
     /* whatever he did not get to read again comes from the checked lines */
-    var fin = function () { if (end) return; end = true; if (bank && F.sample !== false && (weak || !read)) n += root.AnimatorSaid.plain(F, bank); pairs(F); done(n); }; if (!L.length) { read = true; return fin(); }
+    var fin = function () { if (end) return; end = true; if (bank && F.sample !== false && (weak || !read)) n += root.AnimatorSaid.plain(F, bank); if (bank && F.sample !== false) n += parrot(F, P, bank); pairs(F); done(n); }; if (!L.length) { read = true; return fin(); }
     setTimeout(fin, 150000);
     var send = asker(door, code, function () { return end; });
     var groups = [], story = L.filter(function (x) { return x.story; }), rest = L.filter(function (x) { return !x.story; }); if (story.length) groups.push(story); for (var i = 0; i < rest.length; i += 9) groups.push(rest.slice(i, i + 9));
