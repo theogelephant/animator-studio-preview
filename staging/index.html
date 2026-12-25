@@ -368,7 +368,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/said.js?v=2"></script>
 <script src="designs/film.js?v=39"></script>
 <script src="designs/more.js?v=5"></script>
-<script src="designs/wordmark.js?v=1"></script>
+<script src="designs/wordmark.js?v=2"></script>
 <script src="designs/estate.js?v=9"></script>
 <script src="designs/climb.js?v=5"></script>
 <script src="designs/rewind.js?v=3"></script>
@@ -3367,7 +3367,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         if (dFn === D0.kit) f2.business.trade = dKey === "other" ? rawT : dKey;
         as = { html: dFn(f2), skeleton: "design:" + dKey.replace(/\s+/g, "-") + (dFn === D0.kit && window.AnimatorMoves ? " moves:" + window.AnimatorMoves.plan(f2).names.join("+") : ownStory ? " story" : "") };
         /* picture words (Claude, Dec 24, 2026, designs/wordmark.js): one letter of the business name becomes the thing the business does. A store keeps the client's own logo, and a real client's name only changes when he picked it */
-        if (window.AnimatorWordmark && dKey !== "shop" && (f2.sample || f2.wordmark)) { as.html = AnimatorWordmark.apply(as.html, f2); var wmk = /data-wordmark="(\w+)"/.exec(as.html); if (wmk) as.skeleton += " word:" + wmk[1]; }
+        if (window.AnimatorWordmark && dKey !== "shop" && (f2.sample || f2.wordmark || f2.business.becomes)) { as.html = AnimatorWordmark.apply(as.html, f2); var wmk = /data-wordmark="(\w+)"/.exec(as.html); if (wmk) as.skeleton += " word:" + wmk[1]; }
       } else {
         as = window.AnimatorTemplates.assemble(fillObj, { web3formsKey: getW3Key(), batch: !!window.ANIMATOR_BATCH });
       }

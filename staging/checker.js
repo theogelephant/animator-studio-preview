@@ -754,7 +754,7 @@
                       sign: 1, check: 1, walk: 1, drop: 1, swing: 1, hang: 1, sit: 1, stand: 1, pull: 1, push: 1, turn: 1,
                       es: 1, son: 1, está: 1, están: 1, viene: 1, vienen: 1, pide: 1, llama: 1, reserva: 1, compra: 1,
                       prueba: 1, visita: 1, mira: 1, conoce: 1, llega: 1, llegamos: 1, hacemos: 1, hace: 1, hacen: 1 };
-    var LABEL_OK = { "from": 1, "desde": 1, "en": 1, "es": 1, "website by": 1, "sitio web por": 1,
+    var LABEL_OK = { "from": 1, "desde": 1, "en": 1, "es": 1, "website by": 1, "sitio web por": 1, "sitio por": 1,
                      "our work": 1, "nuestro trabajo": 1 };
     var dangleHits = [], dangleSeen = {};
     var factsFlat = facts ? facts.replace(/[^a-záéíóúñü ]/gi, "") : "";

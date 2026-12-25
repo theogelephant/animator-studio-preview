@@ -1,7 +1,7 @@
 /* designs/wordmark.js (Claude, Dec 24, 2026): picture words.
    Sebastian's example: "bowling" where the o is a ball that throws the letters, "pollution" where the l's are smoking chimneys, "JUSTICE" where the T is a gavel.
    One letter of the business name becomes the thing the business does, in the same black shape and weight as the other letters, and the letters around it react.
-   He picks with "wordmark":{"letter":"o","becomes":"fan"} in the site-json. A pick that is missing or does not fit is repaired from the trade and the name.
+   He picks with "letter":"o","becomes":"fan" inside "business" in the site-json (or "wordmark":{"letter","becomes"}). A pick that is missing or does not fit is repaired from the trade and the name.
    It shows in the header, as the big name, and once more before the contact. When no letter of the name fits, the name stays plain and one word of the trade is the picture word before the contact.
    Letters: Poppins Bold and Montserrat ExtraBold, SIL Open Font License 1.1 (outlines in GLYPHS). How it works and how to add one: Seba-brain animator/scenes/wordmark/README.md */
 (function (root) {
@@ -278,7 +278,7 @@
   }
   /* what he wrote, or the first picture of his trade that has a letter in the name */
   function plan(F, said) {
-    var B = (F && F.business) || {}, name = String(B.name || "").trim(), w = F && F.wordmark; if (w === false || B.logo || (F && F.look && F.look.logo)) return null; w = w && typeof w === "object" ? w : {};
+    var B = (F && F.business) || {}, name = String(B.name || "").trim(), w = F && F.wordmark; if (w === false || B.logo || (F && F.look && F.look.logo)) return null; w = w && typeof w === "object" ? w : { letter: B.letter, becomes: B.becomes };
     var row = tradeRow(F, said), keys = row ? row[1].split(" ") : [], his = String(w.becomes || "").toLowerCase().trim().split(/[\s,-]/)[0], i, at;
     if (!name || name.length > 30 || /[^\w\s\u00c0-\u00ff&'.-]/.test(name)) return row ? { key: null, row: row } : null;
     /* his pick has to belong to the trade: a fan on a bakery is a mistake, not an idea */
@@ -362,8 +362,9 @@
   /* ---- what he is told ---- */
   function note(said) {
     var r = null, tx = String(said || "").toLowerCase(), i; for (i = 0; i < TRADES.length && !r; i++) if (TRADES[i][0].test(tx)) r = TRADES[i]; if (!r) return "";
-    var L = r[1].split(" ").map(function (k) { var A = ACTS[k]; return k + " (" + (A.any ? "any letter in the middle of a word" : "needs one of: " + A.h.replace(/[0-9]/g, "").toLowerCase().split("").filter(function (c, j, a) { return a.indexOf(c) === j; }).join(" ")) + "): " + A.tell; });
-    return "\n\nRuntime note: THE NAME IS A PICTURE WORD. One letter of the business name turns into the thing this business does, and the letters around it react, like the word bowling where the o is a ball that throws the other letters. The app draws it, you choose it: add the top-level field \"wordmark\":{\"letter\":\"one letter that is in the name\",\"becomes\":\"one of the names below\"}. For this trade: " + L.join("; ") + ". When he gave no name, invent one that has one of those letters inside a word, not as its first letter, and keep it short, one or two words. When he gave a name, never change it; if it has none of those letters, leave wordmark out.";
+    /* only the name is asked of him: when he was asked to pick the letter too, he left it out both times (Dec 24), so plan() picks it */
+    var ls = "", any = false; r[1].split(" ").forEach(function (k) { if (ACTS[k].any) any = true; (ACTS[k].h || "").toLowerCase().replace(/[0-9]/g, "").split("").forEach(function (c) { if (ls.indexOf(c) < 0) ls += c; }); }); if (any || !ls) return "";
+    return "\n\nRuntime note: THE NAME BECOMES A PICTURE WORD. The app turns one letter of business.name into " + ACTS[r[1].split(" ")[0]].tell + ". Only when he gave no name: invent a short one, one or two words, with one of these letters in the middle of a word: " + ls.split("").join(", ") + ". A name he gave is never changed.";
   }
   var api = { apply: apply, plan: plan, svg: svg, spot: spot, note: note, script: script, css: CSS, acts: ACTS, trades: TRADES };
   root.AnimatorWordmark = api; if (typeof module !== "undefined" && module.exports) module.exports = api;
