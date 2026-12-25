@@ -6,6 +6,7 @@
   "use strict";
   var S = {
     chair: {
+      names: ["The Usual Barbers", "Second Mirror Barbers", "Tuesday Chair Barbers"],
       sets: [
         [["Everybody here asks for the usual.", "Aquí todo el mundo pide lo de siempre."], ["Dad asked for the usual.", "Papá pedía lo de siempre."], ["Grandpa invented the usual.", "Lo de siempre lo inventó abuelo."], ["What's your usual?", "¿Y lo tuyo de siempre?"], ["No rush. Sit down.", "Sin apuro. Siéntate."]],
         [["People fall asleep in this chair.", "En esta silla la gente se duerme."], ["Dad did, every time.", "Papá, todas las veces."], ["Grandpa came just for that.", "Abuelo venía nada más que a eso."], ["Right now it's free.", "Ahora mismo está libre."], ["We'll wake you up.", "Nosotros te despertamos."]],
@@ -280,11 +281,13 @@
   var KICK = { chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
-    (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; } });
+    (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
+      /* a sample only sells what this trade sells: a job nobody knows gives its place to the next one on the list */
+      if (F.sample === true) for (i = 0; i < T.price.length; i++) { var q = T.sv.findIndex(function (v) { return v[1][0] === T.price[i][0]; }); if (q >= 0 && !used[q] && !(F.services || []).some(function (o) { return o !== s && T.sv[q][0].test(String((o.name || {}).en || o.name || "")); })) { used[q] = 1; s.name = pair(T.sv[q][1]); s.text = pair(pick(T.sv[q][2])); s.price = "$" + T.price[i][1]; n += 2; return; } } });
     /* a fence is never sold by the square foot, nor a move by the hour here: the whole job, with a from in front */
     if (k === "fence" || k === "move") (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""), v = T.price.filter(function (p) { return p[0] === t; })[0]; if (v && /sq|ft|foot|feet|pie|hour|hr|hora|mile/i.test(JSON.stringify(s.price || ""))) { s.price = "$" + String(v[1]).replace(/(\d)(\d{3})$/, "$1,$2"); s.from = true; n++; } });
     if ((F.process || []).length >= 3) { F.process = steps(k); if (F.story) F.story.title = { en: "How it goes", es: "Cómo lo hacemos" }; n += 6; }
     if (F.contact) { F.contact.title = pair(pick(T.ask)); n++; } return n;
   }
-  root.AnimatorSaid = { has: function (k) { return !!S[k]; }, story: story, steps: steps, stock: stock, plain: plain, all: S };
+  root.AnimatorSaid = { name: function (k) { return S[k] && S[k].names ? pick(S[k].names) : ""; }, has: function (k) { return !!S[k]; }, story: story, steps: steps, stock: stock, plain: plain, all: S };
 })(window);
