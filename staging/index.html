@@ -366,7 +366,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
 <script src="designs/said.js?v=105"></script>
-<script src="designs/film.js?v=135"></script>
+<script src="designs/film.js?v=136"></script>
 <script src="designs/more.js?v=95"></script>
 <script src="designs/wordmark.js?v=4"></script>
 <script src="designs/estate.js?v=9"></script>
@@ -7142,6 +7142,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     /* a correction in the same turn never undoes the lines that were already checked: the PC rewrites what nobody asked it to */
     if (checkedLines && checkedLines.turn === turnSerial && window.AnimatorFilm && fill.sample !== false) { ["film", "services", "process", "contact", "business"].forEach(function (k) { if (checkedLines.fill[k]) fill[k] = JSON.parse(JSON.stringify(checkedLines.fill[k])); }); fill.sample = true; if (!fill.restored) { fill.restored = 1; fill.proofed = 1; reply = reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }); src = siteJsonOf(reply); } }
+    if (window.AnimatorFilm && AnimatorFilm.named && AnimatorFilm.named(fill, sebaSaid().said)) { if (window.ANIMATOR_BATCH) testNote("[test only] his shot names were matched to the real ones"); reply = reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }); src = siteJsonOf(reply); }
     if (window.AnimatorFilm && AnimatorFilm.proof && !fill.proofed && AnimatorFilm.fits(fill) && chatMode() === "gateway" && !overCap()) {
       if (fill.sample === undefined && isDemoAsk()) fill.sample = true;
       AnimatorFilm.proof(fill, getGwUrl(), getGwCode(), function (n) { fill.proofed = 1; if (fill.sample === true && AnimatorFilm.checked && AnimatorFilm.checked()) checkedLines = { turn: turnSerial, fill: JSON.parse(JSON.stringify(fill)) }; if (window.ANIMATOR_BATCH) testNote("[test only] second read: " + n + " lines repaired"); resolveSitePhotos(reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }), cb); }, sebaSaid());

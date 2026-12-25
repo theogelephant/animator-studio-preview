@@ -529,6 +529,14 @@
     L.forEach(function (s, j) { var x = L[j + 1]; if (!x) return; if (fire(x) && !fire(s)) s.melt = "fire"; else if (fire(s) && !fire(x)) s.melt = "smoke"; else s.melt = "light"; }); return L;
   }
   function fits(F) { return !!plan(F); }
+  /* he wrote the whole film but gave the shots his own names ("the-key-close" for "the-key"): each one goes to the closest real name, the rest in order. His lines stay. */
+  function named(F, said) {
+    var S = shelfFor(said), ks, free, ws, n = 0; if (!S || !S.own || !F || !Array.isArray(F.film) || F.film.length < 4 || plan(F)) return 0;
+    ks = Object.keys(S.shots); ws = function (t) { return norm(t).split("-").filter(function (w) { return w.length > 2 && w !== "the"; }); };
+    var L = F.film.filter(function (s) { return s && pair(s.line).en; }); free = ks.filter(function (k) { return !L.some(function (s) { return norm(s.shot || s.photo) === k; }); });
+    L.forEach(function (s) { var x = norm(s.shot || s.photo), mine, b = -1, bs = 0; if (S.shots[x] || !free.length) return; mine = ws(x); free.forEach(function (k, i) { var c = ws(k), h = c.filter(function (w) { return mine.indexOf(w) >= 0; }).length / (c.length || 1); if (h > bs) { bs = h; b = i; } }); s.shot = free.splice(b < 0 ? 0 : b, 1)[0]; delete s.photo; n++; });
+    return n;
+  }
 
   /* the time of day each boat photo was taken, so his story never jumps from night to noon */
   var WHEN = { night: "moon-on-black-sea boat-lit-at-dusk city-lights-at-night", sunset: "sun-touching-the-sea masts-against-gold-sky yacht-at-sunset couple-in-low-sun", "under water, day": "swimmer-in-sun-rays diving-into-the-deep diver-in-blue-cave" };
@@ -802,6 +810,6 @@
     var s0 = ""; try { s0 = localStorage.getItem("site_lang") || ""; } catch (e) {} if (s0 === "es" || s0 === "en") setLang(s0); else msg();
   }
 
-  root.AnimatorFilm = { settle: settle, checked: function () { return CHECKED; }, shelf: SHELF, note: note, fits: fits, plan: plan, wants: wants, spare: spare, lead: lead, join: join, proof: proof }; (root.AnimatorDesigns = root.AnimatorDesigns || {}).film = render; (root.AnimatorStories = root.AnimatorStories || {})["own-film"] = { trades: ["film"], render: render, fits: fits };
+  root.AnimatorFilm = { settle: settle, checked: function () { return CHECKED; }, shelf: SHELF, note: note, fits: fits, named: named, plan: plan, wants: wants, spare: spare, lead: lead, join: join, proof: proof }; (root.AnimatorDesigns = root.AnimatorDesigns || {}).film = render; (root.AnimatorStories = root.AnimatorStories || {})["own-film"] = { trades: ["film"], render: render, fits: fits };
   if (typeof module !== "undefined" && module.exports) module.exports = { render: render, fits: fits, plan: plan, note: note };
 })(typeof window !== "undefined" ? window : globalThis);
