@@ -5,6 +5,26 @@
 (function (root) {
   "use strict";
   var S = {
+    patch: {
+      names: ["Nice Calendar Drywall", "Nothing Happened Drywall", "Shh Drywall", "Two Kittens Drywall"],
+      sets: [
+        [["Nice calendar.", "Bonito calendario."], ["It's from 2019.", "Es del 2019."], ["Nobody played ball in here.", "Aquí nadie jugó pelota."], ["Shh. Nothing happened.", "Shh. Aquí no pasó nada."], ["The cats can stay.", "Los gatos se quedan."]],
+        [["You really like cats.", "Te gustan mucho los gatos."], ["It has been March for years.", "Lleva años en marzo."], ["Hello, baseball.", "Hola, pelota."], ["We never saw a thing.", "Nosotros no vimos nada."], ["Now it's just a calendar.", "Ahora sí es solo un calendario."]],
+        [["Don't touch the calendar.", "No toques el calendario."], ["Mom hung it there in 2019.", "Mami lo colgó ahí en 2019."], ["Mom knew.", "Mami sabía."], ["We won't tell her.", "No le vamos a decir."], ["Happy new year, cats.", "Feliz año, gatos."]],
+        [["Cute. Why so low?", "Qué lindo. ¿Por qué tan abajo?"], ["And why 2019?", "¿Y por qué 2019?"], ["Ah. That's why.", "Ah. Por eso."], ["Give us two days.", "Danos dos días."], ["Hang it wherever you want.", "Cuélgalo donde quieras."]]
+      ],
+      price: [["The hole", 165], ["The doorknob", 95], ["The crack", 120], ["The ceiling stain", 240], ["The popcorn ceiling", 420], ["The whole wall", 380]],
+      sv: [
+        [/popcorn|texture/i, ["The popcorn ceiling", "El techo de palomitas"], [["One room at a time.", "Un cuarto a la vez."]]],
+        [/ceiling|water|stain|leak|techo|mancha/i, ["The ceiling stain", "La mancha del techo"], [["First the leak. Then us.", "Primero la gotera. Después nosotros."]]],
+        [/knob|door|dent|corner|manija|puerta/i, ["The doorknob", "La manija"], [["It hit the same spot for years.", "Le pegó al mismo punto por años."]]],
+        [/crack|tape|seam|grieta/i, ["The crack", "La grieta"], [["We open it, tape it, close it.", "La abrimos, le ponemos cinta y la cerramos."]]],
+        [/whole|full|room|install|hang|new|wall panel|cuarto|completa/i, ["The whole wall", "La pared completa"], [["When it's more hole than wall.", "Cuando hay más hueco que pared."]]],
+        [/hole|patch|repair|wall|hueco|pared/i, ["The hole", "El hueco"], [["The one behind the calendar.", "El de atrás del calendario."]]]
+      ],
+      steps: [[["You take it down", "Lo descuelgas"], ["The calendar, the photo, the plant.", "El calendario, la foto, la mata."]], [["We close it", "Lo cerramos"], ["Thin coats. They need to dry.", "Capas finas. Tienen que secar."]], [["You look for it", "Lo buscas"], ["With a flashlight, if you want.", "Con linterna, si quieres."]]],
+      ask: [["What are you hiding?", "¿Qué estás tapando?"], ["What's behind the calendar?", "¿Qué hay detrás del calendario?"]]
+    },
     tint: {
       names: ["Fried Egg Tint", "Two O'Clock Tint", "Parked In July Tint", "One Egg Tint"],
       sets: [
@@ -623,7 +643,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; if (!v) return null; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; }).filter(Boolean);
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { tint: ["Car window tint in", "Papel ahumado para carros en"], ring: ["Phone repair in", "Reparación de teléfonos en"], button: ["Tailor in", "Sastre en"], wet: ["Concrete in", "Concreto en"], mimi: ["Window cleaning in", "Limpieza de ventanas en"], dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { patch: ["Drywall repair in", "Arreglo de paredes en"], tint: ["Car window tint in", "Papel ahumado para carros en"], ring: ["Phone repair in", "Reparación de teléfonos en"], button: ["Tailor in", "Sastre en"], wet: ["Concrete in", "Concreto en"], mimi: ["Window cleaning in", "Limpieza de ventanas en"], dads: ["Junk removal in", "Recogida de trastes en"], sock: ["Laundry in", "Lavandería en"], crook: ["Handyman in", "Handyman en"], groom: ["Dog grooming in", "Peluquería canina en"], lock: ["Locksmith in", "Cerrajero en"], fridge: ["Appliance repair in", "Reparación de electrodomésticos en"], hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
