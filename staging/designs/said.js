@@ -6,7 +6,7 @@
   "use strict";
   var S = {
     bunny: {
-      names: ["Under The Couch House Cleaning", "Pelusa House Cleaning", "Company At Five House Cleaning", "She Moved Out House Cleaning"],
+      names: ["Roommate Pelusa House Cleaning", "Pelusa House Cleaning", "Company At Five House Cleaning", "She Moved Out House Cleaning"],
       sets: [
         [["Something lives under the couch.", "Algo vive debajo del sofá."], ["It's been growing.", "Ha estado creciendo."], ["Her name is Pelusa.", "Se llama Pelusa."], ["She moved out.", "Se mudó."], ["Upstairs.", "Para arriba."]],
         [["Nice house. Don't look down.", "Linda casa. No mires abajo."], ["She heard you.", "Ya te oyó."], ["You gave her a name.", "Le pusiste nombre."], ["Where is she?", "¿Dónde está?"], ["She wanted a view.", "Quería mejor vista."]],
