@@ -1537,6 +1537,8 @@
     if (k === "fence" || k === "move") (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""), v = T.price.filter(function (p) { return p[0] === t; })[0]; if (v && /sq|ft|foot|feet|pie|hour|hr|hora|mile/i.test(JSON.stringify(s.price || ""))) { s.price = "$" + String(v[1]).replace(/(\d)(\d{3})$/, "$1,$2"); s.from = true; n++; } });
     /* the picture for "window" is a window cleaner's tool: an impact window company keeps its name in plain letters, the candle is right above it */
     if (k === "pane" && F.sample === true) F.wordmark = false;
+    /* "Ask us about full bottle" says nothing: the line of that job goes in, or none */
+    (F.services || []).forEach(function (s) { var x = s.text || s.note; if (!/^\s*(ask us about|contact us (for|about))\b/i.test(String((x && x.en) || x || ""))) return; var t = String((s.name || {}).en || s.name || ""), v = T.sv.filter(function (q) { return q[0].test(t); })[0]; delete s.note; s.text = v ? pair(pick(v[2])) : { en: "", es: "" }; n++; });
     /* windows and doors are sold with a from in front: the size decides */
     if (k === "pane") (F.services || []).forEach(function (s) { s.from = true; });
     /* a sample never asks more for the kid than for the grown up */
