@@ -6,7 +6,7 @@
   "use strict";
   var S = {
     ring: {
-      names: ["Call Her Back Phone Repair", "Fourteen Missed Calls", "Face Down Phone Repair", "It Was Fine Phone Repair"],
+      names: ["It Was Fine Phone Repair", "Mami Is Waiting Phone Repair", "Face Down Phone Repair", "Fourteen Times Phone Repair"],
       sets: [
         [["It fell. It's fine.", "Se cayó. Está bien."], ["It's not fine.", "No está bien."], ["And Mami is calling.", "Y está llamando Mami."], ["Fourteen times.", "Catorce veces."], ["There. Call your mother.", "Listo. Llama a tu mamá."]],
         [["Don't turn it over yet.", "No lo voltees todavía."], ["Okay. Now breathe.", "Bueno. Ahora respira."], ["Of course it's Mami.", "Claro que es Mami."], ["She's not going to stop.", "No va a parar."], ["Answer her. Please.", "Contéstale. Por favor."]],
