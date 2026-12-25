@@ -5,6 +5,27 @@
 (function (root) {
   "use strict";
   var S = {
+    wood: {
+      names: ["Second Dance Wood Floors", "Socks Only Wood Floors", "Barefoot Again Wood Floors", "Little Red Car Wood Floors"],
+      sets: [
+        [["This floor knows everything.", "Este piso lo sabe todo."], ["She danced until two.", "Bailó hasta las dos."], ["The little car. He's twenty now.", "El carrito. Ya tiene veinte años."], ["The couch. Nobody lifted it.", "El sofá. Nadie lo cargó."], ["Thirty years lighter. Shoes off?", "Treinta años menos. ¿Te quitas los zapatos?"]],
+        [["Ask the floor.", "Pregúntale al piso."], ["The wedding was here.", "La boda fue aquí."], ["He drove it for hours.", "Lo manejaba por horas."], ["Two cousins, one couch.", "Dos primos, un sofá."], ["Good as the first day. Come in barefoot.", "Como el primer día. Entra descalzo."]],
+        [["Thirty years, one floor.", "Treinta años, un solo piso."], ["Those heels hurt everybody.", "Esos tacones le dolieron a todos."], ["That was his highway.", "Esa era su autopista."], ["Somebody said it was light.", "Alguien dijo que no pesaba."], ["Same boards. Dance again.", "Las mismas tablas. A bailar otra vez."]],
+        [["Look down for a second.", "Mira para abajo un segundo."], ["Your aunt, New Year's Eve.", "Tu tía, un fin de año."], ["Forty laps before dinner.", "Cuarenta vueltas antes de cenar."], ["That's how the couch came in.", "Así entró el sofá."], ["It was under there all along.", "Siempre estuvo ahí debajo."]]
+      ],
+      price: [["Sand and finish", 900], ["A new coat", 380], ["Board repair", 260], ["New wood floor", 2400], ["Stairs", 650], ["Color change", 480], ["Baseboards", 320]],
+      sv: [
+        [/stair|step|escaler|escal[oó]n/i, ["Stairs", "Escaleras"], [["One step at a time. Really.", "Un escalón a la vez. De verdad."]]],
+        [/board|repair|plank|patch|tabla|repar/i, ["Board repair", "Cambiar tablas"], [["The bad ones go. The rest stay.", "Las malas se van. Las demás se quedan."]]],
+        [/color|stain|tint|tono/i, ["Color change", "Cambio de color"], [["We paint three squares on your floor. You pick one.", "Pintamos tres cuadros en tu piso. Tú escoges uno."]]],
+        [/coat|screen|buff|capa|barniz/i, ["A new coat", "Una capa nueva"], [["For floors that are tired, not hurt.", "Para pisos cansados, no heridos."]]],
+        [/baseboard|trim|molding|moulding|z[oó]calo/i, ["Baseboards", "Zócalos"], [["The line where the wall meets the floor.", "La línea donde la pared toca el piso."]]],
+        [/new|install|lay|nuevo|instal/i, ["New wood floor", "Piso nuevo de madera"], [["We leave the boards in your house a few days first.", "Primero dejamos las tablas unos días en tu casa."]]],
+        [/sand|refinish|finish|floor|wood|lij|piso|madera/i, ["Sand and finish", "Lijar y barnizar"], [["One room, down to clean wood and back up.", "Un cuarto, hasta la madera limpia y de vuelta."]]]
+      ],
+      steps: [[["We take off our shoes", "Nos quitamos los zapatos"], ["And look at the floor from down there.", "Y miramos el piso desde allá abajo."]], [["You pick the color", "Escoges el color"], ["We paint three squares on your own floor.", "Pintamos tres cuadros en tu propio piso."]], [["We finish at the door", "Terminamos en la puerta"], ["Always. Or we'd be stuck in the corner.", "Siempre. Si no, nos quedamos en la esquina."]]],
+      ask: [["What did your floor live through?", "¿Qué ha vivido tu piso?"], ["What's under your rug?", "¿Qué hay debajo de tu alfombra?"]]
+    },
     ants: {
       names: ["The Last Crumb Pest Control", "Eleven Ants Pest Control", "One Ant Pest Control", "Croissant Thief Pest Control"],
       sets: [
@@ -320,7 +341,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
