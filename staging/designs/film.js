@@ -350,27 +350,43 @@
     if (old) { old = JSON.parse(old); ["services", "prices", "process", "contact"].forEach(function (k) { if (!has(F[k]) && has(old[k])) F[k] = old[k]; }); if (Array.isArray(F.services) && Array.isArray(old.services) && !F.services.some(function (s) { return s && s.price; }) && !has(F.prices)) F.services = old.services; }
     ["services", "prices", "process", "contact"].forEach(function (k) { if (has(F[k])) o[k] = F[k]; }); KEPT[id] = JSON.stringify(o);
   }
-  function proof(F, door, code, done) { keep(F);
-    var L = pairs(F), end = false, n = 0, H = { "Content-Type": "application/json", "X-Access-Code": code }, P = plan(F), weak = false, read = false, bank = P && P.shelf.own && root.AnimatorSaid && root.AnimatorSaid.has(P.key) ? P.key : "";
-    /* whatever he did not get to read again comes from the checked lines */
-    var fin = function () { if (end) return; end = true; if (bank && F.sample !== false && (weak || !read)) n += root.AnimatorSaid.plain(F, bank); pairs(F); done(n); }; if (!L.length) { read = true; return fin(); }
-    setTimeout(fin, 150000);
+  /* he forgot pieces of a made up business (the PC does this): he is asked for only those, as plain rows. What he still leaves empty comes from the checked lines */
+  var WHO = { lights: "electrician", pool: "pool cleaner", wash: "auto detailer", heat: "AC technician", flip: "tile installer", rewind: "house cleaner", climb: "tree trimmer", estate: "landscaper" };
+  function proof(F, door, code, done) {
+    keep(F); var P = plan(F), B = F.business = F.business || {}, sv = Array.isArray(F.services) ? F.services.filter(function (s) { return s && pair(s.name).en; }) : [], named = pair(B.name).en && pair(B.name).en !== "Your business";
+    var priced = sv.some(function (s) { return s.price; }) || (F.prices || []).length; if (!P || !P.shelf.own || F.sample !== true || named && sv.length >= 3 && priced && B.hours) return reread(F, door, code, done);
+    var end = false, go = function (tx) {
+      if (end) return; end = true; var R = [], m, re = /^\s*(\d+)\s*[|.)]\s*(.+?)\s*$/gm; while ((m = re.exec(tx))) if (!R[m[1]]) R[m[1]] = m[2].split("|").map(function (x) { return x.replace(/["*`]/g, "").trim(); });
+      if (!named && R[1] && R[1][0].length < 30) { B.name = R[1][0]; named = true; } if (!named) { delete B.name; }
+      if (sv.length < 3 || !priced) { var got = R.slice(2, 6).filter(function (x) { return x && x[0].length < 40 && /^\$?\d[\d,]*$/.test(x[1] || ""); }).map(function (x) { return { name: { en: x[0], es: x[0] }, text: { en: x[2] || "", es: x[2] || "" }, price: "$" + x[1].replace("$", "") }; }); var st = root.AnimatorSaid && root.AnimatorSaid.stock(P.key) || []; if (sv.length >= 3) sv.forEach(function (s, i) { if (!s.price) s.price = (got[i] || st[i] || {}).price; }); F.services = sv.length >= 3 ? sv : got.length >= 3 ? got : st.length ? st : sv; }
+      if (!B.hours) B.hours = { en: "Monday - Friday: 8am - 6pm", es: "Lunes - Viernes: 8am - 6pm" }; if (!B.phone) B.phone = "(305) 555-0100"; if (!F.contact) F.contact = {};
+      if (!(F.process || []).length && root.AnimatorSaid) F.process = root.AnimatorSaid.steps(P.key) || []; keep(F); reread(F, door, code, done);
+    };
+    setTimeout(function () { go(""); }, 50000);
+    asker(door, code, function () { return end; })("Answer five plain rows and nothing else, no html. Your trade: " + (WHO[P.key] || "tradesman") + " in " + (pair(B.city).en || "Miami") + ".\n1 | a name you invent for your business, two or three words, without the name of the city\n2 | a job you sell, two or three words | its starting price in dollars | six to ten plain words on what it is\n3 | another job | price | words\n4 | another job | price | words\n5 | another job | price | words\n", "", "build", function (tx) { return /^\s*5\s*[|.)].*\n/m.test(tx) || /<!doctype|<html/i.test(tx); }, go);
+  }
+  function asker(door, code, over) {
+    var H = { "Content-Type": "application/json", "X-Access-Code": code };
     var send = function (ask, start, mode, full, then) {
       var said = false, out = function (tx, eng) { if (!said) { said = true; then(tx, eng); } }; setTimeout(function () { out(""); }, 45000);
       fetch(door + "/jobs", { method: "POST", headers: H, body: JSON.stringify({ messages: [{ role: "user", content: ask }].concat(start ? [{ role: "assistant", content: start }] : []), mode: mode }) }).then(function (r) { return r.json(); }).then(function (d) {
         if (!d || !d.id) return out("");
-        (function poll() { if (end || said) return; fetch(door + "/jobs/" + d.id, { headers: H }).then(function (r) { return r.json(); }).then(function (j) { if (j.state === "failed") return out(""); if (j.state !== "done" && !full(String(j.text || ""))) return setTimeout(poll, 1200); out(String(j.text || ""), j.engine); }).catch(function () { out(""); }); })();
+        (function poll() { if (over() || said) return; fetch(door + "/jobs/" + d.id, { headers: H }).then(function (r) { return r.json(); }).then(function (j) { if (j.state === "failed") return out(""); if (j.state !== "done" && !full(String(j.text || ""))) return setTimeout(poll, 1200); out(String(j.text || ""), j.engine); }).catch(function () { out(""); }); })();
       }).catch(function () { out(""); });
     };
+    return send;
+  }
+  function reread(F, door, code, done) {
+    var L = pairs(F), end = false, n = 0, P = plan(F), weak = false, read = false, bank = P && P.shelf.own && root.AnimatorSaid && root.AnimatorSaid.has(P.key) ? P.key : "";
+    /* whatever he did not get to read again comes from the checked lines */
+    var fin = function () { if (end) return; end = true; if (bank && F.sample !== false && (weak || !read)) n += root.AnimatorSaid.plain(F, bank); pairs(F); done(n); }; if (!L.length) { read = true; return fin(); }
+    setTimeout(fin, 150000);
+    var send = asker(door, code, function () { return end; });
     var groups = [], story = L.filter(function (x) { return x.story; }), rest = L.filter(function (x) { return !x.story; }); if (story.length) groups.push(story); for (var i = 0; i < rest.length; i += 9) groups.push(rest.slice(i, i + 9));
-    var rows = function (tx, k) { var o = [], re = /^\s*(\d+)\s*\|\s*(.+?)\s*$/gm, m; while ((m = re.exec(tx))) if (+m[1] >= 1 && +m[1] <= k && !o[m[1] - 1]) o[m[1] - 1] = m[2].replace(/^["\u201c]|["\u201d]$/g, "").replace(/\s*\u2014\s*/g, ", "); return o; };
-    /* the PC does not write the story then, he chooses it: one line for each moment, dealt in a new order every time */
+    var rows = function (tx, k) { var o = [], re = /^\s*(\d+)\s*[|.)]\s*(.+?)\s*$/gm, m; while ((m = re.exec(tx))) if (+m[1] >= 1 && +m[1] <= k && !o[m[1] - 1]) o[m[1] - 1] = m[2].replace(/^["\u201c]|["\u201d]$/g, "").replace(/\s*\u2014\s*/g, ", "); return o; };
+    /* the PC does not write the story then: the five checked lines closest to what he wrote are taken, always one story that fits together */
     var choose = function (then) {
-      var M = root.AnimatorSaid.deal(bank), B = F.business || {};
-      send("This is a multiple choice quiz, answered with letters only, no html. An " + (P.key === "wash" ? "auto detailer" : P.key === "lights" ? "electrician" : "owner") + " in " + (pair(B.city).en || "Miami") + " tells a neighbor what happened. Five short lines tell one little story. For each moment pick the one line that goes best with the others: together they must sound like one person telling one story, a little funny, never saying the same thing twice.\n" + M.map(function (o, i) { return "Moment " + (i + 1) + "\n" + o.map(function (x, j) { return "  " + "ABCDE".charAt(j) + ") " + x[0]; }).join("\n"); }).join("\n") + "\nAnswer with five lines like 1 | B and nothing else.", "", "chat", function (tx) { return /<!doctype|<html/i.test(tx) || rows(tx, 6).filter(Boolean).length >= 5; }, function (tx) {
-        var c = rows(tx, 5); if (end) return;
-        P.film.forEach(function (s, i) { if (!M[i]) return; var j = "ABCDE".indexOf(String(c[i] || "").replace(/[^A-E]/g, "").charAt(0) || "A"), x = M[i][j] || M[i][0]; s.src.line = { en: x[0], es: x[1] }; n++; }); then();
-      });
+      var M = root.AnimatorSaid.story(bank, P.film.map(function (s) { return pair(s.src.line).en; })); P.film.forEach(function (s, i) { if (M[i]) { s.src.line = { en: M[i][0], es: M[i][1] }; n++; } }); then();
     };
     var next = function () {
       var G = groups.shift(); if (!G || end) { read = true; return fin(); }

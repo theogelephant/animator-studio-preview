@@ -365,8 +365,8 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
-<script src="designs/said.js?v=3"></script>
-<script src="designs/film.js?v=41"></script>
+<script src="designs/said.js?v=4"></script>
+<script src="designs/film.js?v=42"></script>
 <script src="designs/more.js?v=5"></script>
 <script src="designs/wordmark.js?v=2"></script>
 <script src="designs/estate.js?v=9"></script>
@@ -7095,6 +7095,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (AnimatorFilm.spare(fill, sebaSaid().said) && window.ANIMATOR_BATCH) testNote("[test only] film missing twice, plain lines used");
     }
     if (window.AnimatorFilm && AnimatorFilm.proof && !fill.proofed && AnimatorFilm.fits(fill) && chatMode() === "gateway" && !overCap()) {
+      if (fill.sample === undefined && isDemoAsk()) fill.sample = true;
       AnimatorFilm.proof(fill, getGwUrl(), getGwCode(), function (n) { fill.proofed = 1; if (window.ANIMATOR_BATCH) testNote("[test only] second read: " + n + " lines repaired"); resolveSitePhotos(reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }), cb); });
       return;
     }

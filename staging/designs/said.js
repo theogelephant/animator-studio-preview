@@ -6,13 +6,14 @@
   "use strict";
   var S = {
     lights: {
-      story: [
-        [["It went during dinner.", "Se fue la luz en plena cena."], ["It went in the ninth inning.", "Se fue en la novena entrada."], ["It went with the oven on.", "Se fue con el horno prendido."], ["Two in the morning. Nothing works.", "Dos de la mañana. Nada funciona."]],
-        [["Your brother-in-law found a flashlight.", "Tu cuñado encontró una linterna."], ["Your cousin pushed every breaker. Twice.", "Tu primo tocó todos los breakers. Dos veces."], ["Somebody lit the birthday candles.", "Alguien prendió las velas del cumpleaños."], ["Your husband said, don't touch anything.", "Tu esposo dijo: no toquen nada."]],
-        [["We found the problem.", "Nosotros encontramos el problema."], ["We brought a real flashlight.", "Nosotros trajimos una linterna de verdad."], ["We knew which one it was.", "Nosotros sabíamos cuál era."]],
-        [["Kitchen. Balcony. Living room.", "Cocina. Balcón. Sala."], ["The fridge. The AC. The game.", "La nevera. El aire. El juego."], ["One room. Then all of them.", "Un cuarto. Después todos."]],
-        [["Now somebody turn one off.", "Ahora que alguien apague una."], ["The ice cream survived.", "El helado se salvó."], ["So, who was winning?", "Entonces, ¿quién iba ganando?"], ["Who's paying this bill?", "¿Quién paga este recibo?"]]
+      sets: [
+        [["It went during dinner.", "Se fue la luz en plena cena."], ["Your brother-in-law found a flashlight.", "Tu cuñado encontró una linterna."], ["We brought a real one.", "Nosotros trajimos una de verdad."], ["Kitchen. Balcony. Living room.", "Cocina. Balcón. Sala."], ["Sit down. It's still warm.", "Siéntense. Todavía está caliente."]],
+        [["It went in the ninth inning.", "Se fue en la novena entrada."], ["Your cousin pushed every breaker. Twice.", "Tu primo tocó todos los breakers. Dos veces."], ["We found the problem.", "Nosotros encontramos el problema."], ["The fridge. The AC. The game.", "La nevera. El aire. El juego."], ["So, who was winning?", "Entonces, ¿quién iba ganando?"]],
+        [["It went right before the cake.", "Se fue justo antes del pastel."], ["Somebody lit the candles early.", "Alguien prendió las velas antes de tiempo."], ["We knew which breaker it was.", "Nosotros sabíamos cuál breaker era."], ["One room. Then all of them.", "Un cuarto. Después todos."], ["The ice cream survived.", "El helado se salvó."]],
+        [["The oven was on. Then it wasn't.", "El horno estaba prendido. Hasta que no."], ["Your husband said, don't touch anything.", "Tu esposo dijo: no toquen nada."], ["He was right. We touched it.", "Tenía razón. Lo tocamos nosotros."], ["Kitchen. Balcony. Living room.", "Cocina. Balcón. Sala."], ["Now somebody turn one off.", "Ahora que alguien apague una."]],
+        [["Two in the morning. No light, no AC.", "Dos de la mañana. Sin luz y sin aire."], ["The whole house was up.", "Toda la casa estaba despierta."], ["So were we.", "Nosotros también."], ["One room. Then all of them.", "Un cuarto. Después todos."], ["Now everybody back to bed.", "Ahora todos a dormir."]]
       ],
+      price: [["Lights and outlets", 149], ["Breaker panel", 1450], ["Car charger", 650], ["Finding the fault", 129]],
       sv: [
         [/panel|breaker/i, ["Breaker panel", "Panel eléctrico"], [["For the house that trips when you use the microwave.", "Para la casa que se apaga con el microondas."]]],
         [/charger|cargador|\bev\b|car/i, ["Car charger", "Cargador para carro"], [["On your garage wall, with its own line.", "En la pared del garaje, con su propia línea."]]],
@@ -41,6 +42,7 @@
         [/tile|deck|azulejo|losa|terraza/i, ["Tile line", "Línea de azulejos"], [["We scrub the white ring off, all the way around.", "Quitamos la raya blanca, por todo el borde."]]],
         [/chem|test|qu[ií]mic|clor/i, ["Water test", "Prueba del agua"], [["Chlorine, pH and salt, written down for you.", "Cloro, pH y sal, anotados para ti."]]]
       ],
+      price: [["Weekly pool care", 140], ["Green to blue", 390], ["Pump and filter", 160], ["Water test", 45]],
       steps: [[["Send a photo", "Manda una foto"], ["We tell you what it needs and what it costs.", "Te decimos qué necesita y cuánto cuesta."]], [["We clean it", "La limpiamos"], ["You don't have to be home, just leave the gate open.", "No tienes que estar, solo deja la reja abierta."]], [["You swim", "Tú nadas"], ["We text you when the water is ready.", "Te escribimos cuando el agua está lista."]]],
       ask: [["Get a price for your pool", "Pide precio para tu piscina"], ["Tell us about your pool", "Cuéntanos de tu piscina"]]
     },
@@ -60,6 +62,7 @@
         [/full|complet|package|paquete/i, ["Inside and out", "Por dentro y por fuera"], [["The whole car, top to bottom.", "El carro entero, de arriba a abajo."]]],
         [/wash|foam|exterior|lavado|espuma/i, ["Wash and dry", "Lavado y secado"], [["Foam, soft mitts and a clean towel.", "Espuma, guantes suaves y toalla limpia."]]]
       ],
+      price: [["Inside and out", 189], ["Polish", 320], ["Ceramic coating", 690], ["Headlights", 80]],
       steps: [[["Text us the car", "Mándanos el carro"], ["Make, model and one honest photo.", "Marca, modelo y una foto sincera."]], [["We come to you", "Vamos a donde estés"], ["Home or work, we bring the water.", "Casa o trabajo, nosotros llevamos el agua."]], [["You get the keys back", "Te devolvemos las llaves"], ["We walk around it together before you pay.", "Lo revisamos juntos antes de que pagues."]]],
       ask: [["Book your car", "Reserva tu carro"], ["Send us the car", "Mándanos tu carro"]]
     },
@@ -78,6 +81,7 @@
         [/thermostat|termostato|smart/i, ["Thermostat", "Termostato"], [["We put it in and show you how to use it.", "Lo instalamos y te enseñamos a usarlo."]]],
         [/emerg|repair|fix|repara|arregl|urgen/i, ["AC repair", "Reparación de aire"], [["We find what broke and give you the price first.", "Buscamos qué se dañó y te damos el precio primero."]]]
       ],
+      price: [["AC repair", 119], ["Tune up", 89], ["Duct cleaning", 350], ["New unit", 4900]],
       steps: [[["You call", "Llamas"], ["Tell us what it's doing, or not doing.", "Dinos qué hace, o qué no hace."]], [["We look", "Revisamos"], ["You see the broken part and the price before we start.", "Ves la pieza dañada y el precio antes de empezar."]], [["It's cool again", "Vuelve el frío"], ["We stay until the house feels right.", "Nos quedamos hasta que la casa esté fresca."]]],
       ask: [["Book an AC visit", "Pide una visita"], ["Is it hot in there?", "¿Hace calor ahí adentro?"]]
     },
@@ -96,6 +100,7 @@
         [/patio|outdoor|terraza|exterior|porch/i, ["Patios", "Terrazas"], [["Tile that doesn't slip when it rains.", "Losa que no resbala cuando llueve."]]],
         [/floor|install|lay|piso|instal|coloc|custom|tile/i, ["New floor", "Piso nuevo"], [["Old floor out, new one in, straight lines.", "Sacamos el viejo y ponemos el nuevo, bien derecho."]]]
       ],
+      price: [["New floor", 1200], ["Showers", 1800], ["Kitchen walls", 650], ["Grout and repairs", 180]],
       steps: [[["We measure", "Medimos"], ["We bring samples and leave you a written price.", "Llevamos muestras y te dejamos el precio por escrito."]], [["We lay it", "Lo ponemos"], ["One room at a time, so you can live there.", "Un cuarto a la vez, para que puedas vivir ahí."]], [["You walk on it", "Lo caminas"], ["We tell you the day, and we clean up first.", "Te decimos qué día, y antes limpiamos todo."]]],
       ask: [["Get a price for your floor", "Pide precio para tu piso"], ["Show us your floor", "Enséñanos tu piso"]]
     },
@@ -115,6 +120,7 @@
         [/office|oficina|commerc/i, ["Offices", "Oficinas"], [["Before you open or after you close.", "Antes de abrir o después de cerrar."]]],
         [/week|month|regular|standard|home|house|semana|casa|hogar/i, ["Every two weeks", "Cada dos semanas"], [["The same crew, so you explain it once.", "El mismo equipo, así lo explicas una sola vez."]]]
       ],
+      price: [["The morning after", 220], ["Every two weeks", 130], ["Deep clean", 260], ["Move out", 290]],
       steps: [[["Tell us the house", "Cuéntanos de la casa"], ["Rooms, bathrooms and pets.", "Cuartos, baños y mascotas."]], [["We come", "Vamos"], ["We bring the products and the vacuum.", "Llevamos los productos y la aspiradora."]], [["You come home", "Llegas a casa"], ["If we missed something, tell us and we come back.", "Si algo se nos pasó, dinos y volvemos."]]],
       ask: [["Get a price for your house", "Pide precio para tu casa"], ["Tell us about last night", "Cuéntanos de anoche"]]
     },
@@ -133,6 +139,7 @@
         [/remov|cut down|tala|cort|quitar/i, ["Tree removal", "Quitar un árbol"], [["Down in pieces, with ropes, away from the house.", "En partes, con cuerdas, lejos de la casa."]]],
         [/trim|prun|poda|crown|branch|rama/i, ["Trimming", "Poda"], [["Off the roof, off the wires, still a tree.", "Lejos del techo y de los cables, y sigue siendo un árbol."]]]
       ],
+      price: [["Trimming", 250], ["Tree removal", 700], ["Stump grinding", 180], ["Palms", 75]],
       steps: [[["We look up", "Miramos"], ["We come see it and tell you if it can stay.", "Vamos a verlo y te decimos si se puede quedar."]], [["We go up", "Subimos"], ["Ropes, helmets and somebody watching below.", "Cuerdas, cascos y alguien cuidando abajo."]], [["We rake", "Rastrillamos"], ["The wood leaves with us and the yard stays clean.", "La madera se va con nosotros y el patio queda limpio."]]],
       ask: [["Get a price for your tree", "Pide precio para tu árbol"], ["Send us a photo of the tree", "Mándanos una foto del árbol"]]
     },
@@ -152,20 +159,33 @@
         [/irrig|sprink|riego/i, ["Sprinklers", "Riego"], [["We fix the heads and set the timer.", "Arreglamos los aspersores y ponemos la hora."]]],
         [/mow|lawn|edg|c[eé]sped|grama|cort/i, ["Mowing", "Corte de hierba"], [["Cut, edged and blown clean.", "Cortada, bordeada y soplada."]]]
       ],
+      price: [["Mowing", 55], ["Hedges", 120], ["Overgrown yards", 350], ["Planting", 300]],
       steps: [[["Send us the address", "Mándanos la dirección"], ["We come look and give you a price.", "Vamos a verlo y te damos precio."]], [["We cut", "Cortamos"], ["You don't have to be home.", "No tienes que estar en casa."]], [["We keep it that way", "Lo mantenemos así"], ["We come back on your day.", "Volvemos el día que te toca."]]],
       ask: [["Get a price for your yard", "Pide precio para tu jardín"], ["Show us your yard", "Enséñanos tu patio"]]
     }
   };
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function pair(a) { return { en: a[0], es: a[1] }; }
-  /* the lines of a trade in a new order every time, so his first choice is not always the same line */
-  function deal(k) { return S[k] && S[k].story.map(function (m) { return m.slice().sort(function () { return Math.random() - .5; }); }); }
+  /* the five lines of one story. Whole stories first (sets), else the line of each moment that shares most words with what he wrote; a draw goes to chance */
+  function words(t) { return String(t || "").toLowerCase().match(/[a-z]{4,}/g) || []; }
+  function near(x, w) { return words(x).filter(function (a) { return w.indexOf(a) >= 0; }).length + Math.random() * .9; }
+  function best(a, f) { return a.map(function (x) { return [f(x), x]; }).sort(function (p, q) { return q[0] - p[0]; })[0][1]; }
+  function story(k, his) {
+    var T = S[k], w = words((his || []).join(" ")); if (!T) return [];
+    if (T.sets) return best(T.sets, function (s) { return near(s.map(function (l) { return l[0]; }).join(" "), w); });
+    return T.story.map(function (m, i) { var v = words((his || [])[i]); return best(m, function (l) { return near(l[0], v); }); });
+  }
+  function steps(k) { return S[k] && S[k].steps.map(function (x) { return { title: pair(x[0]), text: pair(x[1]) }; }); }
+  function stock(k) {
+    var T = S[k]; if (!T || !T.price) return null;
+    return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
+  }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0;
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; } });
-    if ((F.process || []).length >= 3) { F.process = T.steps.map(function (x) { return { title: pair(x[0]), text: pair(x[1]) }; }); n += 6; }
+    if ((F.process || []).length >= 3) { F.process = steps(k); n += 6; }
     if (F.contact) { F.contact.title = pair(pick(T.ask)); n++; } return n;
   }
-  root.AnimatorSaid = { has: function (k) { return !!S[k]; }, deal: deal, plain: plain, all: S };
+  root.AnimatorSaid = { has: function (k) { return !!S[k]; }, story: story, steps: steps, stock: stock, plain: plain, all: S };
 })(window);
