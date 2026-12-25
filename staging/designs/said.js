@@ -5,6 +5,25 @@
 (function (root) {
   "use strict";
   var S = {
+    move: {
+      sets: [
+        [["Nobody sits on Grandma's sofa.", "En el sofá de la abuela no se sienta nadie."], ["Not even for the move.", "Ni para la mudanza."], ["So we took it for a ride.", "Así que lo sacamos a pasear."], ["It got there before lunch.", "Llegó antes del almuerzo."], ["Still, nobody sits.", "Y sigue sin sentarse nadie."]],
+        [["Your cousin has a pickup.", "Tu primo tiene una camioneta."], ["He also has a bad back.", "También tiene mala la espalda."], ["We brought our own truck.", "Nosotros trajimos el camión."], ["Everything fit in one trip.", "Todo cupo en un solo viaje."], ["Your cousin brought the beer.", "Tu primo trajo la cerveza."]],
+        [["It took four people to get it in.", "Hicieron falta cuatro para entrarlo."], ["That was in 1994.", "Eso fue en 1994."], ["We got it out with two.", "Nosotros lo sacamos entre dos."], ["Not one scratch.", "Ni un rayón."], ["Now, where does it go?", "Y ahora, ¿dónde lo ponemos?"]],
+        [["You packed for three weeks.", "Empacaste durante tres semanas."], ["Every box says stuff.", "Todas las cajas dicen: cosas."], ["We carried all of them.", "Nosotros las cargamos todas."], ["It's all in the new place.", "Ya está todo en la casa nueva."], ["The coffee maker is in stuff.", "La cafetera está en: cosas."]]
+      ],
+      price: [["Apartment move", 380], ["House move", 780], ["One heavy thing", 190], ["Packing", 220], ["Office move", 950], ["To or from storage", 240]],
+      sv: [
+        [/office|business|commercial|oficina|negocio/i, ["Office move", "Mudanza de oficina"], [["On a weekend, so Monday starts on time.", "En fin de semana, para que el lunes empiece a su hora."]]],
+        [/storage|almac|dep[oó]sito|bodega/i, ["To or from storage", "Al almacén o del almacén"], [["We load it so you can still reach the winter clothes.", "Lo acomodamos para que todavía alcances la ropa de invierno."]]],
+        [/pack|box|empac|caja|wrap/i, ["Packing", "Empacar"], [["We bring the boxes and the tape.", "Llevamos las cajas y la cinta."]]],
+        [/heavy|piano|safe|single|item|sofa|furniture|pesad|mueble|specialty|antique/i, ["One heavy thing", "Una sola cosa pesada"], [["The piano, the safe, Grandma's sofa.", "El piano, la caja fuerte, el sofá de la abuela."]]],
+        [/apartment|condo|studio|apart|local/i, ["Apartment move", "Mudanza de apartamento"], [["Two people and the truck, up to four hours.", "Dos personas y el camión, hasta cuatro horas."]]],
+        [/house|home|famil|casa|resid|full|long|move|mudanza/i, ["House move", "Mudanza de casa"], [["Three people, and blankets on everything.", "Tres personas, y mantas en todo."]]]
+      ],
+      steps: [[["Show us the house by phone", "Enséñanos la casa por teléfono"], ["One short video, room by room.", "Un video corto, cuarto por cuarto."]], [["You get one price", "Te damos un solo precio"], ["In writing, before the day.", "Por escrito, antes del día."]], [["The sofa goes in first", "El sofá entra primero"], ["So you have somewhere to sit.", "Para que tengas dónde sentarte."]]],
+      ask: [["Where is the sofa going?", "¿Para dónde va el sofá?"], ["Tell us the two addresses", "Danos las dos direcciones"]]
+    },
     fence: {
       sets: [
         [["This is Canelo.", "Este es Canelo."], ["He had breakfast at three houses.", "Hoy desayunó en tres casas."], ["We put up a fence.", "Nosotros le pusimos una cerca."], ["Now he eats at home.", "Ahora come en su casa."], ["The neighbors miss him.", "Los vecinos lo extrañan."]],
@@ -238,12 +257,12 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; } });
-    /* a fence is never sold by the square foot: the whole job, with a from in front */
-    if (k === "fence") (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""), v = T.price.filter(function (p) { return p[0] === t; })[0]; if (v && /sq|ft|foot|feet|pie/i.test(JSON.stringify(s.price || ""))) { s.price = "$" + String(v[1]).replace(/(\d)(\d{3})$/, "$1,$2"); s.from = true; n++; } });
+    /* a fence is never sold by the square foot, nor a move by the hour here: the whole job, with a from in front */
+    if (k === "fence" || k === "move") (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""), v = T.price.filter(function (p) { return p[0] === t; })[0]; if (v && /sq|ft|foot|feet|pie|hour|hr|hora|mile/i.test(JSON.stringify(s.price || ""))) { s.price = "$" + String(v[1]).replace(/(\d)(\d{3})$/, "$1,$2"); s.from = true; n++; } });
     if ((F.process || []).length >= 3) { F.process = steps(k); if (F.story) F.story.title = { en: "How it goes", es: "Cómo lo hacemos" }; n += 6; }
     if (F.contact) { F.contact.title = pair(pick(T.ask)); n++; } return n;
   }
