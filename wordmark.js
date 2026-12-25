@@ -243,6 +243,7 @@
     [/landscap|lawn|yard|garden|jard|c[e\u00e9]sped|paisaj|nursery|vivero/, "palm sun tree", "lawn life", "vida verde"],
     [/\ba\/?c\b|hvac|air.?cond|cooling|aire|refriger|clima/, "fan flake", "cool", "clima"],
     [/tile|floor|piso|losa|baldosa|marble|m[a\u00e1]rmol|azulej/, "tile", "TILE", "PISO"],
+    [/(?:pressure|power|soft)[ -]?(?:wash|clean)|a presi[o\u00f3]n|hidrolavad/, "drop bubble squeegee", "rinse", "limpio"],
     [/wash|detail|lavado|car care|tire|llanta|goma|tow|gr[u\u00fa]a|truck|moving|mudanza|limo|rental car|auto sale/, "wheel bubble squeegee drop", "wash zone", "lavado"],
     [/clean|maid|janitor|limpie|laundry|lavander|window/, "squeegee broom bubble", "spotless", "limpio"],
     [/electric|el[e\u00e9]ctri|solar|lighting/, "bolt bulb sun", "light", "claro"],
