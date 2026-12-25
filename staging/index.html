@@ -365,10 +365,10 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/dessert.js?v=1"></script>
 <script src="designs/tee.js?v=4"></script>
 <script src="designs/steak.js?v=5"></script>
-<script src="designs/film.js?v=36"></script>
-<script src="designs/more.js?v=1"></script>
-<script src="designs/estate.js?v=8"></script>
-<script src="designs/climb.js?v=4"></script>
+<script src="designs/film.js?v=37"></script>
+<script src="designs/more.js?v=2"></script>
+<script src="designs/estate.js?v=9"></script>
+<script src="designs/climb.js?v=5"></script>
 <script src="designs/rewind.js?v=3"></script>
 <script src="designs/heat.js?v=3"></script>
 <script src="designs/flip.js?v=4"></script>
@@ -7083,6 +7083,11 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var src = siteJsonOf(reply), fill;
     try { fill = parseLoose(src); } catch (e) { cb(reply); return; }
     /* Claude, Dec 24, 2026: a film's words get one second read by the engine before the page is drawn (designs/film.js, proof) */
+    /* the story is missing altogether (the backup brain does this): ask once more, then keep the trade's own page with plain lines. A change to a site that never had a film leaves it alone */
+    if (window.AnimatorFilm && AnimatorFilm.spare && AnimatorFilm.wants(sebaSaid().said) && !AnimatorFilm.fits(fill) && !(Array.isArray(fill.film) && fill.film.length) && (wrongAskedThisTurn || !chatLog.some(function (e) { return e.role === "model" && e.text && e.text.indexOf(src) < 0 && siteJsonOf(e.text) !== null && !/"film"/.test(e.text); }))) {
+      if (!wrongAskedThisTurn && !overCap()) { if (window.ANIMATOR_BATCH) testNote("[test only] film missing, asked again"); cb(null, 'wrong:film (the "film" field with every moment of the story, each with its own line):page without "film"'); return; }
+      if (AnimatorFilm.spare(fill, sebaSaid().said) && window.ANIMATOR_BATCH) testNote("[test only] film missing twice, plain lines used");
+    }
     if (window.AnimatorFilm && AnimatorFilm.proof && !fill.proofed && AnimatorFilm.fits(fill) && chatMode() === "gateway" && !overCap()) {
       AnimatorFilm.proof(fill, getGwUrl(), getGwCode(), function (n) { fill.proofed = 1; if (window.ANIMATOR_BATCH) testNote("[test only] second read: " + n + " lines repaired"); resolveSitePhotos(reply.replace(src, function () { return JSON.stringify(fill, null, 1) + "\n"; }), cb); });
       return;
