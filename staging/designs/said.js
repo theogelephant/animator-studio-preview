@@ -5,6 +5,28 @@
 (function (root) {
   "use strict";
   var S = {
+    dash: {
+      names: ["That Noise Auto Repair", "Little Light Auto Repair", "My Cousin Said Auto Repair", "Glove Box Garage"],
+      sets: [
+        [["A little light came on.", "Se prendió una lucecita."], ["He put tape on it.", "Le puso cinta."], ["The car said it louder.", "El carro lo dijo más alto."], ["Then everybody talked at once.", "Y hablaron todas a la vez."], ["It was an eleven-dollar part. And you need gas.", "Era una pieza de once dólares. Y échale gasolina."]],
+        [["It's probably nothing.", "Seguro no es nada."], ["There. Fixed.", "Ya. Arreglado."], ["The needle has an opinion.", "La aguja opina otra cosa."], ["Okay. We're listening.", "Está bien. Te escuchamos."], ["One small part. Now put gas in it.", "Una pieza chiquita. Ahora échale gasolina."]],
+        [["Tuesday. It turned on.", "Martes. Se prendió."], ["Wednesday. He found tape.", "Miércoles. Encontró cinta."], ["Thursday. It got warm in there.", "Jueves. Empezó el calor."], ["Friday. Happy birthday.", "Viernes. Feliz cumpleaños."], ["Saturday. Eleven dollars. Get gas.", "Sábado. Once dólares. Échale gasolina."]],
+        [["That light. Since when?", "Esa luz. ¿Desde cuándo?"], ["Since the tape, he says.", "Desde la cinta, dice él."], ["It tried to tell you nicely.", "Te lo quiso decir por las buenas."], ["And then it didn't.", "Y después, por las malas."], ["All fixed. Except the gas.", "Todo listo. Menos la gasolina."]]
+      ],
+      price: [["Read the light", 45], ["Oil change", 59], ["Brakes", 189], ["AC", 129], ["Battery", 165], ["Tires", 95], ["Suspension", 240], ["Tune-up", 175]],
+      sv: [
+        [/oil|aceite/i, ["Oil change", "Cambio de aceite"], [["While you drink a coffee.", "Mientras te tomas un café."]]],
+        [/brake|freno/i, ["Brakes", "Frenos"], [["Front pads. We show you the old ones.", "Pastillas de adelante. Te enseñamos las viejas."]]],
+        [/\bac\b|a\/c|air|cool|aire/i, ["AC", "Aire del carro"], [["Because it's August in there all year.", "Porque ahí adentro siempre es agosto."]]],
+        [/batter|electric|bater|el[eé]ctric/i, ["Battery", "Batería"], [["We test yours first. Sometimes it's just a loose cable.", "Primero probamos la tuya. A veces es solo un cable flojo."]]],
+        [/tire|wheel|align|goma|llanta|rueda|aline/i, ["Tires", "Gomas"], [["We tell you which one is the oldest.", "Te decimos cuál es la más vieja."]]],
+        [/suspens|shock|strut|steer|amortig/i, ["Suspension", "Suspensión"], [["For cars that go boom on every bump.", "Para carros que hacen bum en cada hueco."]]],
+        [/tune|spark|engine|motor|transmis|afina/i, ["Tune-up", "Afinación"], [["Plugs, filters, and a drive around the block.", "Bujías, filtros y una vuelta a la manzana."]]],
+        [/light|diagnos|scan|check|inspect|luz|revis|diagn/i, ["Read the light", "Leer la luz"], [["We plug in and tell you what it says, in plain words.", "Conectamos el aparato y te decimos qué dice, sin palabras raras."]]]
+      ],
+      steps: [[["You do the noise", "Tú haces el ruido"], ["We don't laugh. Not much.", "No nos reímos. Casi."]], [["We look first", "Primero miramos"], ["Then we call you with one price.", "Después te llamamos con un solo precio."]], [["You see the old part", "Ves la pieza vieja"], ["It goes on the table before you pay.", "Va en la mesa antes de que pagues."]]],
+      ask: [["What's the car saying?", "¿Qué dice el carro?"], ["How long has it been on?", "¿Hace cuánto está prendida?"]]
+    },
     wood: {
       names: ["Second Dance Wood Floors", "Socks Only Wood Floors", "Barefoot Again Wood Floors", "Little Red Car Wood Floors"],
       sets: [
@@ -341,7 +363,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }
