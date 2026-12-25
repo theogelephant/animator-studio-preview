@@ -2395,7 +2395,7 @@
             var rg = document.createRange(); rg.selectNodeContents(tn);
             grow(rg.getBoundingClientRect());
           }
-          sec.querySelectorAll("img,figure,form,video").forEach(function (el) {
+          sec.querySelectorAll("img,figure,form,video,canvas,svg").forEach(function (el) {
             if (!vis(el)) return;
             grow(el.getBoundingClientRect());
           });
