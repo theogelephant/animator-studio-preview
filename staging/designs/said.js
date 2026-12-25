@@ -13,10 +13,9 @@
         [["Canela gave up on the weather.", "Canela ya no cree en el clima."], ["The last bird was in spring.", "El último pájaro fue en primavera."], ["Look now.", "Mira ahora."], ["Oh. There's a beach.", "Mira. Hay una playa."], ["He waited for you, Canela.", "Él te esperó, Canela."]],
         [["It's a grey day for Nube.", "Hoy está gris para Nube."], ["It's been grey since Easter.", "Está gris desde Semana Santa."], ["Don't move, Nube.", "No te muevas, Nube."], ["It's eighty degrees and sunny.", "Hace sol y treinta grados."], ["Somebody has been staring at you.", "Alguien te estaba mirando."]]
       ],
-      price: [["Inside and outside", 159], ["Outside only", 99], ["The sliding doors", 79], ["Screens and tracks", 59], ["The high ones", 219], ["The storefront", 69], ["The skylight", 89], ["Mirrors", 49]],
+      price: [["Inside and outside", 159], ["The sliding doors", 79], ["Screens and tracks", 59], ["The high ones", 219], ["The storefront", 69], ["The skylight", 89], ["Mirrors", 49]],
       sv: [
         [/inside|both|whole|house|home|full|interior|dentro/i, ["Inside and outside", "Por dentro y por fuera"], [["One side is only half a view.", "Un solo lado es media vista."]]],
-        [/outside|exterior|fuera/i, ["Outside only", "Solo por fuera"], [["The side that gets the salt.", "El lado que recibe la sal."]]],
         [/sliding|door|patio|balcony|corrediz/i, ["The sliding doors", "Las puertas corredizas"], [["People will walk into them. Sorry.", "La gente va a chocar con ellas. Perdón."]]],
         [/screen|track|sill|malla|riel/i, ["Screens and tracks", "Mallas y rieles"], [["There's a beach in there.", "Ahí adentro hay una playa."]]],
         [/high|second|floor|tall|story|alta/i, ["The high ones", "Las altas"], [["You stay down there. We go up.", "Tú quédate abajo. Nosotros subimos."]]],

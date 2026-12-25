@@ -25,7 +25,7 @@
     /* Mimi breathes and moves the end of her tail */
     if(p.x>0.){vec2 d=(q-vec2(.725,.985))/vec2(.085,.075);float m=exp(-dot(d,d)*1.6)*smoothstep(.60,.70,q.x);q.y+=tail*.018*m;q.x+=tail*.006*m;d=(q-vec2(.57,.88))/vec2(.10,.11);q.x+=(q.x-.57)*.012*sin(T*1.9)*exp(-dot(d,d)*1.5);}
     vec2 u=vec2(q.x,clamp(q.y,.004,1.285)/RH);float side=smoothstep(.0,.03,-p.y);vec4 r=textureLod(room_,u,lod(2700.));if(p.y<0.)r.rgb=textureLod(room_,vec2(u.x,.012),4.).rgb;
-    if(p.y>1.20){float k=smoothstep(1.20,1.27,p.y);r.rgb=mix(r.rgb,textureLod(room_,vec2(u.x,1.262/RH),6.5).rgb,k)*(1.-.45*smoothstep(1.2,1.6,p.y));}float R=step(.45,q.x);
+    if(p.y>1.165){float k=smoothstep(1.165,1.185,p.y);r.rgb=mix(r.rgb,textureLod(room_,vec2(u.x,1.262/RH),6.5).rgb,k)*(1.-.45*smoothstep(1.2,1.6,p.y));}float R=step(.45,q.x);
     vec3 c;
     if(r.a<.995){
       float pr=R>.5?p1:p2;if(cat<.5)pr=R>.5?p2:p2;float yb=mix(Y0-.10,Y1+.06,pr);vec2 X=R>.5?vec2(.500,.812):vec2(.092,.383);
