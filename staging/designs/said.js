@@ -5,6 +5,27 @@
 (function (root) {
   "use strict";
   var S = {
+    hose: {
+      names: ["Somebody's Driveway", "First Color Pressure Washing", "Under the Green Pressure Washing", "Two Little Hands Pressure Washing"],
+      sets: [
+        [["It wasn't always this color.", "No siempre fue de este color."], ["There goes 2019.", "Ahí se va el 2019."], ["Wait. What's that?", "Espera. ¿Qué es eso?"], ["Sofi. Five years old.", "Sofi. Cinco años."], ["She's driving now. Leave her a spot.", "Ya maneja. Déjale parqueo."]],
+        [["You stopped noticing.", "Dejaste de verla."], ["That's one year. Keep going.", "Eso es un año. Sigue."], ["Turn it off a second.", "Apágala un segundo."], ["We forgot about this.", "Se nos había olvidado."], ["Same driveway. All of it.", "La misma entrada. Completa."]],
+        [["Twelve summers. No water.", "Doce veranos. Ni una gota."], ["It was white. Who knew.", "Era blanca. Quién lo diría."], ["Easy. Go slow here.", "Suave. Aquí despacio."], ["The cement was still wet.", "El cemento estaba fresco."], ["Hands stay. Dirt goes.", "Las manos se quedan. La mugre se va."]],
+        [["It got dark one rain at a time.", "Se fue oscureciendo, lluvia a lluvia."], ["Goodbye, old tires.", "Adiós, gomas viejas."], ["There's something here.", "Aquí hay algo."], ["And the dog helped.", "Y el perro ayudó."], ["Call her. She has to see this.", "Llámala. Tiene que ver esto."]]
+      ],
+      price: [["Driveway", 149], ["Roof", 349], ["Patio and pool deck", 179], ["House walls", 229], ["Fence", 139], ["Sidewalk", 79], ["Gutters", 119]],
+      sv: [
+        [/roof|techo|teja/i, ["Roof", "Techo"], [["Soft water, slow. The tiles stay where they are.", "Agua suave y despacio. Las tejas se quedan en su sitio."]]],
+        [/patio|pool|deck|piscina|terraza|paver|adoqu/i, ["Patio and pool deck", "Patio y borde de piscina"], [["The green part comes off. So does the slippery part.", "Se va lo verde. Y lo que resbala, también."]]],
+        [/fence|cerca|valla/i, ["Fence", "Cerca"], [["Both sides, if the neighbor says yes.", "Por los dos lados, si el vecino dice que sí."]]],
+        [/gutter|canal/i, ["Gutters", "Canales"], [["There's a small garden up there. We take it down.", "Allá arriba hay un jardincito. Lo bajamos."]]],
+        [/sidewalk|walkway|acera|banqueta/i, ["Sidewalk", "Acera"], [["Everybody steps on it. Nobody washes it.", "Todo el mundo la pisa. Nadie la lava."]]],
+        [/driveway|concrete|cement|garage|entrada|garaje/i, ["Driveway", "Entrada del carro"], [["Two cars wide, plus the piece of sidewalk in front.", "De dos carros, y el pedazo de acera de enfrente."]]],
+        [/wall|house|siding|exterior|stucco|home|pared|casa|fachada|wash/i, ["House walls", "Paredes de la casa"], [["Low and gentle, so the paint stays on the wall.", "Bajito y suave, para que la pintura se quede en la pared."]]]
+      ],
+      steps: [[["Send a photo", "Mándanos una foto"], ["Stand at the street and take one. That's enough for a price.", "Párate en la calle y toma una. Con eso te damos el precio."]], [["We try one corner", "Probamos una esquina"], ["You look at it. Then we do the rest.", "Tú la miras. Después hacemos lo demás."]], [["Let it dry", "Déjalo secar"], ["An hour in the sun. Then park.", "Una hora de sol. Y ya puedes parquear."]]],
+      ask: [["What color was it?", "¿De qué color era?"], ["What's under yours?", "¿Qué hay debajo de la tuya?"]]
+    },
     dash: {
       names: ["That Noise Auto Repair", "Little Light Auto Repair", "My Cousin Said Auto Repair", "Glove Box Garage"],
       sets: [
@@ -363,7 +384,7 @@
     return T.price.map(function (p) { var v = T.sv.filter(function (x) { return x[1][0] === p[0]; })[0]; return { name: pair(v[1]), text: pair(pick(v[2])), price: "$" + String(p[1]).replace(/(\d)(\d{3})$/, "$1,$2") }; });
   }
   /* what the trade sells, the steps and the last title, in checked words. A service he invented that is not here keeps his own words */
-  var KICK = { dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
+  var KICK = { hose: ["Pressure washing in", "Lavado a presión en"], dash: ["Mechanics in", "Mecánicos en"], wood: ["Wood floors in", "Pisos de madera en"], ants: ["Pest control in", "Control de plagas en"], pane: ["Impact windows in", "Ventanas de impacto en"], chair: ["Barbers in", "Barbería en"], move: ["Movers in", "Mudanzas en"], fence: ["Fences in", "Cercas en"], garage: ["Garage doors in", "Puertas de garaje en"], leak: ["Plumber in", "Plomero en"], lights: ["Electrician in", "Electricista en"], pool: ["Pool care in", "Piscinas en"], heat: ["Air conditioning in", "Aire acondicionado en"], flip: ["Tile work in", "Pisos y azulejos en"], rewind: ["House cleaning in", "Limpieza de casas en"], climb: ["Tree care in", "Cuidado de árboles en"], estate: ["Lawn and garden in", "Jardinería en"], wash: ["Car detailing in", "Detailing de carros en"] };
   function plain(F, k) {
     var T = S[k], n = 0, used = {}; if (!T) return 0; var c = (F.business || {}).city; c = String((c && c.en) || c || "").trim().replace(/,?\s*(FL|Florida)\.?$/i, ""); if (KICK[k] && /^[A-Z][\w .'-]{2,24}$/.test(c)) { F.hero = F.hero || {}; F.hero.kicker = { en: KICK[k][0] + " " + c, es: KICK[k][1] + " " + c }; n++; }
     (F.services || []).forEach(function (s) { var t = String((s.name || {}).en || s.name || ""); for (var i = 0; i < T.sv.length; i++) if (!used[i] && T.sv[i][0].test(t)) { used[i] = 1; s.name = pair(T.sv[i][1]); s.text = pair(pick(T.sv[i][2])); n += 2; return; }

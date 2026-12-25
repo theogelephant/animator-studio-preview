@@ -795,6 +795,7 @@
       if (factsFlat && factsFlat.indexOf(tail) >= 0) return; /* Seba typed it himself */
       var hit = !!DANGLE[last];
       if (hit && clean[clean.length - 2] === "cada") hit = false; /* "$55 cada una" is finished: each one */
+      if (hit && last === "on" && /\b(light|lights|it|been|came|come|comes|turned|turns|goes|went|stays|left|carry|hold|keep|bring)$/.test(clean.slice(0, -1).join(" "))) hit = false; /* "A light came on." is finished: on, not off */
       if (hit && words.length <= 3 && FRAG_VERB[clean[0]]) hit = false; /* a short imperative is finished: "Come in." */
       if (!hit && words.length <= 3 && POSS_OPEN[clean[0]] && !clean.some(function (w) { return !!FRAG_VERB[w]; })) hit = true;
       if (!hit) return;
