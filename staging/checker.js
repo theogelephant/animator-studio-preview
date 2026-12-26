@@ -1681,7 +1681,7 @@
         ["restaurant", ["pizzer[ií]a", "\\bpizza\\b", "restaur\\w*", "taquer[ií]a"]],
         ["landscaping", ["landscap\\w*", "paisaj\\w*", "lawn\\s+care", "jardiner[ií]a"]],
         ["cleaning", ["cleaning", "limpieza", "maid\\s+service", "housekeeping"]],
-        ["painting", ["\\bpainter\\w*", "\\bpintor\\w*", "house\\s+painting", "pintura\\s+de\\s+casas"]],
+        ["painting", ["\\bpainter\\w*", "\\bpintor\\w*", "house\\s+painting", "(?:interior|exterior)\\s+(?:and\\s+(?:interior|exterior)\\s+)?painting", "\\bpainting\\s+(?:company|services?|contractor|business)", "pintura\\s+de\\s+casas"]],
         ["roofing", ["roofing", "roofer", "techado"]],
         ["plumbing", ["plumb\\w*", "plomer\\w*", "fontaner\\w*"]],
         ["hvac", ["hvac", "air\\s+conditioning", "aire\\s+acondicionado"]],
@@ -1712,6 +1712,7 @@
           if (asked[1].test(seg)) return;
           for (var tj2 = 0; tj2 < TRADES_TM.length; tj2++) {
             if (TRADES_TM[tj2][0] === asked[0]) continue;
+            if (TRADES_TM[tj2][1].test(facts)) continue; /* Dec 26: he named this trade too ("painting and pressure washing") */
             if (TRADES_TM[tj2][1].test(seg)) {
               var key2 = TRADES_TM[tj2][0] + "|" + seg;
               if (!tmSeen[key2]) { tmSeen[key2] = 1; tmHits.push("'" + seg + "' names " + TRADES_TM[tj2][0] + ", not " + asked[0]); }

@@ -6986,7 +6986,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function tradeInfo(trade){
     var t = deacc(trade);
     if (!t) return null;
-    for (var i = 0; i < TRADES_P.length; i++) if (TRADES_P[i][1].test(t)) return { known: true, key: TRADES_P[i][0], words: TRADES_P[i][2].split("|"), bad: TRADES_P[i][3] ? TRADES_P[i][3].split("|") : [], bank: TRADES_P[i][4].split("|") };
+    /* Dec 26 (J&R Painting test): "painting and pressure washing" is a painter. The trade named first wins; the list order only breaks a tie */
+    var bi = -1, bp = 1e9;
+    for (var i = 0; i < TRADES_P.length; i++) { var mm = new RegExp(TRADES_P[i][1].source, TRADES_P[i][1].flags.replace("g", "")).exec(t); if (mm && mm.index < bp) { bp = mm.index; bi = i; } }
+    if (bi >= 0) { i = bi; return { known: true, key: TRADES_P[i][0], words: TRADES_P[i][2].split("|"), bad: TRADES_P[i][3] ? TRADES_P[i][3].split("|") : [], bank: TRADES_P[i][4].split("|") }; }
     var own = t.split(/[^a-z]+/).filter(function (w) { return w.length > 3; });
     return own.length ? { key: t, words: own, bad: [], bank: [t + " professional at work", t + " business", t + " service", t + " work closeup", t + " team", t + " shop", t + " finished work", t + " tools"] } : null;
   }
@@ -7114,15 +7117,30 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       cands.forEach(function (c) { var d = lev(c, name); if (d < bd) { bd = d; best = c; } var w = c.split(/\s+/), nw = name.toLowerCase().split(/\s+/); if (w.length >= 2 && w.some(function (x) { return x.length >= 4 && nw.indexOf(x.toLowerCase()) >= 0; }) && c.length > same.length) same = c; });
       /* a story page may name the business from its story ("Pelusa Home Cleaning"); his client's own name ("Sparkle Home Cleaning") wins */
       if (same && !(best && bd <= Math.max(2, Math.round(name.length / 5)))) { best = same; bd = 1; }
+      /* or the name he wrote right after "my client", "called", "cliente", "se llama" (J&R Painting came back as First Color Pressure Washing) */
+      var said1 = said.replace(/[“”"]/g, ""), mk = /\b(?:client|customer|called|named|cliente(?:\s+m[ií]o)?|llamad[oa]|se llama)\b[:,]?\s+/i.exec(said1);
+      if (!(best && bd <= Math.max(2, Math.round(name.length / 5))) && mk) { var after = said1.slice(mk.index + mk[0].length), hit = cands.filter(function (c) { return after.indexOf(c) === 0; })[0]; if (hit && hit.length >= 3) { best = hit; bd = 1; } }
       if (best && bd > 0 && bd <= Math.max(2, Math.round(name.length / 5))) {
         (function walk(o){ for (var k in o) { if (!o.hasOwnProperty(k) || k === "url" || k === "search") continue; var v = o[k];
           if (typeof v === "string") o[k] = v.split(name).join(best); else if (v && typeof v === "object") walk(v); } })(fill);
       }
     }
     var place = parsedCity(); if (place) { B.city = place; if (B.area && deacc(JSON.stringify(B.area)).indexOf(deacc(place)) < 0) delete B.area; }
-    if (!/\$\s?\d|\d+\s*(d[oó]lares|dollars|usd)\b/i.test(said)) {
-      (fill.services || []).forEach(function (x) { if (x && typeof x === "object") { delete x.price; delete x.unit; delete x.from; } });
-      if (fill.prices) delete fill.prices;
+    /* his phone is the one on the page */
+    var ph = /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/.exec(said); if (ph) B.phone = ph[0];
+    /* prices: only the numbers he wrote stay */
+    var given = (said.match(/\$\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*(?:d[oó]lares|dollars|usd)\b/gi) || []).map(function (x) { return parseFloat(x.replace(/[^\d.]/g, "")); });
+    function okP(v){ var n = parseFloat(String(v == null ? "" : v).replace(/[^\d.]/g, "")); return !isNaN(n) && given.indexOf(n) >= 0; }
+    (fill.services || []).forEach(function (x) { if (x && typeof x === "object" && x.price != null && !okP(x.price)) { delete x.price; delete x.unit; delete x.from; } });
+    if (Array.isArray(fill.prices)) { fill.prices = fill.prices.filter(function (x) { return x && okP(x.price); }); if (!fill.prices.length) delete fill.prices; }
+    /* one or two real prices do not fill a price list (the check calls it half empty): they go on their own service instead */
+    if (Array.isArray(fill.prices) && fill.prices.length < 3 && Array.isArray(fill.services) && fill.services.length) {
+      fill.prices.forEach(function (pr) {
+        var pw = deacc(JSON.stringify(pr.name || pr.title || "")).split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 4; });
+        var sv = fill.services.filter(function (x) { var t = deacc(JSON.stringify(x.name || x.title || "")); return pw.some(function (w) { return t.indexOf(w.slice(0, 5)) >= 0; }); })[0];
+        if (sv && sv.price == null) { sv.price = pr.price; if (pr.unit) sv.unit = pr.unit; sv.from = true; }
+      });
+      delete fill.prices;
     }
     /* services he never named go (Rivera: metal, flat roofs and gutters were the brain's), when at least two he named are there */
     var sw = deacc(said).split(/[^a-z0-9ñ]+/).filter(function (w) { return w.length >= 4; }).map(function (w) { return w.slice(0, 4); });
@@ -7130,6 +7148,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (Array.isArray(fill.services) && fill.services.filter(named).length >= 2) fill.services = fill.services.filter(named);
     if (B.email && said.toLowerCase().indexOf(String(B.email).toLowerCase()) < 0) delete B.email;
     if (B.hours && !/\d\s*(am|pm|a\.m|p\.m)|\bhorario\b|\bhours\b|\babierto\b|\bopen\b/i.test(said)) delete B.hours;
+    /* hours he gave, when the brain left them off (J&R Painting: "Open Monday to Saturday 8am to 5pm") */
+    var hm = /\b(?:open|abiertos?|hours?|horario)\b:?\s+((?:de\s+|from\s+)?[^.\n]{4,60}?\d\s*(?:am|pm|a\.\s?m\.?|p\.\s?m\.?)(?:\s*(?:to|a|-|–)\s*\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.\s?m\.?|p\.\s?m\.?))?)/i.exec(said);
+    if (!B.hours && hm) {
+      var EN = ["monday","tuesday","wednesday","thursday","friday","saturday","sunday","to","from","and","every day","daily"], ES = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo","a","de","y","todos los días","todos los días"];
+      var tr = function (x, A, Z) { return x.replace(/[a-záéíóúñ]+(?:\s+(?:day|los días))?/gi, function (w) { var i = A.indexOf(w.toLowerCase()); return i >= 0 ? (Z === EN && i < 7 ? Z[i].charAt(0).toUpperCase() + Z[i].slice(1) : Z[i]) : w; }); };
+      var h = hm[1].trim(), isEs = /lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo/i.test(h);
+      var cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
+      B.hours = isEs ? { en: cap(tr(h, ES, EN)), es: cap(h) } : { en: cap(h), es: cap(tr(h, EN, ES)) };
+    }
   }
   function photoSlots(fill){
     var slots = [];
@@ -7150,7 +7177,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var src = siteJsonOf(reply); if (src === null) return reply;
     try {
       var f = parseLoose(src); if (!f || typeof f !== "object" || !f.prepared) return reply;
-      if (window.AnimatorFilm && AnimatorFilm.fits(f)) return reply; /* a film keeps his own words, they get the second read instead */
+      /* Dec 26 (J&R Painting test): the fix round's block came back as a sample with made-up prices. A real client's site stays real */
+      var sAll = sebaAllText();
+      if (/\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/.test(sAll) && !isDemoAsk()) { f.sample = false; realFacts(f, sAll); reply = reply.replace(src, function () { return JSON.stringify(f, null, 1) + "\n"; }); src = siteJsonOf(reply); }
+      if (window.AnimatorFilm && AnimatorFilm.fits(f)) return (preparedReply = reply); /* a film keeps his own words, they get the second read instead */
       window.AnimatorLines.apply(f, (tradeInfo((f.business || {}).trade) || {}).key || "", sebaAboutSite());
       return (preparedReply = reply.replace(src, function () { return JSON.stringify(f, null, 1) + "\n"; }));
     } catch (e) { return reply; }
