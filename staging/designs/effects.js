@@ -6,7 +6,7 @@
    The two real 3D ones (worker, letter-trail) load scenes/fx.js. How to change them: Seba-brain animator/scenes/fx/README.md */
 (function (root) {
   "use strict";
-  var VER = 1, BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/";
+  var VER = 2, BASE = "https://theogelephant.github.io/animator-studio-preview/staging/scenes/";
   /* key: [what he is told, words that ask for it] */
   var FX = {
     "photo-letters": ["the business name in huge letters with moving photos inside each letter", /(photo|picture|image|video|foto|imagen)e?s?\s+(inside|in|within|dentro de|en)\s+(\w+\s+){0,3}(letters?|text|name|letras?|texto|nombre)|text mask|photo letters|letras con (fotos?|videos?)/],
@@ -178,9 +178,9 @@
   }
 
   var GROUND = { "photo-letters": "dark", "worker": "color", "photo-burst": "light", "stretch-name": "dark", "dust-name": "dark", "photo-list": "light", "letter-trail": "dark", "xray": "dark", "photo-wheel": "light", "pixel-planet": "dark" };
-  function apply(html, F) {
+  function apply(html, F, max) {
     try {
-      var want = list((F.look || {}).effects).slice(0, 3); if (!html || !want.length || /data-effects=/.test(html)) return html;
+      var want = list((F.look || {}).effects).slice(0, max || 3); if (!html || !want.length || /data-effects=/.test(html)) return html;
       var P = photos(F, html), N = String((F.business || {}).name || "").trim(), got = [], o = ""; LANG = F.lang_default === "es" ? "es" : "en";
       want.forEach(function (k) { if (!N || P.length < (NEED[k] || 0) && !(k === "xray" && /electric|plumb|plomer/i.test((F.business || {}).trade || ""))) return; if (k === "photo-list" && (F.services || []).length < 3) return; got.push(k); o += '<section class="fx fx-' + k + " fx-" + GROUND[k] + '" data-fx="' + k + '">' + MAKE[k](F, P, N) + "</section>"; }); if (!got.length) return html;
       var a = /^#[0-9a-f]{6}$/i.test((F.look || {}).accent || "") ? F.look.accent.toLowerCase() : "#e2562b"; if (lum(a) > .75) a = mix(a, "#000000", .3); if (lum(a) < .03) a = mix(a, "#ffffff", .3); var d = mix("#0b0b0d", a, .07), lit = a, i; for (i = 0; i < 12 && con(lit, d) < 5; i++) lit = mix(lit, "#ffffff", .15); var on = con(a, "#ffffff") >= 4.5 ? "#ffffff" : "#0d0d0d"; if (con(a, on) < 4.5) on = "#000000";
