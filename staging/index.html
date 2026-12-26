@@ -7097,7 +7097,39 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (!sebaPhone || isDemoAsk()) {
       fill.sample = true;
       B.phone = "(305) 555-0100"; /* every sample shows the same Miami example number */
+    } else { fill.sample = false; realFacts(fill, seba); } /* Dec 26: Seba gave the client's own phone and no demo word = a real client's site: no "sample design" strip, no example labels */
+  }
+  /* Dec 26 (first real-client test, Rivera Roofing): on a real client's site
+     only what Seba gave may stand as a fact. The brain spelled the name
+     "Riviera", moved Hialeah to Miami, and made up prices, an email and
+     hours. The name snaps back to his spelling, his city wins, and any
+     price, email or hours he never wrote are left off the page. */
+  function realFacts(fill, seba){
+    var B = fill.business = fill.business || {}, said = String(seba || "");
+    function lev(a, b){ a = a.toLowerCase(); b = b.toLowerCase(); var m = [], i, j; for (i = 0; i <= a.length; i++) { m[i] = [i]; for (j = 1; j <= b.length; j++) m[i][j] = i ? Math.min(m[i-1][j] + 1, m[i][j-1] + 1, m[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)) : j; } return m[a.length][b.length]; }
+    var name = String(B.name || "").trim();
+    if (name && said.indexOf(name) < 0) {
+      var cands = said.match(/\b[A-ZÁÉÍÓÚÑ][\w'&.áéíóúñ-]*(?:\s+(?:&\s+)?[A-ZÁÉÍÓÚÑ][\w'&.áéíóúñ-]*){0,3}/g) || [], best = "", bd = 99;
+      var tail = name.split(/\s+/).slice(-1)[0].toLowerCase(), same = "";
+      cands.forEach(function (c) { var d = lev(c, name); if (d < bd) { bd = d; best = c; } var w = c.split(/\s+/), nw = name.toLowerCase().split(/\s+/); if (w.length >= 2 && w.some(function (x) { return x.length >= 4 && nw.indexOf(x.toLowerCase()) >= 0; }) && c.length > same.length) same = c; });
+      /* a story page may name the business from its story ("Pelusa Home Cleaning"); his client's own name ("Sparkle Home Cleaning") wins */
+      if (same && !(best && bd <= Math.max(2, Math.round(name.length / 5)))) { best = same; bd = 1; }
+      if (best && bd > 0 && bd <= Math.max(2, Math.round(name.length / 5))) {
+        (function walk(o){ for (var k in o) { if (!o.hasOwnProperty(k) || k === "url" || k === "search") continue; var v = o[k];
+          if (typeof v === "string") o[k] = v.split(name).join(best); else if (v && typeof v === "object") walk(v); } })(fill);
+      }
     }
+    var place = parsedCity(); if (place) { B.city = place; if (B.area && deacc(JSON.stringify(B.area)).indexOf(deacc(place)) < 0) delete B.area; }
+    if (!/\$\s?\d|\d+\s*(d[oó]lares|dollars|usd)\b/i.test(said)) {
+      (fill.services || []).forEach(function (x) { if (x && typeof x === "object") { delete x.price; delete x.unit; delete x.from; } });
+      if (fill.prices) delete fill.prices;
+    }
+    /* services he never named go (Rivera: metal, flat roofs and gutters were the brain's), when at least two he named are there */
+    var sw = deacc(said).split(/[^a-z0-9ñ]+/).filter(function (w) { return w.length >= 4; }).map(function (w) { return w.slice(0, 4); });
+    function named(x){ var n = x && (x.name || x.title); var txt = deacc(typeof n === "string" ? n : JSON.stringify(n || "")); return txt.split(/[^a-z0-9ñ]+/).some(function (w) { return w.length >= 4 && sw.indexOf(w.slice(0, 4)) >= 0 && !/^(serv|repa|inst|tech|trab|limp|para|como|home|casa|roof)$/.test(w.slice(0, 4)); }); }
+    if (Array.isArray(fill.services) && fill.services.filter(named).length >= 2) fill.services = fill.services.filter(named);
+    if (B.email && said.toLowerCase().indexOf(String(B.email).toLowerCase()) < 0) delete B.email;
+    if (B.hours && !/\d\s*(am|pm|a\.m|p\.m)|\bhorario\b|\bhours\b|\babierto\b|\bopen\b/i.test(said)) delete B.hours;
   }
   function photoSlots(fill){
     var slots = [];

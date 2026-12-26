@@ -329,7 +329,7 @@
     if (!H.headline || solo || bad(H.headline)) { H.headline = pick(bank.head, seed, 0); n++; }
     var city = (fill.business || {}).city || "";
     if (H.kicker && bad(H.kicker)) { H.kicker = city ? p("In " + city, "En " + city) : p("Close to home", "Cerca de casa"); n++; }
-    if (H.sub && bad(H.sub)) { H.sub = p("Call or text and we give you a price.", "Llame o escriba y le damos un precio."); n++; }
+    if (H.sub && bad(H.sub)) { H.sub = /restaurant|bakery|food|cafe|dessert|pizza|taco|steak|cake|panad|comida/i.test(String(key || "") + " " + String((fill.business || {}).trade || "")) ? p("Call to order or save a table.", "Llame para pedir o guardar su mesa.") : p("Call or text and we give you a price.", "Llame o escriba y le damos un precio."); n++; }
     (fill.services || []).forEach(function (s) {
       if (s && s.text && bad(s.text)) { var nm = s.name || {}; s.text = p("Ask us about " + String(nm.en || "this service").toLowerCase() + ".", "Pregúntenos por " + String(nm.es || "este servicio").toLowerCase() + "."); n++; }
     });

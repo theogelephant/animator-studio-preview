@@ -1381,7 +1381,9 @@
       if (cSec) {
         var miss = [];
         if (!/href="tel:/.test(cSec)) miss.push("phone");
-        if (!/\b(?:mon|tue|wed|thu|fri|sat|sun|lun|mar|mi[eé]|jue|vie|s[aá]b|dom|daily|every day|todos los d[ií]as)\b|\d\s?(?:am|pm)\b/i.test(cSec)) miss.push("hours");
+        /* Dec 26: a real client's site (no sample strip) whose owner gave no hours leaves them off; invented hours would be worse */
+        var realNoHours = !/Sample design|Dise[ñn]o de muestra/i.test(html) && facts && !/\d\s*(am|pm|a\.m|p\.m)|\bhorario\b|\bhours\b|\babierto\b|\bopen\b/i.test(facts);
+        if (!realNoHours && !/\b(?:mon|tue|wed|thu|fri|sat|sun|lun|mar|mi[eé]|jue|vie|s[aá]b|dom|daily|every day|todos los d[ií]as)\b|\d\s?(?:am|pm)\b/i.test(cSec)) miss.push("hours");
         if (!/data-en="[^"]*(?:service area|address|direcci|zona|ubicaci)[^"]*"/i.test(cSec) && !/\d+\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+\s+(?:st|street|ave|avenue|blvd|road|rd|drive|dr|ln|ct)\b/i.test(cSec)) miss.push("service area / address");
         if (miss.length) add(BLOCK, "contact-incomplete",
           "The contact section is missing: " + miss.join(", ") + ".",
