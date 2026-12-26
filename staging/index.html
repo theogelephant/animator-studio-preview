@@ -446,6 +446,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/shop.js?v=1"></script>
 <script src="designs/bag.js?v=5"></script>
 <script src="designs/roof.js?v=2"></script>
+<script src="designs/effects.js?v=1"></script>
 <script src="linebank.js?v=8"></script>
 </head>
 <body>
@@ -3436,6 +3437,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         as = { html: dFn(f2), skeleton: "design:" + dKey.replace(/\s+/g, "-") + (dFn === D0.kit && window.AnimatorMoves ? " moves:" + window.AnimatorMoves.plan(f2).names.join("+") : ownStory ? " story" : "") };
         /* picture words (Claude, Dec 24, 2026, designs/wordmark.js): one letter of the business name becomes the thing the business does. A store keeps the client's own logo, and a real client's name only changes when he picked it */
         if (window.AnimatorWordmark && dKey !== "shop" && (f2.sample || f2.wordmark || f2.business.becomes)) { as.html = AnimatorWordmark.apply(as.html, f2); var wmk = /data-wordmark="(\w+)"/.exec(as.html); if (wmk) as.skeleton += " word:" + wmk[1]; }
+        /* page effects he picked or Seba asked for (Claude, Dec 26, 2026, designs/effects.js). A store keeps its own page */
+        if (window.AnimatorEffects && dKey !== "shop") { as.html = AnimatorEffects.apply(as.html, f2); var fxk = /data-effects="([^"]+)"/.exec(as.html); if (fxk) as.skeleton += " fx:" + fxk[1].replace(/ /g, "+"); }
       } else {
         as = window.AnimatorTemplates.assemble(fillObj, { web3formsKey: getW3Key(), batch: !!window.ANIMATOR_BATCH });
       }
@@ -4292,6 +4295,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (window.AnimatorTemplates && templateTurn() && /\broof(s|ing|er|ers)?\b|\btech(ado|ados|ero|eros)\b|\btechos?\b|\btejados?\b/i.test(sebaSaid().said || "") && !/roof ?top|(clean|wash|lavad|limpi|solar)\w* (de |the |of )?(el |los |your )?(roof|techo)|(roof|techo)s? (clean|wash)/i.test(sebaSaid().said || "")) n += "\n\nRuntime note: ROOFER. The app has a filmed opening for this: a real house in a night storm with the business name lit in the clouds, wind tears the old shingles off, dawn shows the bare wood, the new roof goes on row by row, and it tries five colors at sunrise. Write the trade as \"roofing\". Put four to six roofing jobs in the services, each with one short plain sentence (Shingle roof, Metal roof, Flat roof, Leak repair, Gutters; in Spanish Techo de tejas, Techo de metal, Techo plano, Reparaci\u00f3n de goteras, Canaletas), and prices only if Seba gave them or this is a sample. You write the words that go over the film, and they are shown exactly as you write them: three story beats, two to seven words each, in both languages, like a real owner talking and never like an ad. The first is seen in the dark while the wind lifts the old shingles, the second when dawn shows the bare wood, the third when the sun comes up on the finished roof. Make the three one small story and make it fit this business, its city or the job Seba named. Do not use the same words every time. Never write licensed, insured, warranty, hurricane proof, storm damage help, insurance help, protection, durability, trusted, how many years, or how fast, unless Seba said so." + (isDemoAsk() ? "" : " Use only the jobs Seba named.");
     var filmNote = window.AnimatorFilm && window.AnimatorTemplates && templateTurn() ? AnimatorFilm.note(sebaSaid().said) : ""; n += filmNote;
     if (window.AnimatorWordmark && window.AnimatorTemplates && templateTurn()) n += AnimatorWordmark.note(sebaSaid().said);
+    if (window.AnimatorEffects && window.AnimatorTemplates && templateTurn()) n += AnimatorEffects.note(sebaSaid().said);
     /* Dec 24: a long style brief made the engine write its own html, and nothing was built */
     if (!filmNote && window.AnimatorTemplates && templateTurn0() && (sebaSaid().said || "").length > 350) n += "\n\nRuntime note: STYLE BRIEF. Seba described the look and the feeling he wants. This is still a standard business site: answer with the site-json block only, never html. The app draws the scenes, you direct them. Turn his wishes into fields: the order of his scenes = the order of look.moves (dark opening with fire = candlelight then burn; candles = candlelight; sunset = noon-to-night; water = wash; a hall of photos = fly-through; a lamp = one-light); his colors = look.accent (the strongest one) and look.theme (charcoal for dark, plaster for light); each scene he names = one photo search in hero, story or gallery, written as the exact picture he described; his rule of few words = headline and beats of at most seven words, service texts of one short sentence. Keep the business name he gave.";
     var w3 = getW3Key();
@@ -7198,6 +7202,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     if (askT && siteT && askT.key !== siteT.key && !(siteRe && siteRe.test(saidN))) { cb(null, "wrong:" + askT.key + ":" + siteT.key); return; }
     fixLookByTrade(fill, (siteT || askT || {}).key || "");
+    /* page effects: what Seba asked for in his own words wins, and a later change keeps what the site already had */
+    if (window.AnimatorEffects) try { var fxOld = null; if (!looksLikeBuild(sebaSaid().said || "")) for (var fxi = chatLog.length - 1; fxi >= 0 && !fxOld; fxi--) { var fxe = chatLog[fxi]; if (fxe.role === "model" && fxe.text && fxe.text.indexOf(src) < 0) { var fxs = siteJsonOf(fxe.text); if (fxs) { fxOld = parseLoose(fxs); } } } AnimatorEffects.prep(fill, sebaSaid().said, fxOld); } catch (e) {}
     if (askT && !siteT) B0.trade = askT.key; /* no usable trade in the block: the one Seba asked for */
     prepFacts(fill);
     /* Claude, Dec 24, 2026: checked lines per trade for the generic parts and for any claim line (linebank.js) */
