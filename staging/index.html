@@ -2,6 +2,7 @@
 <html lang="en" data-lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer"><!-- Dec28 voice: Google TTS 404s with github.io Referer; Safari ignores audio referrerpolicy, page meta strips it -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>The Animator</title>
 <meta name="description" content="The Animator: Seba's animation AI. His studio, technique library, job feed and working rules.">
@@ -8726,7 +8727,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        fights SpeechRecognition for the mic. */
     unlockSpeech(function(){if(callOn)startListening();});
   }
-  setInterval(speakReply,300);vshow("off","Tap Hear voice to test my voice, or tap the phone to talk.");
+  setInterval(speakReply,300);vshow("off","Tap Hear voice to test my voice (v3), or tap the phone to talk.");
   document.getElementById('tc-call').addEventListener('click',toggleCall);
   window.__animatorToggleCall=toggleCall; /* pic phone icon calls this DIRECTLY: a synthetic click on the hidden tc-call is not a real iPhone tap, so iOS blocked his voice (Seba Dec28) */
   document.getElementById('voice-hear').addEventListener('click',function(){
