@@ -1490,9 +1490,17 @@ input,textarea,select{font-size:16px !important}
     <div id="talk-chat" hidden>
       <div class="modetoggle" role="group" aria-label="Animator mode">
         <button type="button" id="mode-website" class="on" aria-pressed="true"><span class="en">Creating a Website</span><span class="es">Crear un sitio web</span></button>
+        <button type="button" id="mode-trading" aria-pressed="false"><span class="en">Trading</span><span class="es">Trading</span></button>
         <button type="button" id="mode-brain" aria-pressed="false"><span class="en">Using Brain</span><span class="es">Usar el cerebro</span></button>
       </div>
-      <p class="modenote" id="mode-note"><span class="en">Website mode builds. Brain mode answers questions and talks ideas, no build.</span><span class="es">Modo sitio construye. Modo cerebro responde preguntas y habla ideas, sin construir.</span></p>
+      <p class="modenote" id="mode-note"><span class="en">Websites builds. Trading is TJR coach and proof only, never Apex. Brain answers, ideas, call and study links.</span><span class="es">Modo sitio construye. Modo cerebro responde preguntas y habla ideas, sin construir.</span></p>
+      <div id="study-row" hidden>
+        <div class="trow">
+          <input class="talkbox" id="study-url" type="url" placeholder="Paste Instagram, TikTok or website link to study" aria-label="Link to study" style="flex:1;min-width:200px">
+          <button type="button" class="tchip primary" id="study-go">Study link</button>
+        </div>
+        <p class="modenote">Public links only. No login, no personal accounts. If Instagram or TikTok blocks it, paste the caption or send a screenshot instead.</p>
+      </div>
       <div class="trow">
         <button type="button" class="tchip" id="tc-call"><span class="en">Call Animator</span><span class="es">Llamar al Animator</span></button>
         <button type="button" class="tchip" id="tc-copy"><span class="en">Copy chat</span><span class="es">Copiar chat</span></button>
@@ -2199,12 +2207,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function gwConfigured(){ return !!(getGwUrl() && getGwCode()); }
   function chatMode(){ return gwConfigured() ? "gateway" : "direct"; }
   function canSend(){ return gwConfigured() || hasCurrentKey(); }
+  /* Dec 28 (Seba): separate file per mode, no mixing.
+     animator_chat_website_v1 / _trading_v1 / _brain_v1 */
+  function modeKey(){ var m="website"; try{ m=localStorage.getItem("animator_mode_v1")||"website"; }catch(e){} return "animator_chat_"+m+"_v1"; }
   var chatLog = [];
   try {
-    var raw = localStorage.getItem(LS_CHAT);
+    if (!localStorage.getItem("animator_chat_website_v1") && localStorage.getItem(LS_CHAT)) localStorage.setItem("animator_chat_website_v1", localStorage.getItem(LS_CHAT));
+    var raw = localStorage.getItem(modeKey());
     if (raw) { var parsed = JSON.parse(raw); if (Object.prototype.toString.call(parsed) === "[object Array]") chatLog = parsed; }
   } catch (e) { chatLog = []; }
-  function saveChat(){ try { localStorage.setItem(LS_CHAT, JSON.stringify(chatLog.slice(-80))); } catch (e) {} }
+  function saveChat(){ try { localStorage.setItem(modeKey(), JSON.stringify(chatLog.slice(-80))); } catch (e) {} }
 
   /* ---------- interrupted-send recovery ----------
      A send stamps a pending marker next to the history. A finished turn
@@ -4690,16 +4702,26 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      Website = build flow. Brain = normal conversation, answers
      and ideas like Jarvis/Claude, never triggers a build. */
   var animatorMode = "website";
-  try { if (localStorage.getItem("animator_mode_v1") === "brain") animatorMode = "brain"; } catch (e) {}
+  try { var _m0 = localStorage.getItem("animator_mode_v1"); if (_m0 === "brain" || _m0 === "trading") animatorMode = _m0; } catch (e) {}
   function brainMode(){ return animatorMode === "brain"; }
+  function tradingMode(){ return animatorMode === "trading"; }
+  function chatOnlyMode(){ return brainMode() || tradingMode(); }
   function setAnimatorMode(m){
-    animatorMode = m === "brain" ? "brain" : "website";
+    var prevMode = animatorMode;
+    animatorMode = (m === "brain" || m === "trading") ? m : "website";
+    if (prevMode !== animatorMode && typeof saveChat === "function") {
+      try { localStorage.setItem("animator_chat_" + prevMode + "_v1", JSON.stringify(chatLog.slice(-80))); } catch (e) {}
+      try { chatLog = JSON.parse(localStorage.getItem("animator_chat_" + animatorMode + "_v1") || "[]"); } catch (e) { chatLog = []; }
+      if (typeof renderChat === "function") renderChat();
+    }
     try { localStorage.setItem("animator_mode_v1", animatorMode); } catch (e) {}
-    var w = document.getElementById("mode-website"), b = document.getElementById("mode-brain");
-    if (w) { w.classList.toggle("on", !brainMode()); w.setAttribute("aria-pressed", String(!brainMode())); }
+    var w = document.getElementById("mode-website"), b = document.getElementById("mode-brain"), tr = document.getElementById("mode-trading");
+    if (w) { w.classList.toggle("on", animatorMode === "website"); w.setAttribute("aria-pressed", String(animatorMode === "website")); }
     if (b) { b.classList.toggle("on", brainMode()); b.setAttribute("aria-pressed", String(brainMode())); }
+    if (tr) { tr.classList.toggle("on", tradingMode()); tr.setAttribute("aria-pressed", String(tradingMode())); }
+    var sr = document.getElementById("study-row"); if (sr) sr.hidden = !brainMode();
     var inp = document.getElementById("tc-input");
-    if (inp) inp.placeholder = brainMode() ? "Ask me anything, talk ideas..." : (inp.getAttribute("data-ph-en") || inp.placeholder);
+    if (inp) inp.placeholder = brainMode() ? "Ask me anything, talk ideas..." : tradingMode() ? "Ask about TJR proof..." : (inp.getAttribute("data-ph-en") || inp.placeholder);
   }
   function gwMessages(){
     var msgs = [];
@@ -4726,6 +4748,12 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           msgs[j] = { role: "user", content: msgs[j].content + notes };
           break;
         }
+      }
+    }
+    if (tradingMode() && !contState && !nudgeOn) {
+      for (var tm = msgs.length - 1; tm >= 0; tm--) if (msgs[tm].role === "user") {
+        msgs[tm] = { role: "user", content: msgs[tm].content + "\n\n[TRADING MODE: TJR coach and proof only. Paper/practice only, NEVER Apex, never Seba live account, never place or tell Seba to place a live trade. Talk plain: money, TJR mistakes, fixing or asking Jarvis, what was learned. No levels or chart detail unless Seba asks. Do NOT build a website.]" };
+        break;
       }
     }
     if (brainMode() && !contState && !nudgeOn) {
@@ -4848,7 +4876,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (chatLog[i].role === "user") { lastText = chatLog[i].text; lastQc = chatLog[i].kind === "qc"; }
     }
     /* a QC follow-up (checker list or a site-json that could not be used) is a build too */
-    var mode = (!brainMode() && (contState || nudgeOn || lastQc || looksLikeBuild(lastText))) ? "build" : "chat";
+    var mode = (!chatOnlyMode() && (contState || nudgeOn || lastQc || looksLikeBuild(lastText))) ? "build" : "chat";
     if (mode === "build" && !gwJobsOff && !retried) { startJob(mode, done, function () { requestGateway(done, "nojob"); }); return; }
     if (retried === "nojob") retried = false;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
@@ -5307,7 +5335,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     return false;
   }
   function fastLane(text){
-    return brainMode() || (!!text && text.length < 300 && !looksLikeBuild(text));
+    return chatOnlyMode() || (!!text && text.length < 300 && !looksLikeBuild(text));
   }
   /* ---------- cut-off builds: split, judge, stitch ----------
      A long site can outrun one reply: the stream freezes mid-file
@@ -8099,7 +8127,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
   }
   function planGateApplies(text) {
-    if (brainMode()) return false;
+    if (chatOnlyMode()) return false;
     if (window.ANIMATOR_BATCH) return false; /* batch runs and probes drive builds directly */
     return planIsNewSite(text);
   }
@@ -8349,6 +8377,24 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   /* ---------- clear chat ---------- */
   document.getElementById('mode-website').addEventListener('click', function(){ setAnimatorMode("website"); });
   document.getElementById('mode-brain').addEventListener('click', function(){ setAnimatorMode("brain"); });
+  document.getElementById('mode-trading').addEventListener('click', function(){ setAnimatorMode("trading"); });
+  document.getElementById('study-go').addEventListener('click', function(){
+    var url = document.getElementById('study-url').value.trim();
+    if (!/^https?:\/\//i.test(url)) { alert("Paste a full public link first."); return; }
+    var btn = this; btn.textContent = "Studying..."; btn.disabled = true;
+    var done = function(text, how){
+      btn.textContent = "Study link"; btn.disabled = false;
+      var lesson = { url: url, at: new Date().toISOString(), how: how, text: (text || "").slice(0, 4000) };
+      try { var all = JSON.parse(localStorage.getItem("animator_lessons_v1") || "[]"); all.push(lesson); localStorage.setItem("animator_lessons_v1", JSON.stringify(all.slice(-100))); } catch (e) {}
+      var inp = document.getElementById("tc-input");
+      inp.value = text ? ("Study this link I sent: " + url + "\n\nWhat the public page shows:\n" + text.slice(0, 3500) + "\n\nTell me: 1) technique used, 2) helps / does not help / scratched, 3) one lesson to save. Plain words.") : ("I sent this link to study: " + url + " but the platform blocked reading it. Tell me plainly you cannot see it, and ask me for the caption, screenshot or video. Do not guess what is in it.");
+      sendMessage();
+    };
+    fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(url)).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
+      if (t && t.length > 200) done(t.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/\s+/g," "), "public reader");
+      else fetch(url).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t2){ done(t2 ? t2.replace(/<[^>]+>/g, " ").slice(0, 4000) : "", t2 ? "direct" : "blocked"); }).catch(function(){ done("", "blocked"); });
+    }).catch(function(){ done("", "blocked"); });
+  });
   setAnimatorMode(animatorMode);
   /* Voice call (Dec 28, Seba): free browser speech only.
      Mic in via SpeechRecognition, voice out via speechSynthesis.
@@ -8415,7 +8461,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     contState = null; contIdx = -1; contBubble = null;
     qcState = null; nudgeOn = false;
     sendQueue = [];
-    try { localStorage.removeItem(LS_CHAT); } catch (e) {}
+    try { localStorage.removeItem(modeKey()); } catch (e) {}
     clearPending();
     uploadedPhotos = []; saveUploads(); renderUpChips();
     renderChat();
