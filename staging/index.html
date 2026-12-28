@@ -500,14 +500,14 @@ header.appbar{padding:0 12px}.mark{width:28px;height:28px;border-radius:8px}.mar
 body{background:#050403!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
 nav.tabs{display:none!important}
 main{margin-left:0!important;padding-top:var(--head-h);padding-bottom:0!important}
-header.appbar{height:56px;padding:0 22px;background:rgba(5,4,3,.96)!important;border-bottom:0!important;backdrop-filter:none}
-.brand{gap:12px}.mark{width:auto;height:auto;background:none!important;box-shadow:none;border-radius:0}
+header.appbar{height:56px;padding:0 18px;gap:10px;background:rgba(5,4,3,.96)!important;border-bottom:0!important;backdrop-filter:none}
+.brand{gap:10px;min-width:0;flex:0 1 auto}.mark{width:auto;height:auto;background:none!important;box-shadow:none;border-radius:0}
 .mark svg{width:34px;height:30px}
 .brand .bname{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:21px;font-weight:500;letter-spacing:.01em;color:#f5f1e8!important}
 .lang{display:none!important}
-.pic-actions{display:flex;align-items:center;gap:18px}
-.pic-actions button{background:none;border:0;color:#d9b45c;padding:6px;display:grid;place-items:center}
-.pic-actions svg{width:23px;height:23px}
+.pic-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-left:auto;position:relative;z-index:2}
+.pic-actions button{background:none;border:0;color:#d9b45c;padding:4px;width:32px;height:32px;min-height:32px;display:grid;place-items:center;flex:0 0 auto}
+.pic-actions svg{width:18px;height:18px;stroke-width:1.5}
 .screen[data-screen="talk"]{max-width:620px;margin:0 auto;padding:0 22px 18px}
 .screen[data-screen="talk"] h2.big,.screen[data-screen="talk"] .kick{display:none!important}
 .modetoggle{background:none!important;border:0!important;border-bottom:1px solid rgba(217,180,92,.28);border-radius:0;padding:0;margin:0 -22px 0;max-width:none;gap:0}
@@ -8527,20 +8527,68 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
         speakText NEVER cancels. Only End call cancels.
      2) Recognition ends by itself after every turn; onend must start a
         fresh one or turn two never types in. */
-  function unlockSpeech(after){
-    if(!window.speechSynthesis){if(after)after();return;}
-    var done=false,fin=function(){if(done)return;done=true;speechUnlocked=true;if(after)after();};
+  /* His real voice: an audio file voice (free TTS), played on ONE audio
+     element unlocked inside Seba's tap. speechSynthesis alone stayed
+     silent on his iPhone (Dec 28), so audio is primary, synth is backup. */
+  var voiceAudio=null;
+  try{voiceAudio=new Audio();voiceAudio.preload="auto";voiceAudio.setAttribute("playsinline","");}catch(e){}
+  function ttsUrl(text){
+    return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+(sebaLang()==="es"?"es":"en")+"&q="+encodeURIComponent(text.slice(0,180));
+  }
+  function chunksOf(text){
+    var parts=text.match(/[^.!?]+[.!?]?/g)||[text],out=[],cur="";
+    for(var i=0;i<parts.length;i++){
+      var t=parts[i].trim(); if(!t)continue;
+      while(t.length>170){out.push(t.slice(0,170));t=t.slice(170);}
+      if((cur+" "+t).length>170){if(cur)out.push(cur);cur=t;}else cur=cur?cur+" "+t:t;
+    }
+    if(cur)out.push(cur);
+    return out.length?out:[text.slice(0,170)];
+  }
+  function speakAudio(text,done){
+    if(!voiceAudio){done(false);return;}
+    var chunks=chunksOf(text),i=0,finished=false;
+    var fin=function(ok){if(finished)return;finished=true;done(ok);};
+    var next=function(){
+      if(i>=chunks.length){fin(true);return;}
+      var chunk=chunks[i++];
+      try{
+        voiceAudio.onended=next;
+        voiceAudio.onerror=function(){fin(false);};
+        voiceAudio.src=ttsUrl(chunk);
+        var pr=voiceAudio.play();
+        if(pr&&pr.catch)pr.catch(function(){fin(false);});
+      }catch(e){fin(false);}
+    };
+    next();
+    setTimeout(function(){fin(true);},Math.max(6000,text.length*160));
+  }
+  function speakSynth(text,done){
+    if(!window.speechSynthesis){done(false);return;}
+    var finished=false,fin=function(ok){if(finished)return;finished=true;done(ok);};
     try{
       speechSynthesis.resume();
-      if(speechSynthesis.getVoices)speechSynthesis.getVoices();
-      var u=new SpeechSynthesisUtterance(sebaLang()==="es"?"Te escucho.":"I'm listening.");
+      var u=new SpeechSynthesisUtterance(text.slice(0,600));
       u.lang=sebaLang()==="es"?"es-US":"en-US";u.rate=1;u.volume=1;
-      currentUtterance=u; /* keep a reference: iOS drops unreferenced utterances */
-      u.onend=fin;u.onerror=fin;
-      vshow("speaking","Animator is speaking...");
+      if(speechSynthesis.getVoices){
+        var vs=speechSynthesis.getVoices()||[];
+        for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.indexOf(u.lang.slice(0,2))===0){u.voice=vs[i];break;}}
+      }
+      currentUtterance=u;
+      u.onend=function(){fin(true);};u.onerror=function(){fin(false);};
       speechSynthesis.speak(u);
-      setTimeout(fin,1200); /* never wait on a missing onend to open the mic */
-    }catch(e){fin();}
+      setTimeout(function(){fin(true);},Math.max(3500,text.length*130));
+    }catch(e){fin(false);}
+  }
+  function unlockSpeech(after){
+    /* Inside the real tap: play his voice right away. This both proves
+       he can talk and unlocks the audio element for later replies. */
+    vshow("speaking","Animator is speaking...");
+    speakAudio(sebaLang()==="es"?"Te escucho.":"I'm listening, Seba.",function(ok){
+      speechUnlocked=true;
+      if(!ok)speakSynth(sebaLang()==="es"?"Te escucho.":"I'm listening, Seba.",function(){});
+      if(after)after();
+    });
   }
   function speakText(text,after){
     if(!window.speechSynthesis){if(after)after();return;}
@@ -8550,27 +8598,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function pumpSpeech(){
     if(speaking||!speechQueue.length)return;
     var job=speechQueue.shift();
-    try{
-      speechSynthesis.resume();
-      var u=new SpeechSynthesisUtterance(job.text);
-      u.lang=sebaLang()==="es"?"es-US":"en-US";u.rate=1;u.volume=1;
-      if(speechSynthesis.getVoices){
-        var vs=speechSynthesis.getVoices()||[];
-        for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.indexOf(u.lang.slice(0,2))===0){u.voice=vs[i];break;}}
-      }
-      currentUtterance=u;speaking=true;
-      vshow("speaking","Animator is speaking...");
-      var done=false,fin=function(){
-        if(done)return;done=true;speaking=false;currentUtterance=null;
-        if(job.after)job.after();
-        pumpSpeech();
-        if(callOn&&!speaking&&!speechQueue.length)restartListening(350);
-      };
-      u.onend=fin;u.onerror=fin;
-      speechSynthesis.speak(u);
-      /* iOS sometimes never fires onend; the loop must still continue. */
-      setTimeout(fin,Math.max(3500,job.text.length*130));
-    }catch(e){speaking=false;if(job.after)job.after();pumpSpeech();}
+    speaking=true;
+    vshow("speaking","Animator is speaking...");
+    var done=false,fin=function(){
+      if(done)return;done=true;speaking=false;currentUtterance=null;
+      if(job.after)job.after();
+      pumpSpeech();
+      if(callOn&&!speaking&&!speechQueue.length)restartListening(350);
+    };
+    /* Audio voice first (works on iPhone), synth only if audio fails. */
+    speakAudio(job.text,function(ok){
+      if(ok){fin();return;}
+      speakSynth(job.text,function(){fin();});
+    });
   }
   /* iOS pauses long speech; nudge it back. */
   setInterval(function(){try{if(speaking&&window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume();}catch(e){}},700);
@@ -8661,6 +8701,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     expectAbort=true;try{if(recog)recog.abort();}catch(e){}
     recogActive=false;
     if(window.speechSynthesis)speechSynthesis.cancel();
+    try{if(voiceAudio){voiceAudio.pause();voiceAudio.removeAttribute("src");}}catch(e){}
     var btn=document.getElementById("tc-call");btn.classList.remove("callon");
     var en=btn.querySelector(".en");if(en)en.textContent="Call Animator";
     vshow("off","Call ended.");setTimeout(function(){if(!callOn)vbar.hidden=true;},1800);
@@ -8681,6 +8722,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
   setInterval(speakReply,300);
   document.getElementById('tc-call').addEventListener('click',toggleCall);
+  window.__animatorToggleCall=toggleCall; /* pic phone icon calls this DIRECTLY: a synthetic click on the hidden tc-call is not a real iPhone tap, so iOS blocked his voice (Seba Dec28) */
   document.getElementById('voice-end').addEventListener('click',endCall);
   document.getElementById('voice-again').addEventListener('click',function(){
     if(!callOn){toggleCall();return;}noSpeechTries=0;speechQueue=[];speaking=false;
@@ -8930,5 +8972,5 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
 </script>
 <script src="look.js?v=2"></script> <!-- Stage look, Dec 23 -->
 <script src="trade.js?v=4"></script> <!-- Trading tab, Dec 23 -->
-<script id="pic1-js">(function(){function wire(id,target){var a=document.getElementById(id),b=document.getElementById(target);if(a&&b)a.addEventListener("click",function(){b.click();});}wire("pic-gear","tc-settings");wire("pic-call","tc-call");var msgs=document.getElementById("tc-msgs");function sync(){if(msgs)document.body.classList.toggle("has-msgs",!!msgs.querySelector(".tmsg.user"));}if(msgs&&window.MutationObserver)new MutationObserver(sync).observe(msgs,{childList:true,subtree:true});sync();setInterval(sync,800);})();</script></body>
+<script id="pic1-js">(function(){function wire(id,target){var a=document.getElementById(id),b=document.getElementById(target);if(a&&b)a.addEventListener("click",function(){b.click();});}wire("pic-gear","tc-settings");var pc=document.getElementById("pic-call");if(pc)pc.addEventListener("click",function(){if(window.__animatorToggleCall)window.__animatorToggleCall();else{var b=document.getElementById("tc-call");if(b)b.click();}});var msgs=document.getElementById("tc-msgs");function sync(){if(msgs)document.body.classList.toggle("has-msgs",!!msgs.querySelector(".tmsg.user"));}if(msgs&&window.MutationObserver)new MutationObserver(sync).observe(msgs,{childList:true,subtree:true});sync();setInterval(sync,800);})();</script></body>
 </html>
