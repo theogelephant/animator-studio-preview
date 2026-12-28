@@ -4758,7 +4758,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     if (brainMode() && !contState && !nudgeOn) {
       for (var bm = msgs.length - 1; bm >= 0; bm--) if (msgs[bm].role === "user") {
-        msgs[bm] = { role: "user", content: msgs[bm].content + "\n\n[BRAIN MODE: Answer as a normal conversation. Answer the question, talk through ideas, help Seba think like Jarvis or Claude would. Do NOT build a website, do NOT send site-json or html, do NOT start a build. Keep it short, plain words, headline first. Scope stays: websites, animations, making things look nice, TikTok/Reels edits, realistic pictures/videos, plus normal conversation.]" };
+        msgs[bm] = { role: "user", content: msgs[bm].content + "\n\n[BRAIN MODE: Rules: short plain words, one topic, headline first, no em dashes, never say fixed before Seba test passes, proof before done (show what was checked), never send links in outreach, never post without permission, paper only trading, never Apex. Pending today: Wave 2 DMs, Apex screenshot, HQ iPhone test, PC folder Kendall fix, Tuesday leads 3PM.  Answer as a normal conversation. Answer the question, talk through ideas, help Seba think like Jarvis or Claude would. Do NOT build a website, do NOT send site-json or html, do NOT start a build. Keep it short, plain words, headline first. Scope stays: websites, animations, making things look nice, TikTok/Reels edits, realistic pictures/videos, plus normal conversation.]" };
         break;
       }
     }
@@ -4971,19 +4971,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      ALWAYS silent: no error lines, no engine words; the chat just
      keeps working on the local copy and resyncs on the next contact.
      Direct (backup) mode never touches any of this. */
-  var LS_GW_SYNC = "animator_gateway_sync_v1";
+  function gwSyncKey(){ var m="website"; try{m=localStorage.getItem("animator_mode_v1")||"website";}catch(e){} return "animator_gateway_sync_"+m+"_v1"; }
   var gwSyncBusy = false;
   function gwSyncState(){
     try {
-      var s = JSON.parse(getLS(LS_GW_SYNC) || "null");
+      var s = JSON.parse(getLS(gwSyncKey()) || "null");
       if (s && typeof s.rev === "number" && (s.messages === null || Array.isArray(s.messages))) return s;
     } catch (e) {}
     return { rev: 0, messages: null };
   }
   function gwSyncSave(rev, messages){
-    try { setLS(LS_GW_SYNC, JSON.stringify({ rev: rev, messages: messages })); } catch (e) {}
+    try { setLS(gwSyncKey(), JSON.stringify({ rev: rev, messages: messages })); } catch (e) {}
   }
-  function gwSyncReset(){ try { localStorage.removeItem(LS_GW_SYNC); } catch (e) {} }
+  function gwSyncReset(){ try { localStorage.removeItem(gwSyncKey()); } catch (e) {} }
   /* Message ids (step 5): every thread message carries a stable id so
      two devices sending near-simultaneously merge deterministically.
      Messages created here get a random id at creation (newMsgId, set at
@@ -5006,7 +5006,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      gateway's sanitizeMeta): internal prompt kinds and checker verdicts */
   function msgMeta(e){
     var m = {}, any = false;
-    ["kind", "n", "part", "found", "fallback", "incomplete", "qcFailed", "qc"].forEach(function (k) { if (e[k] !== undefined && e[k] !== false) { m[k] = e[k]; any = true; } });
+    ["kind", "n", "part", "found", "fallback", "incomplete", "qcFailed", "qc", "mode"].forEach(function (k) { if (e[k] !== undefined && e[k] !== false) { m[k] = e[k]; any = true; } });
     return any ? m : null;
   }
   function threadFromLog(){
@@ -5016,7 +5016,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (e.role !== "user" && e.role !== "model") continue;
       var role = e.role === "user" ? "user" : "assistant";
       if (typeof e.id !== "string" || !e.id) e.id = legacyMsgId(msgs.length, role, e.text);
-      var tm = { role: role, content: e.text, id: e.id };
+      var tm = { role: role, content: e.text, id: e.id }; if(!e.mode){ try{e.mode=localStorage.getItem("animator_mode_v1")||"website";}catch(x){e.mode="website";} }
       var meta = msgMeta(e);
       if (meta) tm.meta = meta;
       msgs.push(tm);
@@ -5100,8 +5100,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     return out.slice(-200);
   }
+  function curMode(){ try{return localStorage.getItem("animator_mode_v1")||"website";}catch(e){return "website";} }
+  function splitModes(msgs){ var mine=[],others=[]; (msgs||[]).forEach(function(m){ var md=(m.meta&&m.meta.mode)||"website"; (md===curMode()?mine:others).push(m); }); try{localStorage.setItem("animator_other_modes_v1",JSON.stringify(others.slice(-200)));}catch(e){} return mine; }
   function adoptThread(msgs){
-    chatLog = logFromThread(msgs);
+    chatLog = logFromThread(splitModes(msgs));
     saveChat();
     if (rendered) renderChat();
   }
@@ -5146,6 +5148,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (busy || !threadEq(threadFromLog(), atStart)) return;
       var st = gwSyncState();
       var local = threadFromLog();
+      srv.messages = splitModes(srv.messages);
       if (threadEq(srv.messages, local)) { gwSyncSave(srv.rev, srv.messages); return; }
       var localMoved = !(st.messages && threadEq(local, st.messages));
       if (!localMoved) {
@@ -5185,7 +5188,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var st = gwSyncState();
     if (st.messages && threadEq(local, st.messages)) { hideSyncFail(); return; }
     gwSyncBusy = true;
-    gwThreadReq("PUT", { messages: local, rev: st.rev }).then(function (res) {
+    gwThreadReq("PUT", { messages: (function(){ try{return JSON.parse(localStorage.getItem("animator_other_modes_v1")||"[]").concat(local);}catch(e){return local;} })(), rev: st.rev }).then(function (res) {
       gwSyncBusy = false;
       if (!res) { showSyncFail(); return; }
       if (res.ok) {
