@@ -8507,7 +8507,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      Mic in via SpeechRecognition (interim text typed live into the box),
      voice out via speechSynthesis. Every failure shows plain words in
      the voice bar with a type/keyboard-mic fallback. Nothing silent. */
-  var callOn=false, recog=null, lastSpokenIdx=-1, voiceState="off", noSpeechTries=0, startWatch=null, speaking=false;
+  var callOn=false, recog=null, recogActive=false, pendingListen=false, expectAbort=false;
+  var voiceState="off", noSpeechTries=0, startWatch=null, listenTimer=null, speaking=false;
+  var spokenIds={}, speechQueue=[], currentUtterance=null, speechUnlocked=false;
   var vbar=document.createElement("div"); vbar.id="voice-bar"; vbar.hidden=true;
   vbar.setAttribute("role","status"); vbar.setAttribute("aria-live","polite");
   vbar.innerHTML='<span class="vdot"></span><span id="voice-status">Voice off</span><button type="button" id="voice-again">Speak</button><button type="button" id="voice-type">Type</button><button type="button" id="voice-end">End</button>';
@@ -8519,70 +8521,146 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function vshow(state,msg){voiceState=state;vbar.hidden=false;vbar.className=state;document.getElementById("voice-status").textContent=msg;
     var pc=document.getElementById("pic-call"); if(pc)pc.classList.toggle("callon",callOn);}
   function vfallback(msg){vshow("blocked",msg+" Tap Type, then use the keyboard mic, or type.");}
+  /* iPhone Safari rules learned from Seba's Dec 28 test:
+     1) speechSynthesis must first speak inside the tap itself, and
+        cancel() right before speak() makes later speech silent, so
+        speakText NEVER cancels. Only End call cancels.
+     2) Recognition ends by itself after every turn; onend must start a
+        fresh one or turn two never types in. */
+  function unlockSpeech(after){
+    if(!window.speechSynthesis){if(after)after();return;}
+    var done=false,fin=function(){if(done)return;done=true;speechUnlocked=true;if(after)after();};
+    try{
+      speechSynthesis.resume();
+      if(speechSynthesis.getVoices)speechSynthesis.getVoices();
+      var u=new SpeechSynthesisUtterance(sebaLang()==="es"?"Te escucho.":"I'm listening.");
+      u.lang=sebaLang()==="es"?"es-US":"en-US";u.rate=1;u.volume=1;
+      currentUtterance=u; /* keep a reference: iOS drops unreferenced utterances */
+      u.onend=fin;u.onerror=fin;
+      vshow("speaking","Animator is speaking...");
+      speechSynthesis.speak(u);
+      setTimeout(fin,1200); /* never wait on a missing onend to open the mic */
+    }catch(e){fin();}
+  }
   function speakText(text,after){
     if(!window.speechSynthesis){if(after)after();return;}
-    try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);
-      u.lang=sebaLang()==="es"?"es-US":"en-US";speaking=true;vshow("speaking","Animator is speaking...");
-      var done=false,fin=function(){if(done)return;done=true;speaking=false;if(after)after();};
-      u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,Math.max(4000,text.length*110));
-    }catch(e){speaking=false;if(after)after();}
+    speechQueue.push({text:text,after:after});
+    pumpSpeech();
   }
-  function speakReply(){
-    if(!callOn||speaking||voiceState==="listening"||voiceState==="starting")return;
-    for(var i=chatLog.length-1;i>=0;i--){
-      if(chatLog[i].role==="model"&&chatLog[i].text&&i!==lastSpokenIdx){
-        lastSpokenIdx=i;
-        var clean=chatLog[i].text.replace(/```[\s\S]*?```/g,"").replace(/[#*_>`]/g,"").trim().slice(0,900);
-        if(!clean){startListening();return;}
-        speakText(clean,function(){if(callOn)startListening();});
-        return;
+  function pumpSpeech(){
+    if(speaking||!speechQueue.length)return;
+    var job=speechQueue.shift();
+    try{
+      speechSynthesis.resume();
+      var u=new SpeechSynthesisUtterance(job.text);
+      u.lang=sebaLang()==="es"?"es-US":"en-US";u.rate=1;u.volume=1;
+      if(speechSynthesis.getVoices){
+        var vs=speechSynthesis.getVoices()||[];
+        for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.indexOf(u.lang.slice(0,2))===0){u.voice=vs[i];break;}}
       }
+      currentUtterance=u;speaking=true;
+      vshow("speaking","Animator is speaking...");
+      var done=false,fin=function(){
+        if(done)return;done=true;speaking=false;currentUtterance=null;
+        if(job.after)job.after();
+        pumpSpeech();
+        if(callOn&&!speaking&&!speechQueue.length)restartListening(350);
+      };
+      u.onend=fin;u.onerror=fin;
+      speechSynthesis.speak(u);
+      /* iOS sometimes never fires onend; the loop must still continue. */
+      setTimeout(fin,Math.max(3500,job.text.length*130));
+    }catch(e){speaking=false;if(job.after)job.after();pumpSpeech();}
+  }
+  /* iOS pauses long speech; nudge it back. */
+  setInterval(function(){try{if(speaking&&window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume();}catch(e){}},700);
+  function speakReply(){
+    if(!callOn)return;
+    var queued=false;
+    for(var i=0;i<chatLog.length;i++){
+      var m=chatLog[i];
+      if(!m||!m.text)continue;
+      if(m.role!=="model"&&m.role!=="error")continue;
+      if(m.kind==="ack")continue; /* status line, not the reply */
+      var key=m.id||("idx"+i+"-"+m.text.length);
+      if(spokenIds[key])continue;
+      spokenIds[key]=true;
+      var clean=m.text.replace(/```[\s\S]*?```/g,"").replace(/[#*_>`]/g,"").trim().slice(0,900);
+      if(clean){speechQueue.push({text:clean,after:null});queued=true;}
+    }
+    if(queued){
+      /* Stop the mic so he does not hear himself, then talk. */
+      if(recogActive&&recog){expectAbort=true;try{recog.abort();}catch(e){}}
+      pumpSpeech();
     }
   }
+  function restartListening(delay){
+    if(!callOn||speaking||speechQueue.length)return;
+    if(voiceState==="thinking")return; /* reply still coming; speakReply restarts us */
+    clearTimeout(listenTimer);
+    listenTimer=setTimeout(function(){if(callOn&&!speaking)startListening();},delay||300);
+  }
   function startListening(){
-    if(!callOn)return;
+    if(!callOn||speaking)return;
+    if(recogActive){pendingListen=true;return;}
     var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){vfallback("Voice typing is blocked in this browser.");return;}
-    try{if(recog)recog.abort();}catch(e){}
     recog=new SR();recog.lang=sebaLang()==="es"?"es-US":"en-US";
     recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=1;
-    var gotFinal=false,started=false;
+    var gotFinal=false,started=false,handledError=false;
     vshow("starting","Starting mic... allow the microphone if it asks.");
     clearTimeout(startWatch);
-    startWatch=setTimeout(function(){if(callOn&&!started)vfallback("Mic did not start on this phone.");},5000);
-    recog.onstart=function(){started=true;clearTimeout(startWatch);vshow("listening","Listening... speak now.");};
+    startWatch=setTimeout(function(){if(callOn&&!started&&!gotFinal)vfallback("Mic did not start on this phone.");},6000);
+    recog.onstart=function(){started=true;recogActive=true;clearTimeout(startWatch);vshow("listening","Listening... speak now.");};
     recog.onresult=function(ev){
       var interim="",final="";
-      for(var i=ev.resultIndex;i<ev.results.length;i++){
+      for(var i=0;i<ev.results.length;i++){
         if(ev.results[i].isFinal)final+=ev.results[i][0].transcript;else interim+=ev.results[i][0].transcript;
       }
       var inp=document.getElementById("tc-input");
-      if(interim&&inp){inp.value=interim;vshow("listening","Listening: "+interim);}
-      if(final.trim()&&!gotFinal){gotFinal=true;noSpeechTries=0;
+      var heard=(final||interim).trim();
+      if(heard&&inp){inp.value=heard;try{inp.dispatchEvent(new Event("input",{bubbles:true}));}catch(e){}}
+      if(interim.trim()&&!final.trim())vshow("listening","Listening: "+interim.trim());
+      if(final.trim()&&!gotFinal){
+        gotFinal=true;noSpeechTries=0;
         if(inp)inp.value=final.trim();
         vshow("thinking","Heard: "+final.trim()+" — thinking...");
-        sendMessage();}
+        try{recog.stop();}catch(e){}
+        sendMessage();
+        setTimeout(speakReply,60);setTimeout(speakReply,500);
+      }
     };
     recog.onerror=function(ev){
       clearTimeout(startWatch);var err=ev&&ev.error||"unknown";
-      if(err==="aborted"&&!callOn)return;
-      if(err==="no-speech"){noSpeechTries++;
-        if(callOn&&noSpeechTries<3){vshow("listening","Did not hear you. Listening again... speak now.");setTimeout(startListening,350);}
+      if(err==="aborted"){handledError=true;return;}
+      handledError=true;
+      if(err==="no-speech"){
+        noSpeechTries++;
+        if(callOn&&noSpeechTries<8){vshow("listening","Listening... speak now.");restartListening(350);}
         else vshow("blocked","Did not hear you. Tap Speak and try again, closer to the phone.");
-        return;}
+        return;
+      }
       if(err==="not-allowed"||err==="service-not-allowed")vfallback("Microphone is blocked for this page. Allow it in the browser settings, or:");
       else if(err==="audio-capture")vfallback("No microphone found on this phone.");
-      else if(err==="network")vfallback("Voice typing needs internet and it failed.");
-      else vfallback("Voice typing stopped ("+err+").");
+      else if(err==="network"){noSpeechTries++;if(callOn&&noSpeechTries<4)restartListening(600);else vfallback("Voice typing needs internet and it failed.");}
+      else if(callOn)restartListening(500);
     };
-    recog.onend=function(){clearTimeout(startWatch);
-      if(callOn&&!gotFinal&&voiceState==="listening"&&noSpeechTries<3){/* onerror/no-speech handles retries */}};
-    try{recog.start();}catch(e){clearTimeout(startWatch);vfallback("Mic could not start.");}
+    recog.onend=function(){
+      clearTimeout(startWatch);recogActive=false;
+      if(!callOn)return;
+      if(pendingListen){pendingListen=false;restartListening(250);return;}
+      /* Turn two fix: recognition ended on its own with nothing heard
+         and no error handled, so open a fresh one. */
+      if(!gotFinal&&!handledError&&!speaking&&voiceState!=="thinking"&&voiceState!=="blocked")restartListening(300);
+    };
+    try{recogActive=true;recog.start();}catch(e){recogActive=false;clearTimeout(startWatch);restartListening(600);}
   }
   function endCall(){
-    callOn=false;clearTimeout(startWatch);
-    try{if(recog)recog.abort();}catch(e){}
-    if(window.speechSynthesis)speechSynthesis.cancel();speaking=false;
+    callOn=false;pendingListen=false;speechQueue=[];speaking=false;
+    clearTimeout(startWatch);clearTimeout(listenTimer);
+    expectAbort=true;try{if(recog)recog.abort();}catch(e){}
+    recogActive=false;
+    if(window.speechSynthesis)speechSynthesis.cancel();
     var btn=document.getElementById("tc-call");btn.classList.remove("callon");
     var en=btn.querySelector(".en");if(en)en.textContent="Call Animator";
     vshow("off","Call ended.");setTimeout(function(){if(!callOn)vbar.hidden=true;},1800);
@@ -8590,27 +8668,25 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function toggleCall(){
     var btn=document.getElementById("tc-call");
     if(callOn){endCall();return;}
-    callOn=true;noSpeechTries=0;lastSpokenIdx=chatLog.length-1;
+    callOn=true;noSpeechTries=0;pendingListen=false;
+    /* Everything already in the chat is old news; speak only new replies. */
+    spokenIds={};
+    for(var i=0;i<chatLog.length;i++){var m=chatLog[i];if(m&&(m.role==="model"||m.role==="error"))spokenIds[m.id||("idx"+i+"-"+(m.text||"").length)]=true;}
     btn.classList.add("callon");var en=btn.querySelector(".en");if(en)en.textContent="End call";
     vshow("starting","Starting call...");
-    /* Unlock iPhone voice-out inside the tap, and prove mic permission
-       up front so a block shows plain words instead of silence. */
-    var begin=function(){if(callOn)startListening();};
-    var micCheck=function(){
-      if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-        navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
-          st.getTracks().forEach(function(t){t.stop();});begin();
-        }).catch(function(){if(callOn)vfallback("Microphone is blocked for this page. Allow it in the browser settings, or:");});
-      }else begin();
-    };
-    if(window.speechSynthesis)speakText(sebaLang()==="es"?"Te escucho.":"I'm listening.",micCheck);
-    else micCheck();
+    /* Speech unlock happens synchronously inside this tap (iOS rule),
+       then the mic opens. No getUserMedia pre-check: on iPhone it
+       fights SpeechRecognition for the mic. */
+    unlockSpeech(function(){if(callOn)startListening();});
   }
-  setInterval(speakReply,1200);
+  setInterval(speakReply,300);
   document.getElementById('tc-call').addEventListener('click',toggleCall);
   document.getElementById('voice-end').addEventListener('click',endCall);
   document.getElementById('voice-again').addEventListener('click',function(){
-    if(!callOn){toggleCall();return;}noSpeechTries=0;startListening();});
+    if(!callOn){toggleCall();return;}noSpeechTries=0;speechQueue=[];speaking=false;
+    if(window.speechSynthesis)speechSynthesis.cancel();
+    if(voiceState==="thinking")vshow("listening","Listening... speak now.");
+    startListening();});
   document.getElementById('voice-type').addEventListener('click',function(){
     var inp=document.getElementById("tc-input");if(inp){inp.focus();inp.click();}
     vshow("blocked","Type here, or tap the keyboard mic to talk.");});
