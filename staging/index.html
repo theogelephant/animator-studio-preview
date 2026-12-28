@@ -225,6 +225,7 @@ main{padding-top:var(--head-h);min-height:100svh}
 .trow{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 14px}
 .tchip{border:1px solid var(--line2);background:var(--ch2);color:var(--txt);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:600}
 .tchip.primary{background:#eceef0;color:#141517;border-color:#eceef0}
+.modetoggle{display:flex;gap:6px;background:var(--ch2);border:1px solid var(--line2);border-radius:999px;padding:4px;margin:2px 0 10px;max-width:520px}.modetoggle button{flex:1;border:0;background:transparent;color:var(--txt);border-radius:999px;padding:11px 8px;font-size:14px;font-weight:700;min-height:44px}.modetoggle button.on{background:#eceef0;color:#141517}.modenote{font-size:12.5px;opacity:.75;margin:0 0 12px}.tchip.callon{background:#b91c1c;color:#fff;border-color:#b91c1c}
 .tchip svg{width:14px;height:14px;vertical-align:-2px;margin-right:6px}
 a.tchip{text-decoration:none;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding-top:7px;padding-bottom:8px}
 a.tchip .tsub{font-size:10.5px;font-weight:500;opacity:.65}
@@ -1487,7 +1488,13 @@ input,textarea,select{font-size:16px !important}
 
     <!-- live chat: shown once a key is saved -->
     <div id="talk-chat" hidden>
+      <div class="modetoggle" role="group" aria-label="Animator mode">
+        <button type="button" id="mode-website" class="on" aria-pressed="true"><span class="en">Creating a Website</span><span class="es">Crear un sitio web</span></button>
+        <button type="button" id="mode-brain" aria-pressed="false"><span class="en">Using Brain</span><span class="es">Usar el cerebro</span></button>
+      </div>
+      <p class="modenote" id="mode-note"><span class="en">Website mode builds. Brain mode answers questions and talks ideas, no build.</span><span class="es">Modo sitio construye. Modo cerebro responde preguntas y habla ideas, sin construir.</span></p>
       <div class="trow">
+        <button type="button" class="tchip" id="tc-call"><span class="en">Call Animator</span><span class="es">Llamar al Animator</span></button>
         <button type="button" class="tchip" id="tc-copy"><span class="en">Copy chat</span><span class="es">Copiar chat</span></button>
         <button type="button" class="tchip" id="tc-clear"><span class="en">Clear chat</span><span class="es">Borrar chat</span></button>
         <button type="button" class="tchip" id="tc-settings"><span class="en">Settings</span><span class="es">Ajustes</span></button>
@@ -4679,6 +4686,21 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function leadTool(){ if (contState || !templateTurn()) return null; var said = sebaSaid().said; return window.AnimatorShop && AnimatorShop.wants(said) ? AnimatorShop : window.AnimatorFilm && AnimatorFilm.wants && AnimatorFilm.wants(said) ? AnimatorFilm : null; }
   function shopLead(){ return !!leadTool(); }
   function shopText(t){ var L = leadTool(); return L ? L.join(t) : t; }
+  /* Dec 28, 2026 (Seba): top mode toggle, preview/test copy.
+     Website = build flow. Brain = normal conversation, answers
+     and ideas like Jarvis/Claude, never triggers a build. */
+  var animatorMode = "website";
+  try { if (localStorage.getItem("animator_mode_v1") === "brain") animatorMode = "brain"; } catch (e) {}
+  function brainMode(){ return animatorMode === "brain"; }
+  function setAnimatorMode(m){
+    animatorMode = m === "brain" ? "brain" : "website";
+    try { localStorage.setItem("animator_mode_v1", animatorMode); } catch (e) {}
+    var w = document.getElementById("mode-website"), b = document.getElementById("mode-brain");
+    if (w) { w.classList.toggle("on", !brainMode()); w.setAttribute("aria-pressed", String(!brainMode())); }
+    if (b) { b.classList.toggle("on", brainMode()); b.setAttribute("aria-pressed", String(brainMode())); }
+    var inp = document.getElementById("tc-input");
+    if (inp) inp.placeholder = brainMode() ? "Ask me anything, talk ideas..." : (inp.getAttribute("data-ph-en") || inp.placeholder);
+  }
   function gwMessages(){
     var msgs = [];
     for (var i = 0; i < chatLog.length; i++) {
@@ -4704,6 +4726,12 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           msgs[j] = { role: "user", content: msgs[j].content + notes };
           break;
         }
+      }
+    }
+    if (brainMode() && !contState && !nudgeOn) {
+      for (var bm = msgs.length - 1; bm >= 0; bm--) if (msgs[bm].role === "user") {
+        msgs[bm] = { role: "user", content: msgs[bm].content + "\n\n[BRAIN MODE: Answer as a normal conversation. Answer the question, talk through ideas, help Seba think like Jarvis or Claude would. Do NOT build a website, do NOT send site-json or html, do NOT start a build. Keep it short, plain words, headline first. Scope stays: websites, animations, making things look nice, TikTok/Reels edits, realistic pictures/videos, plus normal conversation.]" };
+        break;
       }
     }
     if (shopLead()) { while (msgs.length && msgs[msgs.length - 1].role === "assistant") msgs.pop(); msgs.push({ role: "assistant", content: leadTool().lead(sebaSaid().said) }); }
@@ -4820,7 +4848,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (chatLog[i].role === "user") { lastText = chatLog[i].text; lastQc = chatLog[i].kind === "qc"; }
     }
     /* a QC follow-up (checker list or a site-json that could not be used) is a build too */
-    var mode = (contState || nudgeOn || lastQc || looksLikeBuild(lastText)) ? "build" : "chat";
+    var mode = (!brainMode() && (contState || nudgeOn || lastQc || looksLikeBuild(lastText))) ? "build" : "chat";
     if (mode === "build" && !gwJobsOff && !retried) { startJob(mode, done, function () { requestGateway(done, "nojob"); }); return; }
     if (retried === "nojob") retried = false;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
@@ -5279,7 +5307,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     return false;
   }
   function fastLane(text){
-    return !!text && text.length < 300 && !looksLikeBuild(text);
+    return brainMode() || (!!text && text.length < 300 && !looksLikeBuild(text));
   }
   /* ---------- cut-off builds: split, judge, stitch ----------
      A long site can outrun one reply: the stream freezes mid-file
@@ -8071,6 +8099,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
   }
   function planGateApplies(text) {
+    if (brainMode()) return false;
     if (window.ANIMATOR_BATCH) return false; /* batch runs and probes drive builds directly */
     return planIsNewSite(text);
   }
@@ -8318,6 +8347,67 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
 
   /* ---------- clear chat ---------- */
+  document.getElementById('mode-website').addEventListener('click', function(){ setAnimatorMode("website"); });
+  document.getElementById('mode-brain').addEventListener('click', function(){ setAnimatorMode("brain"); });
+  setAnimatorMode(animatorMode);
+  /* Voice call (Dec 28, Seba): free browser speech only.
+     Mic in via SpeechRecognition, voice out via speechSynthesis.
+     Honest limits: needs Chrome/Edge or Safari support + mic
+     permission; iPhone Safari support is spotty. No paid service. */
+  var callOn = false, recog = null, lastSpokenIdx = -1;
+  function speakReply(){
+    if (!callOn || !window.speechSynthesis) return;
+    for (var i = chatLog.length - 1; i >= 0; i--) {
+      if (chatLog[i].role === "model" && chatLog[i].text && i !== lastSpokenIdx) {
+        lastSpokenIdx = i;
+        var clean = chatLog[i].text.replace(/```[\s\S]*?```/g, "").replace(/[#*_>`]/g, "").slice(0, 900);
+        if (!clean.trim()) return;
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = sebaLang() === "es" ? "es-US" : "en-US";
+        u.onend = function(){ if (callOn) startListening(); };
+        speechSynthesis.speak(u);
+        return;
+      }
+    }
+  }
+  function startListening(){
+    if (!callOn || !recog) return;
+    try { recog.start(); } catch (e) {}
+  }
+  setInterval(speakReply, 1500);
+  document.getElementById('tc-call').addEventListener('click', function(){
+    var btn = this;
+    if (callOn) {
+      callOn = false; btn.classList.remove("callon");
+      btn.querySelector(".en").textContent = "Call Animator";
+      try { if (recog) recog.stop(); } catch (e) {}
+      if (window.speechSynthesis) speechSynthesis.cancel();
+      return;
+    }
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || !window.speechSynthesis) {
+      alert("Voice call needs a browser with speech built in. Try Chrome on PC or Android. On iPhone it may not work yet. Typing still works.");
+      return;
+    }
+    setAnimatorMode("brain");
+    callOn = true; btn.classList.add("callon");
+    btn.querySelector(".en").textContent = "End call";
+    recog = new SR();
+    recog.lang = sebaLang() === "es" ? "es-US" : "en-US";
+    recog.interimResults = false;
+    recog.onresult = function(ev){
+      var said = ev.results[0][0].transcript;
+      if (!said) return;
+      var inp = document.getElementById("tc-input");
+      inp.value = said;
+      sendMessage();
+    };
+    recog.onerror = function(ev){
+      if (ev.error === "not-allowed") { alert("Mic is blocked. Allow the microphone for this page, then tap Call again."); }
+    };
+    startListening();
+  });
   document.getElementById('tc-clear').addEventListener('click', function(){
     chatEpoch++; /* any reply still in flight is now stale: onReply drops it */
     memSummarize(chatLog); /* the door keeps a short dated summary of the chat being closed */
