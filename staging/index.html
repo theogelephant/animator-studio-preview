@@ -8512,7 +8512,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   var spokenIds={}, speechQueue=[], currentUtterance=null, speechUnlocked=false;
   var vbar=document.createElement("div"); vbar.id="voice-bar"; vbar.hidden=true;
   vbar.setAttribute("role","status"); vbar.setAttribute("aria-live","polite");
-  vbar.innerHTML='<span class="vdot"></span><span id="voice-status">Voice off</span><button type="button" id="voice-again">Speak</button><button type="button" id="voice-type">Type</button><button type="button" id="voice-end">End</button>';
+  vbar.innerHTML='<span class="vdot"></span><span id="voice-status">Voice off</span><button type="button" id="voice-hear">Hear voice</button><button type="button" id="voice-again">Speak</button><button type="button" id="voice-type">Type</button><button type="button" id="voice-end">End</button>';
   var vstyle=document.createElement("style");
   vstyle.textContent="#voice-bar{display:flex;align-items:center;gap:9px;margin:10px 0 0;padding:9px 12px;border:1px solid rgba(217,180,92,.65);border-radius:999px;background:rgba(24,19,10,.94);color:#f5f1e8;font-size:14px}#voice-bar[hidden]{display:none!important}#voice-status{flex:1;min-width:0;line-height:1.35}#voice-bar button{background:none;border:1px solid rgba(217,180,92,.55);color:#e8c877;border-radius:999px;padding:5px 11px;font-size:13px;min-height:32px}.vdot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#8f887b}#voice-bar.listening .vdot{background:#e5484d;animation:vpulse 1s infinite}#voice-bar.speaking .vdot{background:#d9b45c}@keyframes vpulse{50%{opacity:.25}}#pic-call.callon{color:#e5484d!important}";
   document.head.appendChild(vstyle);
@@ -8531,7 +8531,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      element unlocked inside Seba's tap. speechSynthesis alone stayed
      silent on his iPhone (Dec 28), so audio is primary, synth is backup. */
   var voiceAudio=null;
-  try{voiceAudio=new Audio();voiceAudio.preload="auto";voiceAudio.setAttribute("playsinline","");/* Voice 2 Seba picked Dec28: deep serious dark, medium pace. Lower playback with pitch not preserved = deeper. */voiceAudio.preservesPitch=false;voiceAudio.mozPreservesPitch=false;voiceAudio.webkitPreservesPitch=false;voiceAudio.playbackRate=0.78;}catch(e){}
+  try{voiceAudio=new Audio();voiceAudio.preload="auto";voiceAudio.setAttribute("playsinline","");voiceAudio.setAttribute("referrerpolicy","no-referrer");/* ROOT CAUSE Dec28: Google TTS 404s when Referer is github.io; no-referrer makes it return MP3 *//* Voice 2 Seba picked Dec28: deep serious dark, medium pace. Lower playback with pitch not preserved = deeper. */voiceAudio.preservesPitch=false;voiceAudio.mozPreservesPitch=false;voiceAudio.webkitPreservesPitch=false;voiceAudio.playbackRate=0.78;}catch(e){}
   function ttsUrl(text){
     return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+(sebaLang()==="es"?"es":"en")+"&q="+encodeURIComponent(text.slice(0,180));
   }
@@ -8553,15 +8553,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if(i>=chunks.length){fin(true);return;}
       var chunk=chunks[i++];
       try{
+        var played=false;
+        voiceAudio.onplaying=function(){played=true;vshow("speaking","Animator is speaking...");};
+        voiceAudio.onloadedmetadata=function(){try{voiceAudio.playbackRate=0.78;}catch(e){}};
         voiceAudio.onended=next;
-        voiceAudio.onerror=function(){fin(false);};
+        voiceAudio.onerror=function(){vshow("blocked","Voice failed to load. Tap Hear voice to test again. Check silent switch and volume.");fin(false);};
         voiceAudio.src=ttsUrl(chunk);
         var pr=voiceAudio.play();
+        setTimeout(function(){if(!played&&!finished){vshow("blocked","Voice did not start. Tap Hear voice. Silent switch off, volume up.");fin(false);}},4500);
         if(pr&&pr.catch)pr.catch(function(){fin(false);});
       }catch(e){fin(false);}
     };
     next();
-    setTimeout(function(){fin(true);},Math.max(6000,text.length*160));
+    setTimeout(function(){if(!finished)fin(false);},Math.max(9000,text.length*220));
   }
   function speakSynth(text,done){
     if(!window.speechSynthesis){done(false);return;}
@@ -8722,9 +8726,15 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
        fights SpeechRecognition for the mic. */
     unlockSpeech(function(){if(callOn)startListening();});
   }
-  setInterval(speakReply,300);
+  setInterval(speakReply,300);vshow("off","Tap Hear voice to test my voice, or tap the phone to talk.");
   document.getElementById('tc-call').addEventListener('click',toggleCall);
   window.__animatorToggleCall=toggleCall; /* pic phone icon calls this DIRECTLY: a synthetic click on the hidden tc-call is not a real iPhone tap, so iOS blocked his voice (Seba Dec28) */
+  document.getElementById('voice-hear').addEventListener('click',function(){
+    vshow("speaking","Testing voice...");
+    speakAudio("I'm Animator, Seba. Can you hear me?",function(ok){
+      if(ok)vshow(callOn?"listening":"off",callOn?"Listening... speak now.":"Voice test done. Tap the phone to talk.");
+      else speakSynth("I'm Animator, Seba. Can you hear me?",function(ok2){vshow("blocked",ok2?"Backup voice played.":"Voice failed. Silent switch off, volume up, tap Hear voice again.");});
+    });});
   document.getElementById('voice-end').addEventListener('click',endCall);
   document.getElementById('voice-again').addEventListener('click',function(){
     if(!callOn){toggleCall();return;}noSpeechTries=0;speechQueue=[];speaking=false;
