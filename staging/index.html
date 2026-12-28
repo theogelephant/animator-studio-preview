@@ -466,6 +466,32 @@ nav.tabs button.on{color:#f0d27a!important} nav.tabs button.on::after{background
 ::selection{background:#d4af37;color:#171006}
 .dot{background:#d4af37!important}
 .kick,.eyebrow{color:#c9971f!important}
+
+/* thin clean Dec28 */
+:root{--head-h:44px;--bar-h:calc(50px + env(safe-area-inset-bottom));--rail-w:188px}
+header.appbar{padding:0 12px}.mark{width:28px;height:28px;border-radius:8px}.mark svg{width:22px;height:22px}
+.brand{gap:8px}.brand .bname{font-size:15px}.brand .bsub{display:none}.lang button{padding:3px 9px;font-size:11px}
+.screen{padding:12px 12px 18px}
+.modetoggle{padding:2px;gap:2px;margin:0 0 6px;max-width:420px}
+.modetoggle button{padding:5px 4px;font-size:12.5px;min-height:30px;white-space:nowrap}
+.modenote{display:none}
+.trow{margin:0 0 6px;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.tchip{padding:4px 10px;font-size:12px;white-space:nowrap}
+.tmsgs{height:min(62svh,640px);gap:7px}
+.tmsg{padding:8px 11px;font-size:14px;line-height:1.45;border-radius:14px}
+@media(max-width:959px){nav.tabs{padding:2px 4px env(safe-area-inset-bottom)}nav.tabs button svg{width:19px;height:19px}}
+@media(min-width:960px){nav.tabs{gap:2px;padding:12px 10px}nav.tabs button{padding:8px 10px}}
+
+.screen[data-screen="talk"]{padding-top:8px}
+.screen[data-screen="talk"] .kick{display:none}
+.screen[data-screen="talk"] h2.big{font-size:20px;margin:0 0 8px}
+#study-url{min-height:0!important;height:34px;padding:6px 12px;border-radius:999px;font-size:13px!important}
+#study-row .trow{align-items:center}
+#study-go{height:34px}
+.tcomposer{margin-top:8px}.tcomposer textarea{padding:9px 12px;border-radius:20px;height:40px;max-height:90px}
+.tsendbtn,.tattachbtn{height:40px;border-radius:999px}
+.tmsgs{height:calc(100svh - 330px);min-height:220px}
+@media(min-width:960px){.tmsgs{height:calc(100svh - 300px)}}
 </style>
 </head>
 <body>
@@ -1507,9 +1533,9 @@ nav.tabs button.on{color:#f0d27a!important} nav.tabs button.on::after{background
     <!-- live chat: shown once a key is saved -->
     <div id="talk-chat" hidden>
       <div class="modetoggle" role="group" aria-label="Animator mode">
-        <button type="button" id="mode-website" class="on" aria-pressed="true"><span class="en">Creating a Website</span><span class="es">Crear un sitio web</span></button>
+        <button type="button" id="mode-website" class="on" aria-pressed="true"><span class="en">Website</span><span class="es">Crear un sitio web</span></button>
         <button type="button" id="mode-trading" aria-pressed="false"><span class="en">Trading</span><span class="es">Trading</span></button>
-        <button type="button" id="mode-brain" aria-pressed="false"><span class="en">Using Brain</span><span class="es">Usar el cerebro</span></button>
+        <button type="button" id="mode-brain" aria-pressed="false"><span class="en">Brain</span><span class="es">Usar el cerebro</span></button>
       </div>
       <p class="modenote" id="mode-note"><span class="en">Websites builds. Trading is TJR coach and proof only, never Apex. Brain answers, ideas, call and study links.</span><span class="es">Modo sitio construye. Modo cerebro responde preguntas y habla ideas, sin construir.</span></p>
       <div id="study-row" hidden>
@@ -7996,6 +8022,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     renderEntry(chatLog[chatLog.length - 1]);
     inputEl.value = ""; autoGrow();
     scrollDown();
+    if (/^(hi|hello|hey|yo|hola|buenas)[!. ]*$/i.test(text)) {
+      var greet = brainMode() ? "Hey Seba. Brain mode. Ask me anything, or give me an idea to think through." : tradingMode() ? "Hey Seba. Trading mode. TJR is paper only. Ask me for his proof." : "Hey Seba. Website mode. Tell me the business and city, and I will build it.";
+      if (sebaLang() === "es") greet = "Hola Seba. Estoy aquí. Dime qué necesitas.";
+      var ge = { role: "model", text: greet, id: newMsgId() };
+      chatLog.push(ge); saveChat(); renderEntry(ge); scrollDown(); setPending("");
+      return;
+    }
     turnIsChat = fastLane(text);
     qcState = null; nudgeOn = false; nudgedThisTurn = false; buildRetries = 0; capRestarts = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
