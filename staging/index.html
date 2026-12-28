@@ -8531,7 +8531,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      element unlocked inside Seba's tap. speechSynthesis alone stayed
      silent on his iPhone (Dec 28), so audio is primary, synth is backup. */
   var voiceAudio=null;
-  try{voiceAudio=new Audio();voiceAudio.preload="auto";voiceAudio.setAttribute("playsinline","");}catch(e){}
+  try{voiceAudio=new Audio();voiceAudio.preload="auto";voiceAudio.setAttribute("playsinline","");/* Voice 2 Seba picked Dec28: deep serious dark, medium pace. Lower playback with pitch not preserved = deeper. */voiceAudio.preservesPitch=false;voiceAudio.mozPreservesPitch=false;voiceAudio.webkitPreservesPitch=false;voiceAudio.playbackRate=0.78;}catch(e){}
   function ttsUrl(text){
     return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+(sebaLang()==="es"?"es":"en")+"&q="+encodeURIComponent(text.slice(0,180));
   }
@@ -8569,10 +8569,12 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     try{
       speechSynthesis.resume();
       var u=new SpeechSynthesisUtterance(text.slice(0,600));
-      u.lang=sebaLang()==="es"?"es-US":"en-US";u.rate=1;u.volume=1;
+      u.lang=sebaLang()==="es"?"es-US":"en-US";u.rate=0.92;u.pitch=0.55;u.volume=1; /* Voice 2: deep serious */
       if(speechSynthesis.getVoices){
         var vs=speechSynthesis.getVoices()||[];
-        for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.indexOf(u.lang.slice(0,2))===0){u.voice=vs[i];break;}}
+        var deepNames=["Daniel","Alex","Fred","Google UK English Male","Microsoft David","Microsoft Guy"];
+        for(var n=0;n<deepNames.length&&!u.voice;n++)for(var i=0;i<vs.length;i++){if(vs[i].name.indexOf(deepNames[n])>=0){u.voice=vs[i];break;}}
+        if(!u.voice)for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.indexOf(u.lang.slice(0,2))===0){u.voice=vs[i];break;}}
       }
       currentUtterance=u;
       u.onend=function(){fin(true);};u.onerror=function(){fin(false);};
