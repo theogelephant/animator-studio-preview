@@ -2767,14 +2767,30 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     }).catch(function () { gwNoteSay(noteEl, "err", tt("gwDown")); });
   }
   document.getElementById('talk-gw-start').addEventListener('click', function(){
-    var url = normalizeGwUrl(gwUrlSetup.value);
+    var btn = this;
+    var url = normalizeGwUrl(gwUrlSetup.value) || DEFAULT_GW_URL;
     var code = (gwCodeSetup.value || "").trim();
-    if (!url) { gwSetupErr.textContent = tt("gwBadUrl"); gwSetupErr.className = "form-err on"; return; }
     if (!code) { gwSetupErr.textContent = tt("gwNeedBoth"); gwSetupErr.className = "form-err on"; return; }
     gwSetupErr.className = "form-err";
-    saveGw(url, code);
-    gwCodeSetup.value = "";
-    showTalk();
+    btn.disabled = true;
+    gwNoteSay(gwSetupNote, "", tt("gwTesting"));
+    /* Dec 29: Start used to save any code unchecked, so a wrong code
+       looked saved then every answer failed. Verify first. */
+    fetch(url + "/status?probe=1", { headers: { "X-Access-Code": code } }).then(function (res) {
+      btn.disabled = false;
+      if (res.status === 401) {
+        gwNoteSay(gwSetupNote, "err", tt("gwCodeErr"));
+        gwSetupErr.textContent = tt("gwCodeErr"); gwSetupErr.className = "form-err on";
+        return;
+      }
+      if (!res.ok && res.status !== 404) { gwNoteSay(gwSetupNote, "err", tt("gwDown")); return; }
+      saveGw(url, code);
+      gwCodeSetup.value = "";
+      showTalk();
+    }).catch(function () {
+      btn.disabled = false;
+      gwNoteSay(gwSetupNote, "err", tt("gwDown"));
+    });
   });
   document.getElementById('talk-gw-test').addEventListener('click', function(){
     testGw(gwUrlSetup.value, gwSetupNote, (gwCodeSetup.value || "").trim() || getGwCode());
