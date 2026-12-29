@@ -2641,6 +2641,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     if (!canSend()) { sheet.hidden = false; updateBrainUI(); return; }
     var bar = msgsEl.querySelector(".resendbar");
     if (bar) bar.parentNode.removeChild(bar);
+    if (typeof isGreeting === "function" && isGreeting(p.text)) { clearPending(); saveJob(null); var ge2 = { role: "model", text: greetingText(), id: newMsgId() }; chatLog.push(ge2); saveChat(); renderEntry(ge2); scrollDown(); return; }
     setPending(p.text);
     turnIsChat = fastLane(p.text);
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
@@ -5329,8 +5330,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      the standard quality-first chain takes over untouched. Build
      requests never enter the fast lane. */
   var FAST_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
-  var FAST_TIMEOUT_MS = 20000;
+  var FAST_TIMEOUT_MS = 8000;
   function looksLikeBuild(text){
+    if (typeof isGreeting === "function" && isGreeting(text)) return false;
     if (!text || text.indexOf("```") >= 0) return true;
     var en = /\b(build|make|create|design|code|develop)\b[\s\S]{0,40}?\b(website|web site|site|webpage|web page|landing page|page|app)\b/i;
     var es = /\b(construye|construir|crea|crear|haz|hacer|dise[ñn]a|dise[ñn]ar|arma|armar|desarrolla|desarrollar)[\s\S]{0,40}?\b(sitio|p[áa]gina|web|app|landing)\b/i;
@@ -6713,7 +6715,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      before starting, and when it runs out the turn ends with the
      plain busy error. Builds keep the existing behavior (no budget):
      a full site legitimately takes minutes. */
-  var CHAT_BUDGET_MS = 60000;
+  var CHAT_BUDGET_MS = 25000;
   var turnStart = 0, turnBudget = 0;
   function turnDeadline(){ return turnBudget ? (turnStart + turnBudget) : 0; }
   function turnExpired(){ return !!turnBudget && (Date.now() - turnStart >= turnBudget); }
@@ -7979,9 +7981,29 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     finishTurn();
   }
 
+  function isGreeting(text){
+    return /^(hi+|hello+|hey+|yo|sup|hola+|buenas|buenos dias|buenas tardes|buenas noches|good morning|good afternoon|good evening|what'?s up|que tal|qué tal)[!.? ]*$/i.test((text||"").trim());
+  }
+  function greetingText(){
+    var greet = brainMode() ? "Hey Seba. Brain mode. Ask me anything, or give me an idea to think through." : tradingMode() ? "Hey Seba. Trading mode. TJR is paper only. Ask me for his proof." : "Hey Seba. Website mode. Tell me the business and city, and I will build it.";
+    if (sebaLang() === "es") greet = "Hola Seba. Estoy aquí. Dime qué necesitas.";
+    return greet;
+  }
+  function answerGreetingNow(text){
+    /* Dec 29: hello waited 63s behind a build/photo turn. Greetings
+       answer instantly in every mode, even while busy, and never
+       start photos or a build. */
+    var entry = { role: "user", text: text, id: newMsgId() };
+    chatLog.push(entry); saveChat(); renderEntry(entry);
+    var ge = { role: "model", text: greetingText(), id: newMsgId() };
+    chatLog.push(ge); saveChat(); renderEntry(ge);
+    inputEl.value = ""; autoGrow(); scrollDown();
+    if (!busy) setPending("");
+  }
   function sendMessage(){
     var text = inputEl.value.trim();
     if (!text) return;
+    if (isGreeting(text)) { answerGreetingNow(text); return; }
     if (busy) { queueMessage(text); return; }
     if (!canSend()) { sheet.hidden = false; updateBrainUI(); return; }
     /* UR1 (Upgrade Round 1, Dec 22, 2026): plan before build
@@ -7999,13 +8021,6 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     renderEntry(chatLog[chatLog.length - 1]);
     inputEl.value = ""; autoGrow();
     scrollDown();
-    if (/^(hi|hello|hey|yo|hola|buenas)[!. ]*$/i.test(text)) {
-      var greet = brainMode() ? "Hey Seba. Brain mode. Ask me anything, or give me an idea to think through." : tradingMode() ? "Hey Seba. Trading mode. TJR is paper only. Ask me for his proof." : "Hey Seba. Website mode. Tell me the business and city, and I will build it.";
-      if (sebaLang() === "es") greet = "Hola Seba. Estoy aquí. Dime qué necesitas.";
-      var ge = { role: "model", text: greet, id: newMsgId() };
-      chatLog.push(ge); saveChat(); renderEntry(ge); scrollDown(); setPending("");
-      return;
-    }
     turnIsChat = fastLane(text);
     qcState = null; nudgeOn = false; nudgedThisTurn = false; buildRetries = 0; capRestarts = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
