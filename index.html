@@ -1531,7 +1531,7 @@ input,textarea,select{font-size:16px !important}
         </div>
         <p class="modenote">Public links only. No login, no personal accounts. If Instagram or TikTok blocks it, paste the caption or send a screenshot instead.</p>
       </div>
-      <div id="bots-row" hidden><div class="trow"><button type="button" class="tchip primary" id="bots-check">Check bots</button><p class="modenote" id="bots-status" role="status">Each bot own drive. Tap Check bots.</p></div></div>
+      <div id="bots-row" hidden><div class="trow"><button type="button" class="tchip primary" id="bots-check">Check bots</button><button type="button" class="tchip" id="hq-update">Update HQ</button><p class="modenote" id="bots-status" role="status">Each bot own drive. Tap Check bots.</p></div></div>
       <div id="tjr-row" hidden>
         <div class="trow">
           <button type="button" class="tchip primary" id="tjr-check">Check TJR</button>
@@ -3665,6 +3665,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     inCard = true;
     try { addBuildCard0(bubbleEl, html, qc); } catch (e) { /* a card build that fails midway must not strand the turn: the settle below still runs */ } finally { inCard = false; }
     recordBatchTrio(html);
+    if (busy && typeof hqAutoUpdate==="function") hqAutoUpdate("Animator finished a website build, waiting Seba test","working","Build ready");
     /* Run 7 (Dec 18, 2026): 4 of 8 builds sat in "Polishing a few details…"
        past the 12-minute cap with a card already on screen (a re-render can
        attach a card to an in-flight build entry while its turn is still in
@@ -8072,7 +8073,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
       if(r.status===401) throw new Error("code");
       if(!r.ok) throw new Error("down");
       return r.json();
-    }).then(function(data){ return done(tjrSummary(data||{})); })
+    }).then(function(data){ var sm=tjrSummary(data||{}); hqAutoUpdate("Animator checked TJR: "+sm.split("\n")[0],"working","Checked TJR"); return done(sm); })
     .catch(function(e){ return done(e&&e.message==="code"?"TJR: access code did not work, so I cannot read his report.":"TJR: could not reach his report right now. Try again in a minute."); });
   }
   function isTJRCheck(text){
@@ -8099,7 +8100,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     });
     return Promise.all(jobs).then(function(lines){
       var text="Bots (each own drive in Seba-brain bots/):\n"+lines.join("\n");
-      if(el)el.textContent=text.replace(/\n/g," "); if(btn)btn.disabled=false; return text;
+      if(el)el.textContent=text.replace(/\n/g," "); if(btn)btn.disabled=false; hqAutoUpdate("Animator checked all bots","working","Checked bots"); return text;
     });
   }
   function isBotsCheck(t){return /\bbots?\b/i.test(t||"")&&/(check|status|working|alive|how|connect|drive)/i.test(t||"");}
@@ -8107,6 +8108,57 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var entry={role:"user",text:text,id:newMsgId()}; chatLog.push(entry); saveChat(); renderEntry(entry);
     inputEl.value=""; autoGrow(); scrollDown();
     checkBots().then(function(summary){var ge={role:"model",text:summary,id:newMsgId()}; chatLog.push(ge); saveChat(); renderEntry(ge); scrollDown();});
+  }
+
+  /* Dec 29: Animator updates HQ himself, sometimes auto.
+     After a job (build, TJR check, bots check) and on a slow
+     heartbeat while open, he posts plain status + log line to
+     the door /hq-status with Seba's saved code. No client
+     private info, generic job words only. Failures queue on
+     this phone and retry next time. Seba can also tap
+     Update HQ or say "update hq". */
+  var HQ_Q="animator_hq_queue_v1", HQ_LAST="animator_hq_last_v1";
+  function hqQueue(){ try{var q=JSON.parse(localStorage.getItem(HQ_Q)||"[]");return Array.isArray(q)?q:[];}catch(e){return[];} }
+  function hqSaveQ(q){ try{localStorage.setItem(HQ_Q,JSON.stringify(q.slice(-20)));}catch(e){} }
+  function hqPost(item){
+    var url=(typeof getGwUrl==="function"&&getGwUrl())||"https://animator-gateway.offscriptclips01.workers.dev";
+    var code=(typeof getGwCode==="function"&&getGwCode())||"";
+    if(!code) return Promise.resolve(false);
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var to=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
+    return fetch(url.replace(/\/+$/,"")+"/hq-status",{method:"POST",signal:ctrl?ctrl.signal:undefined,
+      headers:{"Content-Type":"application/json","X-Access-Code":code},
+      body:JSON.stringify({code:code,source:"animator",at:item.at,
+        animator:{status:item.status,bubble:item.bubble,last_done:item.last_done,last_done_at:item.at,next:item.next||"Waiting Seba test",last_seen:item.at},
+        log:"HQ: "+item.last_done})})
+      .then(function(r){ if(to)clearTimeout(to); return r.ok; })
+      .catch(function(){ if(to)clearTimeout(to); return false; });
+  }
+  function hqAutoUpdate(lastDone,status,bubble,force){
+    var now=Date.now(), last=0;
+    try{last=Number(localStorage.getItem(HQ_LAST)||0);}catch(e){}
+    if(!force && now-last<60000) return Promise.resolve(false);
+    var item={at:new Date(now).toISOString(),last_done:String(lastDone||"Animator checked in").slice(0,160),
+      status:status||"working",bubble:String(bubble||"Ready, waiting Seba test").slice(0,60)};
+    var q=hqQueue(); q.push(item); hqSaveQ(q);
+    var el=document.getElementById("bots-status");
+    return hqPost(item).then(function(ok){
+      if(ok){ hqSaveQ(hqQueue().filter(function(x){return x.at!==item.at;}));
+        try{localStorage.setItem(HQ_LAST,String(now));}catch(e){}
+        if(el&&force)el.textContent="HQ updated: "+item.last_done;
+      } else if(el&&force){ el.textContent="HQ update queued on this phone. Door did not take it yet, will retry."; }
+      return ok;
+    });
+  }
+  function hqFlushQueue(){ var q=hqQueue(); if(!q.length)return; hqPost(q[q.length-1]).then(function(ok){ if(ok)hqSaveQ([]); }); }
+  function isHQUpdate(t){return /\bhq\b/i.test(t||"")&&/(update|post|log|status|tell)/i.test(t||"");}
+  function answerHQNow(text){
+    var entry={role:"user",text:text,id:newMsgId()}; chatLog.push(entry); saveChat(); renderEntry(entry);
+    inputEl.value=""; autoGrow(); scrollDown();
+    hqAutoUpdate("Animator updated HQ when Seba asked","working","HQ updated",true).then(function(ok){
+      var ge={role:"model",text:ok?"HQ updated. Status and log sent through the door.":"HQ update queued on this phone. Door did not take it yet, I retry on my own.",id:newMsgId()};
+      chatLog.push(ge); saveChat(); renderEntry(ge); scrollDown();
+    });
   }
   function isGreeting(text){
     return /^(hi+|hello+|hey+|yo|sup|hola+|buenas|buenos dias|buenas tardes|buenas noches|good morning|good afternoon|good evening|what'?s up|que tal|qué tal)[!.? ]*$/i.test((text||"").trim());
@@ -8131,6 +8183,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var text = inputEl.value.trim();
     if (!text) return;
     if (isGreeting(text)) { answerGreetingNow(text); return; }
+    if (isHQUpdate(text)) { answerHQNow(text); return; }
     if (isBotsCheck(text)) { answerBotsNow(text); return; }
     if (tradingMode() && isTJRCheck(text)) { answerTJRNow(text); return; }
     if (busy) { queueMessage(text); return; }
@@ -8553,7 +8606,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
   document.getElementById('mode-website').addEventListener('click', function(){ setAnimatorMode("website"); });
   document.getElementById('mode-brain').addEventListener('click', function(){ setAnimatorMode("brain"); });
   document.getElementById('mode-trading').addEventListener('click', function(){ setAnimatorMode("trading"); });
-  document.getElementById('tjr-check').addEventListener('click', function(){ checkTJR(); }); document.getElementById('bots-check').addEventListener('click', function(){ checkBots(); }); /* handsWire: safe tap-send, no bot login */ document.querySelectorAll('[data-hands]').forEach(function(btn){btn.addEventListener('click',function(){var i=document.getElementById('tc-input'); if(i){i.value=btn.getAttribute('data-hands'); i.focus(); try{i.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){} i.scrollIntoView({block:'center',behavior:'smooth'});}});});
+  document.getElementById('tjr-check').addEventListener('click', function(){ checkTJR(); }); document.getElementById('bots-check').addEventListener('click', function(){ checkBots(); }); document.getElementById('hq-update').addEventListener('click', function(){ hqAutoUpdate('Animator updated HQ by hand','working','HQ updated',true); }); setTimeout(function(){ hqFlushQueue(); hqAutoUpdate('Animator is open and ready','working','Ready, waiting Seba test'); },4000); setInterval(function(){ if(!document.hidden) hqAutoUpdate('Animator heartbeat, still ready','working','Ready, waiting Seba test'); },900000); /* handsWire: safe tap-send, no bot login */ document.querySelectorAll('[data-hands]').forEach(function(btn){btn.addEventListener('click',function(){var i=document.getElementById('tc-input'); if(i){i.value=btn.getAttribute('data-hands'); i.focus(); try{i.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){} i.scrollIntoView({block:'center',behavior:'smooth'});}});});
   document.getElementById('study-go').addEventListener('click', function(){
     var url = document.getElementById('study-url').value.trim();
     if (!/^https?:\/\//i.test(url)) { alert("Paste a full public link first."); return; }
