@@ -2,13 +2,13 @@
 <html lang="en" data-lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>The Animator</title>
 <meta name="description" content="The Animator: Seba's animation AI. His studio, technique library, job feed and working rules.">
 <meta name="theme-color" content="#141517">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<!-- animator-v-20261229c -->
-<script>try{if(location.search.indexOf("v=20261229c")<0&&sessionStorage.getItem("animator_fresh_c")!=="1"){sessionStorage.setItem("animator_fresh_c","1");location.replace(location.pathname+"?v=20261229c"+location.hash);}}catch(e){}</script>
+<!-- animator-v-20261229j -->
+<script>try{if(location.search.indexOf("v=20261229j")<0&&sessionStorage.getItem("animator_fresh_j")!=="1"){sessionStorage.setItem("animator_fresh_j","1");location.replace(location.pathname+"?v=20261229j"+location.hash);}}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
@@ -479,7 +479,38 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/roof.js?v=2"></script>
 <script src="designs/effects.js?v=2"></script>
 <script src="linebank.js?v=8"></script>
-<style id="brain-usage-css">#brain-usage{display:flex;align-items:center;gap:8px;min-height:28px;margin:6px 2px 2px;font-size:12px;color:var(--muted,#8a8f98)}#brain-usage .bu-bar{flex:1;height:5px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}#brain-usage .bu-fill{height:100%;width:0;background:#d8a33a;border-radius:99px;transition:width .3s}#brain-usage b{color:inherit;font-weight:600;white-space:nowrap}</style></head>
+<style id="brain-usage-css">#brain-usage{display:flex;align-items:center;gap:8px;min-height:28px;margin:6px 2px 2px;font-size:12px;color:var(--muted,#8a8f98)}#brain-usage .bu-bar{flex:1;height:5px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}#brain-usage .bu-fill{height:100%;width:0;background:#d8a33a;border-radius:99px;transition:width .3s}#brain-usage b{color:inherit;font-weight:600;white-space:nowrap}</style>
+<style id="phone-app-v2">
+html{touch-action:pan-y;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{touch-action:pan-y;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+input,textarea,select{font-size:16px!important}
+#hands-row,#tjr-row{display:none!important}
+#tc-copy,#tc-clear,#tc-refresh{display:none!important}
+@media(max-width:760px){
+ :root{--head-h:52px;--bar-h:calc(58px + env(safe-area-inset-bottom))}
+ .appbar{height:52px;padding:0 14px}.bname{font-size:17px}.bsub{display:none}.mark svg{width:24px;height:24px}
+ .tabs{padding:4px 10px env(safe-area-inset-bottom)}
+ .tabs button[data-tab="studio"],.tabs button[data-tab="library"],.tabs button[data-tab="jobs"],.tabs button[data-tab="rules"]{display:none!important}
+ .tabs button{flex:1;border-radius:14px}
+ .tabs button[data-tab="talk"]{order:-1}
+ main{padding-top:52px!important}
+ .modetoggle{position:sticky;top:58px;z-index:40;margin:8px auto 6px;width:calc(100% - 24px);padding:3px}
+ .modetoggle button{min-height:36px;padding:7px 4px;font-size:13px}
+ .modetoggle button svg{width:15px;height:15px;vertical-align:-3px}
+ #brain-usage{width:calc(100% - 24px);margin:0 auto 4px;font-size:11px;opacity:.85}
+ #bu-note{display:none}
+ #talk-chat .trow:has(#tc-settings){justify-content:flex-end;margin:0 12px;min-height:0}
+ #tc-settings{border:0;background:transparent;color:var(--mut);padding:4px 6px;font-size:12px;min-height:28px}
+ .tmsgs{padding-bottom:12px}
+ .tcomposer{position:sticky;bottom:calc(var(--bar-h) + 6px);z-index:45;margin:6px 10px;border-radius:26px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+ #tc-input{font-size:16px!important;line-height:1.35}
+ .bubble,.msg{max-width:88%}
+ .tsendbtn svg{display:block!important;fill:#141517!important;color:#141517!important}.tsendbtn::before{display:none!important}#talk-chat{display:flex;flex-direction:column;min-height:calc(100dvh - 170px)}.tmsgs{flex:1}.tsyncfail{margin:4px 12px!important;padding:6px 10px!important;font-size:12px!important;border-radius:12px!important}
+ [data-screen="talk"]>.kick,[data-screen="talk"]>.big{display:none!important}.tsendbtn{color:#141517!important;background:#eceef0!important}.tcomposer{background:rgba(28,29,32,.96)!important;padding:6px!important}
+ .appbar{height:52px!important}.bsub{display:none!important}.tsettings:has(#talk-xfer-in){display:none!important}main{padding-top:52px!important}
+}
+</style>
+</head>
 <body>
 
 <header class="appbar">
@@ -4886,7 +4917,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var hr = document.getElementById("hands-row"); if (hr) hr.hidden = brainMode();
     if (brainMode() && typeof brainAutoCheck === "function") brainAutoCheck();
     var inp = document.getElementById("tc-input");
-    if (inp) inp.placeholder = brainMode() ? "Ask me anything, talk ideas..." : tradingMode() ? "Ask about TJR proof..." : (inp.getAttribute("data-ph-en") || inp.placeholder);
+    if (inp) inp.placeholder = brainMode() ? "Message Animator..." : tradingMode() ? "Chart, TJR, or trade plan..." : (inp.getAttribute("data-ph-en") || inp.placeholder);
   }
   function gwMessages(){
     var msgs = [];
@@ -4917,17 +4948,18 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     }
     if (tradingMode() && !contState && !nudgeOn) {
       for (var tm = msgs.length - 1; tm >= 0; tm--) if (msgs[tm].role === "user") {
-        msgs[tm] = { role: "user", content: msgs[tm].content + "\n\n[TRADING MODE: TJR coach and proof only. Paper/practice only, NEVER Apex, never Seba live account, never place or tell Seba to place a live trade. Talk plain: money, TJR mistakes, fixing or asking Jarvis, what was learned. No levels or chart detail unless Seba asks. Do NOT build a website.]" };
+        msgs[tm] = { role: "user", content: msgs[tm].content + "\n\n[TRADING MODE: TJR coach and proof only. Paper/practice only, NEVER Apex, never Seba live account, never place or tell Seba to place a live trade. Talk plain: money, TJR mistakes, fixing or asking Charizard, what was learned. No levels or chart detail unless Seba asks. Do NOT build a website.]" };
         break;
       }
     }
     if (brainMode() && !contState && !nudgeOn) {
       for (var bm = msgs.length - 1; bm >= 0; bm--) if (msgs[bm].role === "user") {
-        msgs[bm] = { role: "user", content: msgs[bm].content + "\n\n[BRAIN MODE: Rules: short plain words, one topic, headline first, no em dashes, never say fixed before Seba test passes, proof before done (show what was checked), never send links in outreach, never post without permission, paper only trading, never Apex. Pending today: Wave 2 DMs, Apex screenshot, HQ iPhone test, PC folder Kendall fix, Tuesday leads 3PM.  Answer as a normal conversation. Answer the question, talk through ideas, help Seba think like Jarvis or Claude would. Do NOT build a website, do NOT send site-json or html, do NOT start a build. Keep it short, plain words, headline first. Scope stays: websites, animations, making things look nice, TikTok/Reels edits, realistic pictures/videos, plus normal conversation.]" };
+        msgs[bm] = { role: "user", content: msgs[bm].content + "\n\n[BRAIN MODE: Rules: short plain words, one topic, headline first, no em dashes, never say fixed before Seba test passes, proof before done (show what was checked), never send links in outreach, never post without permission, paper only trading, never Apex. Pending: Wave2 5pm, samples approval, Vertex, sebasites PC folder.  Answer as a normal conversation. Answer the question, talk through ideas, help Seba think like Charizard or Claude would. Do NOT build a website, do NOT send site-json or html, do NOT start a build. Keep it short, plain words, headline first. Scope stays: websites, animations, making things look nice, TikTok/Reels edits, realistic pictures/videos, plus normal conversation.]" };
         break;
       }
     }
     if (shopLead()) { while (msgs.length && msgs[msgs.length - 1].role === "assistant") msgs.pop(); msgs.push({ role: "assistant", content: leadTool().lead(sebaSaid().said) }); }
+    if (!contState && !nudgeOn) { for (var cb = msgs.length - 1; cb >= 0; cb--) if (msgs[cb].role === "user") { msgs[cb] = { role: "user", content: msgs[cb].content + "\n\n" + "[SEBA FULL BRAIN Dec29: You are Animator, Seba's own AI. Charizard operator, Claude help, TJR bot separate. Talk short chunked headline first one topic basic words his language no em dashes no code. Seba not tester, proof before done, never fixed before his test, basic rebuilt. Seba: Sebastian Prince, Broward, WRG private never prospect/material, ADHD, taste clean thin luxury less text big tappable animated, hates messy/long captions/waiting. Projects websites+trading only, make money free routes name cost first. Seba Sites: no/bad-site businesses, click bio links, pricing 299+49 / 999 or 499+79.99 / custom 2499.99 / social 79.99 add 249.99-399.99, client own Stripe, white/gray/charcoal DM Serif, never mention AI/fake reviews, samples Seba first private real photos, NEVER outreach links, DMs 12/day different 1 observation no link/price sample-ready only approved else ask-first, warning stop, posting Seba himself captions way short. Websites: short phone+PC 390 no overflow prices bottom EN/ES strict spans, Nivel/Mallie bar, preview publish only Seba picks end publish yet or changes. Reels: hook 1s result first site in use cuts 1.5-3s big captions loud sound payoff Comment site, cover hook, never post without permission, ask raw video if missing give script/shotlist/caption. Trading Seba paper only Apex closed no eval push: 1H bias 5m zone bounce 2+ confluences CISD after rejection 1 micro stop48 target1 max2 -200/+200 flat no chase conditional plan dollars, NO TRADE ok, chart needs screenshot/price never invent levels. TJR paper 50k separate notify entry no verdict before60 Lucid proof+yes never mix. Daily 9:05 check 11:22 DM 12 replies 3 samples 4:15 TJR 5 DM 8 HQ 10 study; auto bots/HQ short summary. Never accounts/DM/post/pay/trade/secrets yourself draft Seba taps. GitHub no direct push queue door status. State: Wave1 sent Wave2 5pm samples Turtle/Lion/Tradition approval, Vertex pending, sebasites Kendall+Stripe broken PC folder needed.]" }; break; } }
     /* SPEED-FIX: never send whole history. Last 12 only, old
        site blocks truncated, newest ask kept whole. This was
        the main slowdown as chats grew. */
@@ -9163,5 +9195,15 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
  }
  render(); setInterval(render,60000);
 })();
-</script></body>
+</script><script id="phone-app-v2-js">
+(function(){
+ ["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();},{passive:false});});
+ document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
+ document.addEventListener("dblclick",function(e){e.preventDefault();},{passive:false});
+ document.addEventListener("wheel",function(e){if(e.ctrlKey)e.preventDefault();},{passive:false});
+ function openTalk(){ if(window.innerWidth<=760 && !location.hash){ var b=document.querySelector('[data-tab="talk"]'); if(b && !b.classList.contains("on")) b.click(); } }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(openTalk,60);}); else setTimeout(openTalk,60);
+})();
+</script>
+</body>
 </html>
