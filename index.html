@@ -479,7 +479,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/roof.js?v=2"></script>
 <script src="designs/effects.js?v=2"></script>
 <script src="linebank.js?v=8"></script>
-</head>
+<style id="brain-usage-css">#brain-usage{display:flex;align-items:center;gap:8px;min-height:28px;margin:6px 2px 2px;font-size:12px;color:var(--muted,#8a8f98)}#brain-usage .bu-bar{flex:1;height:5px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}#brain-usage .bu-fill{height:100%;width:0;background:#d8a33a;border-radius:99px;transition:width .3s}#brain-usage b{color:inherit;font-weight:600;white-space:nowrap}</style></head>
 <body>
 
 <header class="appbar">
@@ -1523,6 +1523,7 @@ input,textarea,select{font-size:16px !important}
         <button type="button" id="mode-trading" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span class="en">Trading</span><span class="es">Trading</span></button>
         <button type="button" id="mode-brain" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 4v16M12 7c-1.8-2-5-2.4-7-.8C3.2 7.7 3.4 10.4 5 11.6c-1.4 1.6-1.2 4.2.6 5.5 1.9 1.4 4.7.8 6.4-1.1M12 7c1.8-2 5-2.4 7-.8 1.8 1.5 1.6 4.2 0 5.4 1.4 1.6 1.2 4.2-.6 5.5-1.9 1.4-4.7.8-6.4-1.1"/></svg><span class="en">Brain</span><span class="es">Usar el cerebro</span></button>
       </div>
+      <div id="brain-usage" role="status" title="Estimate only. The door does not give a real quota number."><span>Brain usage</span><div class="bu-bar"><div class="bu-fill" id="bu-fill"></div></div><b id="bu-pct">est. 0%</b><span id="bu-note">today, PC-offline brain</span></div>
       <p class="modenote" id="mode-note"><span class="en">Websites builds. Trading is TJR coach and proof only, never Apex. Brain answers, ideas and study links.</span><span class="es">Modo sitio construye. Modo cerebro responde preguntas y habla ideas, sin construir.</span></p>
       <div id="study-row" hidden>
         <div class="trow">
@@ -8995,5 +8996,43 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
 </script>
 <script src="look.js?v=2"></script> <!-- Stage look, Dec 23 -->
 <script src="trade.js?v=4"></script> <!-- Trading tab, Dec 23 -->
-</body>
+<script id="brain-usage-js">
+/* Dec 29 Seba: usage % for the cloud brain used when PC is offline.
+   HONEST ESTIMATE: door/provider gives no real quota number, so count
+   this phone's brain sends today vs a safe 200 sends/day budget. */
+(function(){
+ var KEY="animator_brain_usage_v1", BUDGET=200;
+ function day(){ try{return new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){return new Date().toISOString().slice(0,10);} }
+ function load(){ var d={day:day(),sends:0,chars:0}; try{var x=JSON.parse(localStorage.getItem(KEY)||"null"); if(x&&x.day===d.day){d.sends=+x.sends||0;d.chars=+x.chars||0;}}catch(e){} return d; }
+ function save(d){ try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){} }
+ function pct(d){ return Math.min(100,Math.round(d.sends/BUDGET*100)); }
+ function render(){
+   var d=load(),p=pct(d);
+   var f=document.getElementById("bu-fill"),t=document.getElementById("bu-pct"),n=document.getElementById("bu-note"),s=document.getElementById("bu-settings");
+   if(f)f.style.width=p+"%";
+   if(t)t.textContent="est. "+p+"%";
+   if(n)n.textContent=d.sends+"/"+BUDGET+" sends today";
+   if(s)s.textContent="Brain usage est. "+p+"% today ("+d.sends+" of "+BUDGET+" safe sends, about "+Math.round(d.chars/4).toLocaleString()+" tokens sent). Estimate only: the door gives no real quota. Resets midnight ET. Counts this phone only.";
+ }
+ window.animatorBrainUsage=function(){var d=load();return{percent:pct(d),sends:d.sends,budget:BUDGET,estimate:true};};
+ var oldFetch=window.fetch;
+ if(oldFetch&&!window.__buWrapped){ window.__buWrapped=true;
+   window.fetch=function(url,opts){
+     try{
+       var u=String(url&&url.url?url.url:url||""), m=((opts&&opts.method)||(url&&url.method)||"GET").toUpperCase();
+       if(m==="POST"&&/\/(chat|jobs)(\?|$)/.test(u)){
+         var d=load(); d.sends++; d.chars+=String((opts&&opts.body)||"").length; save(d); render();
+       }
+     }catch(e){}
+     return oldFetch.apply(this,arguments);
+   };
+ }
+ /* settings detail line */
+ var sheet=document.getElementById("tc-sheet");
+ if(sheet&&!document.getElementById("bu-settings")){
+   var p=document.createElement("p"); p.id="bu-settings"; p.className="keynote"; sheet.insertBefore(p,sheet.firstChild.nextSibling);
+ }
+ render(); setInterval(render,60000);
+})();
+</script></body>
 </html>
