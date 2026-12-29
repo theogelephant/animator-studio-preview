@@ -6596,7 +6596,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var bar = '<style>.pbar-heal{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;gap:8px}@media(min-width:900px){.pbar-heal{display:none}}.pbar-heal a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font:600 15px/1 system-ui,sans-serif}</style>' +
       '<nav class="pbar-heal" aria-label="Quick actions"><a href="' + telHref + '" data-en="Call now" data-es="Llamar ahora">Call now</a>' +
       (/\bid\s*=\s*"contact"/i.test(html) ? '<a href="#contact" data-en="Book" data-es="Reservar">Book</a>' : "") + "</nav>";
-    if (/<\/body\s*>/i.test(html)) return html.replace(/<\/body\s*>(?![\s\S]*<\/body)/i, bar + "<script>document.querySelectorAll("[data-hands]").forEach(function(b){b.onclick=function(){var i=document.getElementById("tc-input");if(i){i.value=b.getAttribute("data-hands");i.focus();}}});</script></body>");
+    if (/<\/body\s*>/i.test(html)) return html.replace(/<\/body\s*>(?![\s\S]*<\/body)/i, bar + "</body>");
     return html + bar;
   }
   /* R35-END stickyheal */
