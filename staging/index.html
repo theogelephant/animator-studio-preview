@@ -3663,7 +3663,95 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     while (list.length > 8) list.shift();
     try { localStorage.setItem(BATCH_TRIO_LS, JSON.stringify(list)); } catch (e) {}
   }
+
+  /* Bilingual strict span separation (Dec 29, 2026, Animator's own
+     system-logic fix): generated sites carried EN/ES as data-en/data-es
+     attributes and a script swapped textContent on toggle. That mixes:
+     visible text starts English even on a Spanish-default site, a swap
+     wipes nested markup, and anything the swap misses stays in the wrong
+     language. Delivered sites now carry strict spans only:
+     <span class="en">..</span><span class="es">..</span> with CSS keyed
+     on html[data-lang], exactly like this app's own UI. The checker still
+     judges the internal data-attribute build before the card; every card
+     (preview, publish, private link, versions) reads this span version.
+     Attributes that cannot hold spans (alt, aria-label, title, option,
+     input) keep their pair and the injected sync script swaps those. */
+  function spanSeparate(html){
+    if (!html || !/data-(en|es)=/.test(html)) return html;
+    try {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var root = doc.documentElement;
+      if (!root || !doc.body) return html;
+      var def = root.getAttribute("lang") === "es" ? "es" : "en";
+      root.setAttribute("lang", def);
+      root.setAttribute("data-lang", def);
+      function mkSpan(cls, text, kinetic){
+        var sp = doc.createElement("span");
+        sp.className = cls;
+        sp.setAttribute("lang", cls);
+        if (kinetic) {
+          String(text || "").split(" ").forEach(function (w, i, arr) {
+            var outer = doc.createElement("span"); outer.className = "w";
+            var inner = doc.createElement("span"); inner.setAttribute("style", "--i:" + i);
+            inner.textContent = w; outer.appendChild(inner); sp.appendChild(outer);
+            if (i < arr.length - 1) sp.appendChild(doc.createTextNode(" "));
+          });
+        } else sp.textContent = text || "";
+        return sp;
+      }
+      /* title: spans cannot live in <title>; park the pair in hidden
+         spans in head and let the sync script set document.title */
+      var title = doc.querySelector("title[data-en], title[data-es]");
+      if (title) {
+        var ten = title.getAttribute("data-en") || title.textContent || "";
+        var tes = title.getAttribute("data-es") || ten;
+        title.removeAttribute("data-en"); title.removeAttribute("data-es");
+        title.textContent = def === "es" ? tes : ten;
+        [["en", ten], ["es", tes]].forEach(function (pr) {
+          var h = doc.createElement("span");
+          h.className = pr[0]; h.setAttribute("lang", pr[0]);
+          h.setAttribute("data-title-lang", pr[0]); h.hidden = true; h.setAttribute("style", "display:none!important");
+          h.textContent = pr[1]; doc.head.appendChild(h);
+        });
+      }
+      var els = Array.prototype.slice.call(doc.querySelectorAll("[data-en], [data-es]"));
+      els.reverse(); /* deepest last in document order first: nested pairs convert before parents */
+      els.forEach(function (e) {
+        var tag = (e.tagName || "").toLowerCase();
+        if (tag === "option" || tag === "optgroup" || tag === "input" || tag === "textarea" || tag === "title") return;
+        var en = e.getAttribute("data-en"), es = e.getAttribute("data-es");
+        if (en == null && es == null) return;
+        if (en == null) en = es;
+        if (es == null) es = en;
+        var kinetic = e.hasAttribute("data-kinetic");
+        e.removeAttribute("data-en"); e.removeAttribute("data-es");
+        e.textContent = "";
+        e.appendChild(mkSpan("en", en, kinetic));
+        e.appendChild(mkSpan("es", es, kinetic));
+      });
+      var style = doc.createElement("style");
+      style.setAttribute("data-span-lang", "1");
+      style.textContent = 'html[data-lang="en"] .es{display:none!important}html[data-lang="es"] .en{display:none!important}';
+      doc.head.appendChild(style);
+      var script = doc.createElement("script");
+      script.setAttribute("data-span-lang", "1");
+      script.textContent = "(function(){var d=document,r=d.documentElement;" +
+        "function sync(l){l=l==='es'?'es':'en';if(r.getAttribute('data-lang')!==l)r.setAttribute('data-lang',l);if(r.lang!==l)r.lang=l;" +
+        "var t=d.querySelector('[data-title-lang=\"'+l+'\"]');if(t)d.title=t.textContent;" +
+        "d.querySelectorAll('[data-'+l+'-alt]').forEach(function(e){e.alt=e.getAttribute('data-'+l+'-alt');});" +
+        "d.querySelectorAll('[data-'+l+'-aria]').forEach(function(e){e.setAttribute('aria-label',e.getAttribute('data-'+l+'-aria'));});" +
+        "d.querySelectorAll('[data-'+l+'-placeholder]').forEach(function(e){e.placeholder=e.getAttribute('data-'+l+'-placeholder');});" +
+        "d.querySelectorAll('option[data-'+l+'],input[data-'+l+'],textarea[data-'+l+']').forEach(function(e){var v=e.getAttribute('data-'+l);if(e.tagName==='OPTION')e.textContent=v;else if(e.type==='button'||e.type==='submit')e.value=v;});" +
+        "d.querySelectorAll('.lang button,[data-l]').forEach(function(b){if(b.getAttribute('data-l'))b.setAttribute('aria-pressed',b.getAttribute('data-l')===l?'true':'false');});}" +
+        "sync(r.getAttribute('data-lang')||r.lang);" +
+        "d.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-l]');if(b)sync(b.getAttribute('data-l'));});" +
+        "new MutationObserver(function(){var l=r.lang==='es'?'es':'en';if(r.getAttribute('data-lang')!==l)sync(l);}).observe(r,{attributes:true,attributeFilter:['lang']});})();";
+      doc.body.appendChild(script);
+      return "<!DOCTYPE html>\n" + root.outerHTML;
+    } catch (e) { return html; }
+  }
   function addBuildCard(bubbleEl, html, qc){
+    html = spanSeparate(html);
     inCard = true;
     try { addBuildCard0(bubbleEl, html, qc); } catch (e) { /* a card build that fails midway must not strand the turn: the settle below still runs */ } finally { inCard = false; }
     recordBatchTrio(html);
@@ -4375,8 +4463,8 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
   function isDemoAsk(){ return /(^|[^a-z\u00e0-\u00ff])(demos?|samples?|fake|practice|pruebas?|ejemplos?|muestras?|de mentira)([^a-z\u00e0-\u00ff]|$)/i.test(sebaSaid().said || ""); }
   function runtimeNotes(){
     var n = "";
-    if (sebaLang() === "es") n += "\n\nRuntime note: Seba wrote his last message in Spanish. Talk to him in Spanish. A new website opens in Spanish first (lang_default \"es\"), and stays bilingual EN/ES: in every site text \"en\" is plain English and \"es\" is Spanish. Never put Spanish in \"en\".";
-    else n += "\n\nRuntime note: Seba wrote his last message in English. Talk to him in English. A new website opens in English first (lang_default \"en\"), and stays bilingual EN/ES: in every site text \"en\" is plain English and \"es\" is natural Latin American Spanish.";
+    if (sebaLang() === "es") n += "\n\nRuntime note: Seba wrote his last message in Spanish. Talk to him in Spanish. A new website opens in Spanish first (lang_default \"es\"), and stays bilingual EN/ES: in every site text \"en\" is plain English and \"es\" is Spanish. Never put Spanish in \"en\". Bilingual visible text is strict span separation only: <span class=\"en\">English</span><span class=\"es\">Spanish</span> with CSS html[data-lang] hiding the other language. Never data-en/data-es attributes for visible text, never both languages in one span or one string.";
+    else n += "\n\nRuntime note: Seba wrote his last message in English. Talk to him in English. A new website opens in English first (lang_default \"en\"), and stays bilingual EN/ES: in every site text \"en\" is plain English and \"es\" is natural Latin American Spanish. Bilingual visible text is strict span separation only: <span class=\"en\">English</span><span class=\"es\">Spanish</span> with CSS html[data-lang] hiding the other language. Never data-en/data-es attributes for visible text, never both languages in one span or one string.";
     /* a store with a product list: only the store note, the other notes are for sites that sell services (Claude, Dec 24, 2026) */
     if (window.AnimatorShop && templateTurn() && AnimatorShop.wants(sebaSaid().said)) return n + AnimatorShop.note(sebaSaid().said);
     if (photoToolOn() && window.AnimatorTemplates && templateTurn()) n += "\n\nRuntime note: photos in TEMPLATE MODE: do NOT send [PHOTO: ...] lines and do not wait for photos. Put a \"search\" in each photo field of the site-json block (3 to 6 plain words naming what the picture shows, the trade's own subject). The app finds the real photos itself.";
