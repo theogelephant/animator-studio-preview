@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>The Animator</title>
 <meta name="description" content="The Animator: Seba's animation AI. His studio, technique library, job feed and working rules.">
-<meta name="theme-color" content="#1c1d20">
+<meta name="theme-color" content="#141517">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
@@ -225,6 +225,7 @@ main{padding-top:var(--head-h);min-height:100svh}
 .trow{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 14px}
 .tchip{border:1px solid var(--line2);background:var(--ch2);color:var(--txt);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:600}
 .tchip.primary{background:#eceef0;color:#141517;border-color:#eceef0}
+.modetoggle{display:flex;gap:6px;background:var(--ch2);border:1px solid var(--line2);border-radius:999px;padding:4px;margin:2px 0 10px;max-width:520px}.modetoggle button{flex:1;border:0;background:transparent;color:var(--txt);border-radius:999px;padding:11px 8px;font-size:14px;font-weight:700;min-height:44px}.modetoggle button.on{background:#eceef0;color:#141517}.modenote{font-size:12.5px;opacity:.75;margin:0 0 12px}.tchip.callon{background:#b91c1c;color:#fff;border-color:#b91c1c}
 .tchip svg{width:14px;height:14px;vertical-align:-2px;margin-right:6px}
 a.tchip{text-decoration:none;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding-top:7px;padding-bottom:8px}
 a.tchip .tsub{font-size:10.5px;font-weight:500;opacity:.65}
@@ -351,7 +352,30 @@ input,textarea,select{font-size:16px !important}
 .so-formrow{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
 </style>
 <link rel="stylesheet" href="look.css?v=1"> <!-- Stage look, Dec 23 -->
-<link rel="stylesheet" href="trade.css?v=3"> <!-- TJR Trading tab, live since Seba's yes, Dec 25 -->
+<link rel="stylesheet" href="trade.css?v=3"> <!-- Trading tab, Dec 23 -->
+<style id="thin-fix-dec29">
+*{max-width:100%} html,body{overflow-x:hidden!important}
+.screen{padding-left:14px!important;padding-right:14px!important}
+.modetoggle{display:flex!important;width:100%!important;max-width:100%!important;height:38px!important;padding:3px!important;gap:3px!important;border-radius:999px!important;overflow:hidden!important}
+.modetoggle button{flex:1 1 0!important;min-width:0!important;height:32px!important;min-height:32px!important;padding:0 4px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;font-size:13px!important;line-height:1!important;white-space:nowrap!important;border-radius:999px!important}
+.modetoggle button svg{width:15px!important;height:15px!important;flex:0 0 15px!important}
+.modenote{font-size:12px!important;line-height:1.4!important;margin:6px 2px 8px!important}
+#study-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 0 6px!important}
+#study-url{flex:1 1 auto!important;min-width:0!important;width:auto!important;height:38px!important;min-height:38px!important;padding:0 11px!important;border-radius:999px!important;font-size:16px!important}
+#study-go{flex:0 0 auto!important;height:38px!important;padding:0 13px!important;font-size:13px!important;border-radius:999px!important;white-space:nowrap!important}
+.trow .tchip{height:32px!important;padding:0 11px!important;font-size:12.5px!important;display:inline-flex!important;align-items:center!important}
+.trow .tchip svg{width:13px!important;height:13px!important}
+.tcomposer{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center!important;width:100%!important}
+.tcomposer textarea{flex:1 1 auto!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:9px 11px!important;border-radius:999px!important}
+.tattachbtn,.tsendbtn{flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.tattachbtn svg,.tsendbtn svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
+.tmsgs{max-width:100%!important;overflow-x:hidden!important}
+#talk-chat>.modetoggle,#talk-chat>.modenote,#talk-chat>#study-row{width:calc(100% - 28px)!important;max-width:640px!important;margin-left:auto!important;margin-right:auto!important}
+#talk-chat>.tcomposer{width:calc(100% - 28px)!important;max-width:640px!important}
+.tsendbtn svg{display:none!important}
+.tsendbtn::before{width:18px!important;height:18px!important}
+@media(max-width:480px){.screen h2.big{font-size:32px!important}.hero{min-height:240px!important;padding:34px 16px!important}.hero h1{font-size:48px!important}}
+</style>
 <script src="checker.js?v=4"></script>
 <script src="templates.js"></script>
 <!-- Claude, Dec 23: trade designs (Seba-brain animator/designs). A build for one of these trades is drawn with its design; every other trade keeps the templates. -->
@@ -1487,6 +1511,19 @@ input,textarea,select{font-size:16px !important}
 
     <!-- live chat: shown once a key is saved -->
     <div id="talk-chat" hidden>
+      <div class="modetoggle" role="group" aria-label="Animator mode">
+        <button type="button" id="mode-website" class="on" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg><span class="en">Websites</span><span class="es">Crear un sitio web</span></button>
+        <button type="button" id="mode-trading" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span class="en">Trading</span><span class="es">Trading</span></button>
+        <button type="button" id="mode-brain" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 4v16M12 7c-1.8-2-5-2.4-7-.8C3.2 7.7 3.4 10.4 5 11.6c-1.4 1.6-1.2 4.2.6 5.5 1.9 1.4 4.7.8 6.4-1.1M12 7c1.8-2 5-2.4 7-.8 1.8 1.5 1.6 4.2 0 5.4 1.4 1.6 1.2 4.2-.6 5.5-1.9 1.4-4.7.8-6.4-1.1"/></svg><span class="en">Brain</span><span class="es">Usar el cerebro</span></button>
+      </div>
+      <p class="modenote" id="mode-note"><span class="en">Websites builds. Trading is TJR coach and proof only, never Apex. Brain answers, ideas and study links.</span><span class="es">Modo sitio construye. Modo cerebro responde preguntas y habla ideas, sin construir.</span></p>
+      <div id="study-row" hidden>
+        <div class="trow">
+          <input class="talkbox" id="study-url" type="url" placeholder="Paste Instagram, TikTok or website link to study" aria-label="Link to study" style="flex:1;min-width:200px">
+          <button type="button" class="tchip primary" id="study-go">Study link</button>
+        </div>
+        <p class="modenote">Public links only. No login, no personal accounts. If Instagram or TikTok blocks it, paste the caption or send a screenshot instead.</p>
+      </div>
       <div class="trow">
         <button type="button" class="tchip" id="tc-copy"><span class="en">Copy chat</span><span class="es">Copiar chat</span></button>
         <button type="button" class="tchip" id="tc-clear"><span class="en">Clear chat</span><span class="es">Borrar chat</span></button>
@@ -1692,16 +1729,15 @@ input,textarea,select{font-size:16px !important}
           </div>
           <p class="tnote2"><span class="en">GitHub Pages can take about a minute to show it.</span><span class="es">GitHub Pages puede tardar un minuto en mostrarlo.</span></p>
         </div>
-      </div>
-      <div class="tmsgs" id="tc-msgs" aria-live="polite"></div>
+      </div>      <div class="tmsgs" id="tc-msgs" aria-live="polite"></div>
       <div class="ttyping" id="tc-typing" aria-hidden="true"><span></span><span></span><span></span><span class="tstatus" id="tc-status"></span></div>
       <div class="tupchips" id="tc-upchips" hidden></div>
       <form class="tcomposer" id="tc-form">
-        <button type="button" class="tattachbtn" id="tc-attach" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>
+        <button type="button" class="tattachbtn" id="tc-attach" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
         <input type="file" id="tc-upfile" accept="image/*" multiple hidden>
         <button type="button" class="tattachbtn tmicbtn" id="tc-mic" aria-label="Voice dictation" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
-        <textarea id="tc-input" rows="1" data-ph-en="Message the Animator..." data-ph-es="Escríbele al Animator..." placeholder="Message the Animator..." aria-label="Message the Animator"></textarea>
-        <button type="submit" class="tsendbtn" id="tc-send"><span class="en">Send</span><span class="es">Enviar</span></button>
+        <textarea id="tc-input" rows="1" data-ph-en="Message Animator..." data-ph-es="Mensaje al Animator..." placeholder="Message Animator..." aria-label="Message the Animator"></textarea>
+        <button type="submit" class="tsendbtn" id="tc-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg></button>
       </form>
       <div class="tsyncfail" id="tc-syncfail" hidden>
         <span id="tc-syncfail-txt">Sync failed</span>
@@ -2192,12 +2228,16 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function gwConfigured(){ return !!(getGwUrl() && getGwCode()); }
   function chatMode(){ return gwConfigured() ? "gateway" : "direct"; }
   function canSend(){ return gwConfigured() || hasCurrentKey(); }
+  /* Dec 28 (Seba): separate file per mode, no mixing.
+     animator_chat_website_v1 / _trading_v1 / _brain_v1 */
+  function modeKey(){ var m="website"; try{ m=localStorage.getItem("animator_mode_v1")||"website"; }catch(e){} return "animator_chat_"+m+"_v1"; }
   var chatLog = [];
   try {
-    var raw = localStorage.getItem(LS_CHAT);
+    if (!localStorage.getItem("animator_chat_website_v1") && localStorage.getItem(LS_CHAT)) localStorage.setItem("animator_chat_website_v1", localStorage.getItem(LS_CHAT));
+    var raw = localStorage.getItem(modeKey());
     if (raw) { var parsed = JSON.parse(raw); if (Object.prototype.toString.call(parsed) === "[object Array]") chatLog = parsed; }
   } catch (e) { chatLog = []; }
-  function saveChat(){ try { localStorage.setItem(LS_CHAT, JSON.stringify(chatLog.slice(-80))); } catch (e) {} }
+  function saveChat(){ try { localStorage.setItem(modeKey(), JSON.stringify(chatLog.slice(-80))); } catch (e) {} }
 
   /* ---------- interrupted-send recovery ----------
      A send stamps a pending marker next to the history. A finished turn
@@ -4679,6 +4719,31 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   function leadTool(){ if (contState || !templateTurn()) return null; var said = sebaSaid().said; return window.AnimatorShop && AnimatorShop.wants(said) ? AnimatorShop : window.AnimatorFilm && AnimatorFilm.wants && AnimatorFilm.wants(said) ? AnimatorFilm : null; }
   function shopLead(){ return !!leadTool(); }
   function shopText(t){ var L = leadTool(); return L ? L.join(t) : t; }
+  /* Dec 28, 2026 (Seba): top mode toggle, preview/test copy.
+     Website = build flow. Brain = normal conversation, answers
+     and ideas like Jarvis/Claude, never triggers a build. */
+  var animatorMode = "website";
+  try { var _m0 = localStorage.getItem("animator_mode_v1"); if (_m0 === "brain" || _m0 === "trading") animatorMode = _m0; } catch (e) {}
+  function brainMode(){ return animatorMode === "brain"; }
+  function tradingMode(){ return animatorMode === "trading"; }
+  function chatOnlyMode(){ return brainMode() || tradingMode(); }
+  function setAnimatorMode(m){
+    var prevMode = animatorMode;
+    animatorMode = (m === "brain" || m === "trading") ? m : "website";
+    if (prevMode !== animatorMode && typeof saveChat === "function") {
+      try { localStorage.setItem("animator_chat_" + prevMode + "_v1", JSON.stringify(chatLog.slice(-80))); } catch (e) {}
+      try { chatLog = JSON.parse(localStorage.getItem("animator_chat_" + animatorMode + "_v1") || "[]"); } catch (e) { chatLog = []; }
+      if (typeof renderChat === "function") renderChat();
+    }
+    try { localStorage.setItem("animator_mode_v1", animatorMode); } catch (e) {}
+    var w = document.getElementById("mode-website"), b = document.getElementById("mode-brain"), tr = document.getElementById("mode-trading");
+    if (w) { w.classList.toggle("on", animatorMode === "website"); w.setAttribute("aria-pressed", String(animatorMode === "website")); }
+    if (b) { b.classList.toggle("on", brainMode()); b.setAttribute("aria-pressed", String(brainMode())); }
+    if (tr) { tr.classList.toggle("on", tradingMode()); tr.setAttribute("aria-pressed", String(tradingMode())); }
+    var sr = document.getElementById("study-row"); if (sr) sr.hidden = !brainMode();
+    var inp = document.getElementById("tc-input");
+    if (inp) inp.placeholder = brainMode() ? "Ask me anything, talk ideas..." : tradingMode() ? "Ask about TJR proof..." : (inp.getAttribute("data-ph-en") || inp.placeholder);
+  }
   function gwMessages(){
     var msgs = [];
     for (var i = 0; i < chatLog.length; i++) {
@@ -4704,6 +4769,18 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
           msgs[j] = { role: "user", content: msgs[j].content + notes };
           break;
         }
+      }
+    }
+    if (tradingMode() && !contState && !nudgeOn) {
+      for (var tm = msgs.length - 1; tm >= 0; tm--) if (msgs[tm].role === "user") {
+        msgs[tm] = { role: "user", content: msgs[tm].content + "\n\n[TRADING MODE: TJR coach and proof only. Paper/practice only, NEVER Apex, never Seba live account, never place or tell Seba to place a live trade. Talk plain: money, TJR mistakes, fixing or asking Jarvis, what was learned. No levels or chart detail unless Seba asks. Do NOT build a website.]" };
+        break;
+      }
+    }
+    if (brainMode() && !contState && !nudgeOn) {
+      for (var bm = msgs.length - 1; bm >= 0; bm--) if (msgs[bm].role === "user") {
+        msgs[bm] = { role: "user", content: msgs[bm].content + "\n\n[BRAIN MODE: Rules: short plain words, one topic, headline first, no em dashes, never say fixed before Seba test passes, proof before done (show what was checked), never send links in outreach, never post without permission, paper only trading, never Apex. Pending today: Wave 2 DMs, Apex screenshot, HQ iPhone test, PC folder Kendall fix, Tuesday leads 3PM.  Answer as a normal conversation. Answer the question, talk through ideas, help Seba think like Jarvis or Claude would. Do NOT build a website, do NOT send site-json or html, do NOT start a build. Keep it short, plain words, headline first. Scope stays: websites, animations, making things look nice, TikTok/Reels edits, realistic pictures/videos, plus normal conversation.]" };
+        break;
       }
     }
     if (shopLead()) { while (msgs.length && msgs[msgs.length - 1].role === "assistant") msgs.pop(); msgs.push({ role: "assistant", content: leadTool().lead(sebaSaid().said) }); }
@@ -4820,7 +4897,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (chatLog[i].role === "user") { lastText = chatLog[i].text; lastQc = chatLog[i].kind === "qc"; }
     }
     /* a QC follow-up (checker list or a site-json that could not be used) is a build too */
-    var mode = (contState || nudgeOn || lastQc || looksLikeBuild(lastText)) ? "build" : "chat";
+    var mode = (!chatOnlyMode() && (contState || nudgeOn || lastQc || looksLikeBuild(lastText))) ? "build" : "chat";
     if (mode === "build" && !gwJobsOff && !retried) { startJob(mode, done, function () { requestGateway(done, "nojob"); }); return; }
     if (retried === "nojob") retried = false;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
@@ -4915,19 +4992,19 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      ALWAYS silent: no error lines, no engine words; the chat just
      keeps working on the local copy and resyncs on the next contact.
      Direct (backup) mode never touches any of this. */
-  var LS_GW_SYNC = "animator_gateway_sync_v1";
+  function gwSyncKey(){ var m="website"; try{m=localStorage.getItem("animator_mode_v1")||"website";}catch(e){} return "animator_gateway_sync_"+m+"_v1"; }
   var gwSyncBusy = false;
   function gwSyncState(){
     try {
-      var s = JSON.parse(getLS(LS_GW_SYNC) || "null");
+      var s = JSON.parse(getLS(gwSyncKey()) || "null");
       if (s && typeof s.rev === "number" && (s.messages === null || Array.isArray(s.messages))) return s;
     } catch (e) {}
     return { rev: 0, messages: null };
   }
   function gwSyncSave(rev, messages){
-    try { setLS(LS_GW_SYNC, JSON.stringify({ rev: rev, messages: messages })); } catch (e) {}
+    try { setLS(gwSyncKey(), JSON.stringify({ rev: rev, messages: messages })); } catch (e) {}
   }
-  function gwSyncReset(){ try { localStorage.removeItem(LS_GW_SYNC); } catch (e) {} }
+  function gwSyncReset(){ try { localStorage.removeItem(gwSyncKey()); } catch (e) {} }
   /* Message ids (step 5): every thread message carries a stable id so
      two devices sending near-simultaneously merge deterministically.
      Messages created here get a random id at creation (newMsgId, set at
@@ -4950,7 +5027,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
      gateway's sanitizeMeta): internal prompt kinds and checker verdicts */
   function msgMeta(e){
     var m = {}, any = false;
-    ["kind", "n", "part", "found", "fallback", "incomplete", "qcFailed", "qc"].forEach(function (k) { if (e[k] !== undefined && e[k] !== false) { m[k] = e[k]; any = true; } });
+    ["kind", "n", "part", "found", "fallback", "incomplete", "qcFailed", "qc", "mode"].forEach(function (k) { if (e[k] !== undefined && e[k] !== false) { m[k] = e[k]; any = true; } });
     return any ? m : null;
   }
   function threadFromLog(){
@@ -4960,7 +5037,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (e.role !== "user" && e.role !== "model") continue;
       var role = e.role === "user" ? "user" : "assistant";
       if (typeof e.id !== "string" || !e.id) e.id = legacyMsgId(msgs.length, role, e.text);
-      var tm = { role: role, content: e.text, id: e.id };
+      var tm = { role: role, content: e.text, id: e.id }; if(!e.mode){ try{e.mode=localStorage.getItem("animator_mode_v1")||"website";}catch(x){e.mode="website";} }
       var meta = msgMeta(e);
       if (meta) tm.meta = meta;
       msgs.push(tm);
@@ -5044,8 +5121,10 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
     return out.slice(-200);
   }
+  function curMode(){ try{return localStorage.getItem("animator_mode_v1")||"website";}catch(e){return "website";} }
+  function splitModes(msgs){ var mine=[],others=[]; (msgs||[]).forEach(function(m){ var md=(m.meta&&m.meta.mode)||"website"; (md===curMode()?mine:others).push(m); }); try{localStorage.setItem("animator_other_modes_v1",JSON.stringify(others.slice(-200)));}catch(e){} return mine; }
   function adoptThread(msgs){
-    chatLog = logFromThread(msgs);
+    chatLog = logFromThread(splitModes(msgs));
     saveChat();
     if (rendered) renderChat();
   }
@@ -5090,6 +5169,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       if (busy || !threadEq(threadFromLog(), atStart)) return;
       var st = gwSyncState();
       var local = threadFromLog();
+      srv.messages = splitModes(srv.messages);
       if (threadEq(srv.messages, local)) { gwSyncSave(srv.rev, srv.messages); return; }
       var localMoved = !(st.messages && threadEq(local, st.messages));
       if (!localMoved) {
@@ -5129,7 +5209,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     var st = gwSyncState();
     if (st.messages && threadEq(local, st.messages)) { hideSyncFail(); return; }
     gwSyncBusy = true;
-    gwThreadReq("PUT", { messages: local, rev: st.rev }).then(function (res) {
+    gwThreadReq("PUT", { messages: (function(){ try{return JSON.parse(localStorage.getItem("animator_other_modes_v1")||"[]").concat(local);}catch(e){return local;} })(), rev: st.rev }).then(function (res) {
       gwSyncBusy = false;
       if (!res) { showSyncFail(); return; }
       if (res.ok) {
@@ -5279,7 +5359,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     return false;
   }
   function fastLane(text){
-    return !!text && text.length < 300 && !looksLikeBuild(text);
+    return chatOnlyMode() || (!!text && text.length < 300 && !looksLikeBuild(text));
   }
   /* ---------- cut-off builds: split, judge, stitch ----------
      A long site can outrun one reply: the stream freezes mid-file
@@ -7919,6 +7999,13 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     renderEntry(chatLog[chatLog.length - 1]);
     inputEl.value = ""; autoGrow();
     scrollDown();
+    if (/^(hi|hello|hey|yo|hola|buenas)[!. ]*$/i.test(text)) {
+      var greet = brainMode() ? "Hey Seba. Brain mode. Ask me anything, or give me an idea to think through." : tradingMode() ? "Hey Seba. Trading mode. TJR is paper only. Ask me for his proof." : "Hey Seba. Website mode. Tell me the business and city, and I will build it.";
+      if (sebaLang() === "es") greet = "Hola Seba. Estoy aquí. Dime qué necesitas.";
+      var ge = { role: "model", text: greet, id: newMsgId() };
+      chatLog.push(ge); saveChat(); renderEntry(ge); scrollDown(); setPending("");
+      return;
+    }
     turnIsChat = fastLane(text);
     qcState = null; nudgeOn = false; nudgedThisTurn = false; buildRetries = 0; capRestarts = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
@@ -8071,6 +8158,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }
   }
   function planGateApplies(text) {
+    if (chatOnlyMode()) return false;
     if (window.ANIMATOR_BATCH) return false; /* batch runs and probes drive builds directly */
     return planIsNewSite(text);
   }
@@ -8318,6 +8406,27 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
   }
 
   /* ---------- clear chat ---------- */
+  document.getElementById('mode-website').addEventListener('click', function(){ setAnimatorMode("website"); });
+  document.getElementById('mode-brain').addEventListener('click', function(){ setAnimatorMode("brain"); });
+  document.getElementById('mode-trading').addEventListener('click', function(){ setAnimatorMode("trading"); });
+  document.getElementById('study-go').addEventListener('click', function(){
+    var url = document.getElementById('study-url').value.trim();
+    if (!/^https?:\/\//i.test(url)) { alert("Paste a full public link first."); return; }
+    var btn = this; btn.textContent = "Studying..."; btn.disabled = true;
+    var done = function(text, how){
+      btn.textContent = "Study link"; btn.disabled = false;
+      var lesson = { url: url, at: new Date().toISOString(), how: how, text: (text || "").slice(0, 4000) };
+      try { var all = JSON.parse(localStorage.getItem("animator_lessons_v1") || "[]"); all.push(lesson); localStorage.setItem("animator_lessons_v1", JSON.stringify(all.slice(-100))); } catch (e) {}
+      var inp = document.getElementById("tc-input");
+      inp.value = text ? ("Study this link I sent: " + url + "\n\nWhat the public page shows:\n" + text.slice(0, 3500) + "\n\nTell me: 1) technique used, 2) helps / does not help / scratched, 3) one lesson to save. Plain words.") : ("I sent this link to study: " + url + " but the platform blocked reading it. Tell me plainly you cannot see it, and ask me for the caption, screenshot or video. Do not guess what is in it.");
+      sendMessage();
+    };
+    fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(url)).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
+      if (t && t.length > 200) done(t.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/\s+/g," "), "public reader");
+      else fetch(url).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t2){ done(t2 ? t2.replace(/<[^>]+>/g, " ").slice(0, 4000) : "", t2 ? "direct" : "blocked"); }).catch(function(){ done("", "blocked"); });
+    }).catch(function(){ done("", "blocked"); });
+  });
+  setAnimatorMode(animatorMode);
   document.getElementById('tc-clear').addEventListener('click', function(){
     chatEpoch++; /* any reply still in flight is now stale: onReply drops it */
     memSummarize(chatLog); /* the door keeps a short dated summary of the chat being closed */
@@ -8325,7 +8434,7 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     contState = null; contIdx = -1; contBubble = null;
     qcState = null; nudgeOn = false;
     sendQueue = [];
-    try { localStorage.removeItem(LS_CHAT); } catch (e) {}
+    try { localStorage.removeItem(modeKey()); } catch (e) {}
     clearPending();
     uploadedPhotos = []; saveUploads(); renderUpChips();
     renderChat();
@@ -8557,6 +8666,6 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
 })();
 </script>
 <script src="look.js?v=2"></script> <!-- Stage look, Dec 23 -->
-<script src="trade.js?v=4"></script> <!-- TJR Trading tab, live since Seba's yes, Dec 25 -->
+<script src="trade.js?v=4"></script> <!-- Trading tab, Dec 23 -->
 </body>
 </html>
