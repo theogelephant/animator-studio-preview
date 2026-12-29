@@ -2,11 +2,10 @@
 <html lang="en" data-lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="referrer" content="no-referrer"><!-- Dec28 voice: Google TTS 404s with github.io Referer; Safari ignores audio referrerpolicy, page meta strips it -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>The Animator</title>
 <meta name="description" content="The Animator: Seba's animation AI. His studio, technique library, job feed and working rules.">
-<meta name="theme-color" content="#0b0906">
+<meta name="theme-color" content="#141517">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
@@ -450,115 +449,19 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/roof.js?v=2"></script>
 <script src="designs/effects.js?v=2"></script>
 <script src="linebank.js?v=8"></script>
-
-<style id="gold-black-penthouse">
-:root{--ch:#0b0906;--ch2:#17130c;--ch3:#080604;--card:#1a150d;--line:#3a2f1a;--line2:#6b5424;--txt:#f7ecd2;--mut:#cbb98f;--dim:#9a865e}
-body{background:radial-gradient(1200px 600px at 50% -10%,#3a2a0e 0%,#0b0906 55%)!important}
-header.appbar,nav.tabs{background:rgba(10,8,5,.94)!important;border-color:#6b5424!important}
-.mark,.lang button.on,.modetoggle button.on,.tchip.primary,.sendbtn,.labbtn,.pill.hot,.tstep .tnum{background:linear-gradient(135deg,#f0d27a,#c9971f)!important;color:#171006!important;border-color:#f0d27a!important}
-nav.tabs button.on{color:#f0d27a!important} nav.tabs button.on::after{background:#d4af37!important}
-.hero{border-color:#6b5424!important;background:linear-gradient(180deg,#1c150a,#080604)!important;box-shadow:0 0 60px rgba(212,175,55,.18)}
-.hero h1,.screen h2.big,.brand .bname{color:#f0d27a}
-.card,.job,.sitecard,.mcard,.vcard,.rrow,.ledger .lrow{border-color:#3a2f1a!important;box-shadow:inset 0 1px 0 rgba(240,210,122,.08)}
-.chip,.exchip,.tchip,.copybtn,.openbtn{border-color:#6b5424!important}
-.openbtn:hover,.exchip:hover,.copybtn:hover{border-color:#f0d27a!important;color:#f0d27a!important}
-.talkbox{background:#120e08!important;border-color:#6b5424!important}
-:focus-visible{outline-color:#f0d27a!important}
-::selection{background:#d4af37;color:#171006}
-.dot{background:#d4af37!important}
-.kick,.eyebrow{color:#c9971f!important}
-
-/* thin clean Dec28 */
-:root{--head-h:44px;--bar-h:calc(50px + env(safe-area-inset-bottom));--rail-w:188px}
-header.appbar{padding:0 12px}.mark{width:28px;height:28px;border-radius:8px}.mark svg{width:22px;height:22px}
-.brand{gap:8px}.brand .bname{font-size:15px}.brand .bsub{display:none}.lang button{padding:3px 9px;font-size:11px}
-.screen{padding:12px 12px 18px}
-.modetoggle{padding:2px;gap:2px;margin:0 0 6px;max-width:420px}
-.modetoggle button{padding:5px 4px;font-size:12.5px;min-height:30px;white-space:nowrap}
-.modenote{display:none}
-.trow{margin:0 0 6px;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.tchip{padding:4px 10px;font-size:12px;white-space:nowrap}
-.tmsgs{height:min(62svh,640px);gap:7px}
-.tmsg{padding:8px 11px;font-size:14px;line-height:1.45;border-radius:14px}
-@media(max-width:959px){nav.tabs{padding:2px 4px env(safe-area-inset-bottom)}nav.tabs button svg{width:19px;height:19px}}
-@media(min-width:960px){nav.tabs{gap:2px;padding:12px 10px}nav.tabs button{padding:8px 10px}}
-
-.screen[data-screen="talk"]{padding-top:8px}
-.screen[data-screen="talk"] .kick{display:none}
-.screen[data-screen="talk"] h2.big{font-size:20px;margin:0 0 8px}
-#study-url{min-height:0!important;height:34px;padding:6px 12px;border-radius:999px;font-size:13px!important}
-#study-row .trow{align-items:center}
-#study-go{height:34px}
-.tcomposer{margin-top:8px}.tcomposer textarea{padding:9px 12px;border-radius:20px;height:40px;max-height:90px}
-.tsendbtn,.tattachbtn{height:40px;border-radius:999px}
-.tmsgs{height:calc(100svh - 330px);min-height:220px}
-@media(min-width:960px){.tmsgs{height:calc(100svh - 300px)}}
-</style>
-
-<style id="pic1-design">
-/* Picture 1 (ChatGPT, Seba pick Dec28): thin clean gold/black */
-:root{--head-h:56px;--bar-h:0px;--rail-w:0px}
-body{background:#050403!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
-nav.tabs{display:none!important}
-main{margin-left:0!important;padding-top:var(--head-h);padding-bottom:0!important}
-header.appbar{height:56px;padding:0 18px;gap:10px;background:rgba(5,4,3,.96)!important;border-bottom:0!important;backdrop-filter:none}
-.brand{gap:10px;min-width:0;flex:0 1 auto}.mark{width:auto;height:auto;background:none!important;box-shadow:none;border-radius:0}
-.mark svg{width:34px;height:30px}
-.brand .bname{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:21px;font-weight:500;letter-spacing:.01em;color:#f5f1e8!important}
-.lang{display:none!important}
-.pic-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-left:auto;position:relative;z-index:2}
-.pic-actions button{background:none;border:0;color:#d9b45c;padding:4px;width:32px;height:32px;min-height:32px;display:grid;place-items:center;flex:0 0 auto}
-.pic-actions svg{width:18px;height:18px;stroke-width:1.5}
-.screen[data-screen="talk"]{max-width:620px;margin:0 auto;padding:0 22px 18px}
-.screen[data-screen="talk"] h2.big,.screen[data-screen="talk"] .kick{display:none!important}
-.modetoggle{background:none!important;border:0!important;border-bottom:1px solid rgba(217,180,92,.28);border-radius:0;padding:0;margin:0 -22px 0;max-width:none;gap:0}
-.modetoggle button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 4px 11px;min-height:44px;font-size:15px;font-weight:400;color:#9c968a;border-radius:0;position:relative;background:none!important}
-.modetoggle button svg{width:19px;height:19px;flex:0 0 auto}
-.modetoggle button.on{color:#e8c877!important;background:none!important}
-.modetoggle button.on::after{content:"";position:absolute;left:8%;right:8%;bottom:-1px;height:2px;background:linear-gradient(90deg,#b98a2e,#f0d27a,#b98a2e);border-radius:2px}
-#talk-chat>.trow{display:none!important}
-#study-row{margin-top:10px}
-#pic-hero{position:relative;text-align:center;padding:64px 6px 8px;overflow:visible}
-#pic-hero .wave{position:absolute;left:-40px;right:-40px;top:6px;width:calc(100% + 80px);height:190px;opacity:.9;pointer-events:none}
-#pic-hero .bigA{position:relative;width:104px;height:82px;margin:26px auto 30px}
-#pic-hero h3{position:relative;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:23px;font-weight:400;color:#f5f1e8;letter-spacing:.01em;margin:0 0 26px}
-#pic-hero .hello{position:relative;display:flex;gap:12px;align-items:flex-start;text-align:left;max-width:430px}
-#pic-hero .hello .ava{flex:0 0 auto;width:42px;height:42px;border:1px solid rgba(217,180,92,.55);border-radius:50%;display:grid;place-items:center;background:rgba(20,16,10,.7)}
-#pic-hero .hello .ava svg{width:22px;height:18px}
-#pic-hero .hello .bub{background:rgba(38,34,30,.72);border:1px solid rgba(255,255,255,.06);color:#eee9dd;border-radius:18px;padding:13px 17px;font-size:15.5px;line-height:1.45}
-.tmsgs{height:auto;min-height:120px;max-height:calc(100svh - 430px);overflow-y:auto;padding:14px 2px 6px;gap:10px}
-body.has-msgs #pic-hero{display:none}
-body.has-msgs .tmsgs{height:calc(100svh - 235px);max-height:none}
-.tmsg{border-radius:18px;padding:11px 15px;font-size:15px;line-height:1.5;max-width:82%}
-.tmsg.model{background:rgba(38,34,30,.72)!important;border:1px solid rgba(255,255,255,.06)!important;color:#eee9dd!important}
-.tmsg.user{background:#f3ead6!important;color:#171006!important}
-.tcomposer{margin-top:14px;display:flex;align-items:center;gap:6px;border:1px solid rgba(217,180,92,.65);border-radius:999px;padding:5px 6px 5px 16px;background:rgba(10,8,6,.85)}
-.tcomposer textarea{overflow:hidden;flex:1;min-width:0;background:none!important;border:0!important;outline:none;color:#f5f1e8;font-size:15px;padding:9px 4px;height:40px;resize:none}
-.tcomposer textarea::placeholder{color:#8f887b}
-.tattachbtn{background:none!important;border:0!important;color:#d9b45c!important;width:34px;height:40px;display:grid;place-items:center;padding:0}
-.tattachbtn svg{width:21px;height:21px}
-#tc-mic{display:none!important}
-.tsendbtn{background:none!important;border:0!important;color:#e8c877!important;width:42px;height:40px;display:grid;place-items:center;padding:0;font-size:0}
-.tsendbtn svg{width:24px;height:24px}
-.screen[data-screen="talk"].active{display:flex;flex-direction:column;min-height:calc(100svh - 56px)}
-#talk-chat{display:flex;flex-direction:column;flex:1}
-body:not(.has-msgs) .tmsgs{display:none}
-.tcomposer{margin-top:auto}
-@media(min-width:960px){.screen[data-screen="talk"]{max-width:680px}header.appbar{padding:0 34px}.modetoggle{margin:0 -22px}}
-</style>
 </head>
 <body>
 
 <header class="appbar">
   <a class="brand" href="#" id="brand-home">
-    <span class="mark"><svg viewBox="0 0 48 40" aria-hidden="true"><defs><linearGradient id="agold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a0"/><stop offset=".55" stop-color="#d9b45c"/><stop offset="1" stop-color="#9a742a"/></linearGradient></defs><path d="M24 3 L42 36 L35.5 36 L24 14 L12.5 36 L6 36 Z" fill="url(#agold)"/><path d="M2 27 C14 36 34 34 46 20 C36 31 15 33 2 27Z" fill="url(#agold)" opacity=".9"/></svg></span>
-    <span class="bname">Animator</span>
+    <span class="mark"><svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><defs><mask id="animark"><rect width="48" height="48" fill="black"/><text x="24" y="37" text-anchor="middle" font-family="'DM Serif Display',Georgia,serif" font-size="40" fill="white">A</text><path d="M23.5 11.8 L20.1 18.8 L26.3 21.4 Z" fill="white"/><path d="M19.6 17.3 L28.2 22.1 L19.6 26.9 Z" fill="black"/></mask></defs><rect width="48" height="48" fill="#141517" mask="url(#animark)"/></svg></span>
+    <span class="bname">The Animator<span class="bsub">Seba Sites</span></span>
   </a>
   <div class="lang" role="group" aria-label="Language">
     <button id="btn-en" class="on" type="button">EN</button>
     <button id="btn-es" type="button">ES</button>
   </div>
-<div class="pic-actions"><button type="button" id="pic-call" aria-label="Call Animator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></svg></button><button type="button" id="pic-gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
+</header>
 
 <nav class="tabs" role="tablist" aria-label="Animator app">
   <button type="button" role="tab" data-tab="studio" class="on" aria-selected="true" aria-label="Studio">
@@ -1590,7 +1493,7 @@ body:not(.has-msgs) .tmsgs{display:none}
         <button type="button" id="mode-trading" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span class="en">Trading</span><span class="es">Trading</span></button>
         <button type="button" id="mode-brain" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 4v16M12 7c-1.8-2-5-2.4-7-.8C3.2 7.7 3.4 10.4 5 11.6c-1.4 1.6-1.2 4.2.6 5.5 1.9 1.4 4.7.8 6.4-1.1M12 7c1.8-2 5-2.4 7-.8 1.8 1.5 1.6 4.2 0 5.4 1.4 1.6 1.2 4.2-.6 5.5-1.9 1.4-4.7.8-6.4-1.1"/></svg><span class="en">Brain</span><span class="es">Usar el cerebro</span></button>
       </div>
-      <p class="modenote" id="mode-note"><span class="en">Websites builds. Trading is TJR coach and proof only, never Apex. Brain answers, ideas, call and study links.</span><span class="es">Modo sitio construye. Modo cerebro responde preguntas y habla ideas, sin construir.</span></p>
+      <p class="modenote" id="mode-note"><span class="en">Websites builds. Trading is TJR coach and proof only, never Apex. Brain answers, ideas and study links.</span><span class="es">Modo sitio construye. Modo cerebro responde preguntas y habla ideas, sin construir.</span></p>
       <div id="study-row" hidden>
         <div class="trow">
           <input class="talkbox" id="study-url" type="url" placeholder="Paste Instagram, TikTok or website link to study" aria-label="Link to study" style="flex:1;min-width:200px">
@@ -1599,7 +1502,6 @@ body:not(.has-msgs) .tmsgs{display:none}
         <p class="modenote">Public links only. No login, no personal accounts. If Instagram or TikTok blocks it, paste the caption or send a screenshot instead.</p>
       </div>
       <div class="trow">
-        <button type="button" class="tchip" id="tc-call"><span class="en">Call Animator</span><span class="es">Llamar al Animator</span></button>
         <button type="button" class="tchip" id="tc-copy"><span class="en">Copy chat</span><span class="es">Copiar chat</span></button>
         <button type="button" class="tchip" id="tc-clear"><span class="en">Clear chat</span><span class="es">Borrar chat</span></button>
         <button type="button" class="tchip" id="tc-settings"><span class="en">Settings</span><span class="es">Ajustes</span></button>
@@ -1804,16 +1706,14 @@ body:not(.has-msgs) .tmsgs{display:none}
           </div>
           <p class="tnote2"><span class="en">GitHub Pages can take about a minute to show it.</span><span class="es">GitHub Pages puede tardar un minuto en mostrarlo.</span></p>
         </div>
-      </div>
-      <div id="pic-hero"><svg class="wave" viewBox="0 0 600 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#d9b45c" stop-opacity="0"/><stop offset=".55" stop-color="#d9b45c" stop-opacity=".55"/><stop offset="1" stop-color="#f0d27a" stop-opacity=".9"/></linearGradient></defs><path d="M0 150 C150 150 260 40 420 28 C500 22 560 34 600 18 L600 0 L0 0 Z" fill="rgba(120,90,35,.14)"/><path d="M0 150 C150 150 260 40 420 28 C500 22 560 34 600 18" fill="none" stroke="url(#wg)" stroke-width="1.4"/></svg><svg class="bigA" viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3 L42 36 L35.5 36 L24 14 L12.5 36 L6 36 Z" fill="url(#agold)"/><path d="M2 27 C14 36 34 34 46 20 C36 31 15 33 2 27Z" fill="url(#agold)"/></svg><h3>What are we building today?</h3><div class="hello"><span class="ava"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3 L42 36 L35.5 36 L24 14 L12.5 36 L6 36 Z" fill="url(#agold)"/><path d="M2 27 C14 36 34 34 46 20 C36 31 15 33 2 27Z" fill="url(#agold)"/></svg></span><div class="bub">I&rsquo;m Animator. Let&rsquo;s create something amazing.</div></div></div>
-      <div class="tmsgs" id="tc-msgs" aria-live="polite"></div>
+      </div>      <div class="tmsgs" id="tc-msgs" aria-live="polite"></div>
       <div class="ttyping" id="tc-typing" aria-hidden="true"><span></span><span></span><span></span><span class="tstatus" id="tc-status"></span></div>
       <div class="tupchips" id="tc-upchips" hidden></div>
       <form class="tcomposer" id="tc-form">
         <button type="button" class="tattachbtn" id="tc-attach" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
         <input type="file" id="tc-upfile" accept="image/*" multiple hidden>
         <button type="button" class="tattachbtn tmicbtn" id="tc-mic" aria-label="Voice dictation" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
-        <textarea id="tc-input" rows="1" data-ph-en="Tell Animator what to create..." data-ph-es="Dile al Animator qué crear..." placeholder="Tell Animator what to create..." aria-label="Message the Animator"></textarea>
+        <textarea id="tc-input" rows="1" data-ph-en="Message Animator..." data-ph-es="Mensaje al Animator..." placeholder="Message Animator..." aria-label="Message the Animator"></textarea>
         <button type="submit" class="tsendbtn" id="tc-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg></button>
       </form>
       <div class="tsyncfail" id="tc-syncfail" hidden>
@@ -8504,247 +8404,6 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
     }).catch(function(){ done("", "blocked"); });
   });
   setAnimatorMode(animatorMode);
-  /* Voice call (Dec 28, Seba; iPhone fix): visible state always.
-     Mic in via SpeechRecognition (interim text typed live into the box),
-     voice out via speechSynthesis. Every failure shows plain words in
-     the voice bar with a type/keyboard-mic fallback. Nothing silent. */
-  var callOn=false, recog=null, recogActive=false, pendingListen=false, expectAbort=false;
-  var voiceState="off", noSpeechTries=0, startWatch=null, listenTimer=null, speaking=false;
-  var spokenIds={}, speechQueue=[], currentUtterance=null, speechUnlocked=false;
-  var vbar=document.createElement("div"); vbar.id="voice-bar"; vbar.hidden=true;
-  vbar.setAttribute("role","status"); vbar.setAttribute("aria-live","polite");
-  vbar.innerHTML='<span class="vdot"></span><span id="voice-status">Voice off</span><button type="button" id="voice-hear">Hear voice</button><button type="button" id="voice-again">Speak</button><button type="button" id="voice-type">Type</button><button type="button" id="voice-end">End</button>';
-  var vstyle=document.createElement("style");
-  vstyle.textContent="#voice-bar{display:flex;align-items:center;gap:9px;margin:10px 0 0;padding:9px 12px;border:1px solid rgba(217,180,92,.65);border-radius:999px;background:rgba(24,19,10,.94);color:#f5f1e8;font-size:14px}#voice-bar[hidden]{display:none!important}#voice-status{flex:1;min-width:0;line-height:1.35}#voice-bar button{background:none;border:1px solid rgba(217,180,92,.55);color:#e8c877;border-radius:999px;padding:5px 11px;font-size:13px;min-height:32px}.vdot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#8f887b}#voice-bar.listening .vdot{background:#e5484d;animation:vpulse 1s infinite}#voice-bar.speaking .vdot{background:#d9b45c}@keyframes vpulse{50%{opacity:.25}}#pic-call.callon{color:#e5484d!important}";
-  document.head.appendChild(vstyle);
-  var composer=document.querySelector(".tcomposer");
-  if(composer&&composer.parentNode)composer.parentNode.insertBefore(vbar,composer);
-  function vshow(state,msg){voiceState=state;vbar.hidden=false;vbar.className=state;document.getElementById("voice-status").textContent=msg;
-    var pc=document.getElementById("pic-call"); if(pc)pc.classList.toggle("callon",callOn);}
-  function vfallback(msg){vshow("blocked",msg+" Tap Type, then use the keyboard mic, or type.");}
-  /* iPhone Safari rules learned from Seba's Dec 28 test:
-     1) speechSynthesis must first speak inside the tap itself, and
-        cancel() right before speak() makes later speech silent, so
-        speakText NEVER cancels. Only End call cancels.
-     2) Recognition ends by itself after every turn; onend must start a
-        fresh one or turn two never types in. */
-  /* His real voice: an audio file voice (free TTS), played on ONE audio
-     element unlocked inside Seba's tap. speechSynthesis alone stayed
-     silent on his iPhone (Dec 28), so audio is primary, synth is backup. */
-  var voiceAudio=null;
-  try{voiceAudio=new Audio();voiceAudio.preload="auto";voiceAudio.setAttribute("playsinline","");voiceAudio.setAttribute("referrerpolicy","no-referrer");/* ROOT CAUSE Dec28: Google TTS 404s when Referer is github.io; no-referrer makes it return MP3 *//* Voice 2 Seba picked Dec28: deep serious dark, medium pace. Lower playback with pitch not preserved = deeper. */voiceAudio.preservesPitch=false;voiceAudio.mozPreservesPitch=false;voiceAudio.webkitPreservesPitch=false;voiceAudio.playbackRate=0.78;}catch(e){}
-  function ttsUrl(text){
-    return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+(sebaLang()==="es"?"es":"en")+"&q="+encodeURIComponent(text.slice(0,180));
-  }
-  function chunksOf(text){
-    var parts=text.match(/[^.!?]+[.!?]?/g)||[text],out=[],cur="";
-    for(var i=0;i<parts.length;i++){
-      var t=parts[i].trim(); if(!t)continue;
-      while(t.length>170){out.push(t.slice(0,170));t=t.slice(170);}
-      if((cur+" "+t).length>170){if(cur)out.push(cur);cur=t;}else cur=cur?cur+" "+t:t;
-    }
-    if(cur)out.push(cur);
-    return out.length?out:[text.slice(0,170)];
-  }
-  function speakAudio(text,done){
-    if(!voiceAudio){done(false);return;}
-    var chunks=chunksOf(text),i=0,finished=false;
-    var fin=function(ok){if(finished)return;finished=true;done(ok);};
-    var next=function(){
-      if(i>=chunks.length){fin(true);return;}
-      var chunk=chunks[i++];
-      try{
-        var played=false;
-        voiceAudio.onplaying=function(){played=true;vshow("speaking","Animator is speaking...");};
-        voiceAudio.onloadedmetadata=function(){try{voiceAudio.playbackRate=0.78;}catch(e){}};
-        voiceAudio.onended=next;
-        voiceAudio.onerror=function(){vshow("blocked","Voice failed to load. Tap Hear voice to test again. Check silent switch and volume.");fin(false);};
-        voiceAudio.src=ttsUrl(chunk);
-        var pr=voiceAudio.play();
-        setTimeout(function(){if(!played&&!finished){vshow("blocked","Voice did not start. Tap Hear voice. Silent switch off, volume up.");fin(false);}},4500);
-        if(pr&&pr.catch)pr.catch(function(){fin(false);});
-      }catch(e){fin(false);}
-    };
-    next();
-    setTimeout(function(){if(!finished)fin(false);},Math.max(9000,text.length*220));
-  }
-  function speakSynth(text,done){
-    if(!window.speechSynthesis){done(false);return;}
-    var finished=false,fin=function(ok){if(finished)return;finished=true;done(ok);};
-    try{
-      speechSynthesis.resume();
-      var u=new SpeechSynthesisUtterance(text.slice(0,600));
-      u.lang=sebaLang()==="es"?"es-US":"en-US";u.rate=0.92;u.pitch=0.55;u.volume=1; /* Voice 2: deep serious */
-      if(speechSynthesis.getVoices){
-        var vs=speechSynthesis.getVoices()||[];
-        var deepNames=["Daniel","Alex","Fred","Google UK English Male","Microsoft David","Microsoft Guy"];
-        for(var n=0;n<deepNames.length&&!u.voice;n++)for(var i=0;i<vs.length;i++){if(vs[i].name.indexOf(deepNames[n])>=0){u.voice=vs[i];break;}}
-        if(!u.voice)for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.indexOf(u.lang.slice(0,2))===0){u.voice=vs[i];break;}}
-      }
-      currentUtterance=u;
-      u.onend=function(){fin(true);};u.onerror=function(){fin(false);};
-      speechSynthesis.speak(u);
-      setTimeout(function(){fin(true);},Math.max(3500,text.length*130));
-    }catch(e){fin(false);}
-  }
-  function unlockSpeech(after){
-    /* Inside the real tap: play his voice right away. This both proves
-       he can talk and unlocks the audio element for later replies. */
-    vshow("speaking","Animator is speaking...");
-    speakAudio(sebaLang()==="es"?"Te escucho.":"I'm listening, Seba.",function(ok){
-      speechUnlocked=true;
-      if(!ok)speakSynth(sebaLang()==="es"?"Te escucho.":"I'm listening, Seba.",function(){});
-      if(after)after();
-    });
-  }
-  function speakText(text,after){
-    if(!window.speechSynthesis){if(after)after();return;}
-    speechQueue.push({text:text,after:after});
-    pumpSpeech();
-  }
-  function pumpSpeech(){
-    if(speaking||!speechQueue.length)return;
-    var job=speechQueue.shift();
-    speaking=true;
-    vshow("speaking","Animator is speaking...");
-    var done=false,fin=function(){
-      if(done)return;done=true;speaking=false;currentUtterance=null;
-      if(job.after)job.after();
-      pumpSpeech();
-      if(callOn&&!speaking&&!speechQueue.length)restartListening(350);
-    };
-    /* Audio voice first (works on iPhone), synth only if audio fails. */
-    speakAudio(job.text,function(ok){
-      if(ok){fin();return;}
-      speakSynth(job.text,function(){fin();});
-    });
-  }
-  /* iOS pauses long speech; nudge it back. */
-  setInterval(function(){try{if(speaking&&window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume();}catch(e){}},700);
-  function speakReply(){
-    if(!callOn)return;
-    var queued=false;
-    for(var i=0;i<chatLog.length;i++){
-      var m=chatLog[i];
-      if(!m||!m.text)continue;
-      if(m.role!=="model"&&m.role!=="error")continue;
-      if(m.kind==="ack")continue; /* status line, not the reply */
-      var key=m.id||("idx"+i+"-"+m.text.length);
-      if(spokenIds[key])continue;
-      spokenIds[key]=true;
-      var clean=m.text.replace(/```[\s\S]*?```/g,"").replace(/[#*_>`]/g,"").trim().slice(0,900);
-      if(clean){speechQueue.push({text:clean,after:null});queued=true;}
-    }
-    if(queued){
-      /* Stop the mic so he does not hear himself, then talk. */
-      if(recogActive&&recog){expectAbort=true;try{recog.abort();}catch(e){}}
-      pumpSpeech();
-    }
-  }
-  function restartListening(delay){
-    if(!callOn||speaking||speechQueue.length)return;
-    if(voiceState==="thinking")return; /* reply still coming; speakReply restarts us */
-    clearTimeout(listenTimer);
-    listenTimer=setTimeout(function(){if(callOn&&!speaking)startListening();},delay||300);
-  }
-  function startListening(){
-    if(!callOn||speaking)return;
-    if(recogActive){pendingListen=true;return;}
-    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR){vfallback("Voice typing is blocked in this browser.");return;}
-    recog=new SR();recog.lang=sebaLang()==="es"?"es-US":"en-US";
-    recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=1;
-    var gotFinal=false,started=false,handledError=false;
-    vshow("starting","Starting mic... allow the microphone if it asks.");
-    clearTimeout(startWatch);
-    startWatch=setTimeout(function(){if(callOn&&!started&&!gotFinal)vfallback("Mic did not start on this phone.");},6000);
-    recog.onstart=function(){started=true;recogActive=true;clearTimeout(startWatch);vshow("listening","Listening... speak now.");};
-    recog.onresult=function(ev){
-      var interim="",final="";
-      for(var i=0;i<ev.results.length;i++){
-        if(ev.results[i].isFinal)final+=ev.results[i][0].transcript;else interim+=ev.results[i][0].transcript;
-      }
-      var inp=document.getElementById("tc-input");
-      var heard=(final||interim).trim();
-      if(heard&&inp){inp.value=heard;try{inp.dispatchEvent(new Event("input",{bubbles:true}));}catch(e){}}
-      if(interim.trim()&&!final.trim())vshow("listening","Listening: "+interim.trim());
-      if(final.trim()&&!gotFinal){
-        gotFinal=true;noSpeechTries=0;
-        if(inp)inp.value=final.trim();
-        vshow("thinking","Heard: "+final.trim()+" — thinking...");
-        try{recog.stop();}catch(e){}
-        sendMessage();
-        setTimeout(speakReply,60);setTimeout(speakReply,500);
-      }
-    };
-    recog.onerror=function(ev){
-      clearTimeout(startWatch);var err=ev&&ev.error||"unknown";
-      if(err==="aborted"){handledError=true;return;}
-      handledError=true;
-      if(err==="no-speech"){
-        noSpeechTries++;
-        if(callOn&&noSpeechTries<8){vshow("listening","Listening... speak now.");restartListening(350);}
-        else vshow("blocked","Did not hear you. Tap Speak and try again, closer to the phone.");
-        return;
-      }
-      if(err==="not-allowed"||err==="service-not-allowed")vfallback("Microphone is blocked for this page. Allow it in the browser settings, or:");
-      else if(err==="audio-capture")vfallback("No microphone found on this phone.");
-      else if(err==="network"){noSpeechTries++;if(callOn&&noSpeechTries<4)restartListening(600);else vfallback("Voice typing needs internet and it failed.");}
-      else if(callOn)restartListening(500);
-    };
-    recog.onend=function(){
-      clearTimeout(startWatch);recogActive=false;
-      if(!callOn)return;
-      if(pendingListen){pendingListen=false;restartListening(250);return;}
-      /* Turn two fix: recognition ended on its own with nothing heard
-         and no error handled, so open a fresh one. */
-      if(!gotFinal&&!handledError&&!speaking&&voiceState!=="thinking"&&voiceState!=="blocked")restartListening(300);
-    };
-    try{recogActive=true;recog.start();}catch(e){recogActive=false;clearTimeout(startWatch);restartListening(600);}
-  }
-  function endCall(){
-    callOn=false;pendingListen=false;speechQueue=[];speaking=false;
-    clearTimeout(startWatch);clearTimeout(listenTimer);
-    expectAbort=true;try{if(recog)recog.abort();}catch(e){}
-    recogActive=false;
-    if(window.speechSynthesis)speechSynthesis.cancel();
-    try{if(voiceAudio){voiceAudio.pause();voiceAudio.removeAttribute("src");}}catch(e){}
-    var btn=document.getElementById("tc-call");btn.classList.remove("callon");
-    var en=btn.querySelector(".en");if(en)en.textContent="Call Animator";
-    vshow("off","Call ended.");setTimeout(function(){if(!callOn)vbar.hidden=true;},1800);
-  }
-  function toggleCall(){
-    var btn=document.getElementById("tc-call");
-    if(callOn){endCall();return;}
-    callOn=true;noSpeechTries=0;pendingListen=false;
-    /* Everything already in the chat is old news; speak only new replies. */
-    spokenIds={};
-    for(var i=0;i<chatLog.length;i++){var m=chatLog[i];if(m&&(m.role==="model"||m.role==="error"))spokenIds[m.id||("idx"+i+"-"+(m.text||"").length)]=true;}
-    btn.classList.add("callon");var en=btn.querySelector(".en");if(en)en.textContent="End call";
-    vshow("starting","Starting call...");
-    /* Speech unlock happens synchronously inside this tap (iOS rule),
-       then the mic opens. No getUserMedia pre-check: on iPhone it
-       fights SpeechRecognition for the mic. */
-    unlockSpeech(function(){if(callOn)startListening();});
-  }
-  setInterval(speakReply,300);vshow("off","Tap Hear voice to test my voice (v3), or tap the phone to talk.");
-  document.getElementById('tc-call').addEventListener('click',toggleCall);
-  window.__animatorToggleCall=toggleCall; /* pic phone icon calls this DIRECTLY: a synthetic click on the hidden tc-call is not a real iPhone tap, so iOS blocked his voice (Seba Dec28) */
-  document.getElementById('voice-hear').addEventListener('click',function(){
-    vshow("speaking","Testing voice...");
-    speakAudio("I'm Animator, Seba. Can you hear me?",function(ok){
-      if(ok)vshow(callOn?"listening":"off",callOn?"Listening... speak now.":"Voice test done. Tap the phone to talk.");
-      else speakSynth("I'm Animator, Seba. Can you hear me?",function(ok2){vshow("blocked",ok2?"Backup voice played.":"Voice failed. Silent switch off, volume up, tap Hear voice again.");});
-    });});
-  document.getElementById('voice-end').addEventListener('click',endCall);
-  document.getElementById('voice-again').addEventListener('click',function(){
-    if(!callOn){toggleCall();return;}noSpeechTries=0;speechQueue=[];speaking=false;
-    if(window.speechSynthesis)speechSynthesis.cancel();
-    if(voiceState==="thinking")vshow("listening","Listening... speak now.");
-    startListening();});
-  document.getElementById('voice-type').addEventListener('click',function(){
-    var inp=document.getElementById("tc-input");if(inp){inp.focus();inp.click();}
-    vshow("blocked","Type here, or tap the keyboard mic to talk.");});
   document.getElementById('tc-clear').addEventListener('click', function(){
     chatEpoch++; /* any reply still in flight is now stale: onReply drops it */
     memSummarize(chatLog); /* the door keeps a short dated summary of the chat being closed */
@@ -8985,5 +8644,5 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
 </script>
 <script src="look.js?v=2"></script> <!-- Stage look, Dec 23 -->
 <script src="trade.js?v=4"></script> <!-- Trading tab, Dec 23 -->
-<script id="pic1-js">(function(){function wire(id,target){var a=document.getElementById(id),b=document.getElementById(target);if(a&&b)a.addEventListener("click",function(){b.click();});}wire("pic-gear","tc-settings");var pc=document.getElementById("pic-call");if(pc)pc.addEventListener("click",function(){if(window.__animatorToggleCall)window.__animatorToggleCall();else{var b=document.getElementById("tc-call");if(b)b.click();}});var msgs=document.getElementById("tc-msgs");function sync(){if(msgs)document.body.classList.toggle("has-msgs",!!msgs.querySelector(".tmsg.user"));}if(msgs&&window.MutationObserver)new MutationObserver(sync).observe(msgs,{childList:true,subtree:true});sync();setInterval(sync,800);})();</script></body>
+</body>
 </html>
