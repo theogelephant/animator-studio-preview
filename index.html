@@ -2724,13 +2724,22 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     setLS(LS_GW_CODE, code);
     renderGwStat();
   }
+  function fetchTimeout(url, opts, ms){
+    opts = opts || {};
+    if (window.AbortController) {
+      var ctl = new AbortController(); opts.signal = ctl.signal;
+      var t = setTimeout(function(){ ctl.abort(); }, ms || 8000);
+      return fetch(url, opts).then(function(r){ clearTimeout(t); return r; }, function(e){ clearTimeout(t); throw e; });
+    }
+    return fetch(url, opts);
+  }
   function testGw(url, noteEl, code){
     url = normalizeGwUrl(url);
     if (!url) { gwNoteSay(noteEl, "err", tt("gwBadUrl")); return; }
     gwNoteSay(noteEl, "", tt("gwTesting"));
     var NAMES = { gemini: "Gemini", openrouter: "OpenRouter", groq: "Groq" };
     function health(){
-      return fetch(url + "/health").then(function (res) {
+      return fetchTimeout(url + "/health", {}, 8000).then(function (res) {
         if (!res.ok) throw new Error("down");
         return res.json();
       });
@@ -2745,7 +2754,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
         return;
       }
       if (!code) { gwNoteSay(noteEl, "ok", tt("gwWorks") + " " + tt("gwNeedCode")); return; }
-      return fetch(url + "/status?probe=1", { headers: { "X-Access-Code": code } }).then(function (res) {
+      return fetchTimeout(url + "/status?probe=1", { headers: { "X-Access-Code": code } }, 8000).then(function (res) {
         if (res.status === 401) { gwNoteSay(noteEl, "err", tt("gwCodeErr")); return; }
         if (res.status === 404) { gwNoteSay(noteEl, "ok", tt("gwWorks")); return; } /* an older door with no /status */
         if (!res.ok) { gwNoteSay(noteEl, "err", tt("gwBusy")); return; }
@@ -2773,23 +2782,27 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     if (!code) { gwSetupErr.textContent = tt("gwNeedBoth"); gwSetupErr.className = "form-err on"; return; }
     gwSetupErr.className = "form-err";
     btn.disabled = true;
+    btn.textContent = "Checking code...";
+    gwSetupErr.textContent = "Checking code..."; gwSetupErr.className = "form-err on";
     gwNoteSay(gwSetupNote, "", tt("gwTesting"));
     /* Dec 29: Start used to save any code unchecked, so a wrong code
        looked saved then every answer failed. Verify first. */
-    fetch(url + "/status?probe=1", { headers: { "X-Access-Code": code } }).then(function (res) {
-      btn.disabled = false;
+    fetchTimeout(url + "/status?probe=1", { headers: { "X-Access-Code": code } }, 8000).then(function (res) {
+      btn.disabled = false; btn.textContent = "Start";
       if (res.status === 401) {
         gwNoteSay(gwSetupNote, "err", tt("gwCodeErr"));
         gwSetupErr.textContent = tt("gwCodeErr"); gwSetupErr.className = "form-err on";
         return;
       }
-      if (!res.ok && res.status !== 404) { gwNoteSay(gwSetupNote, "err", tt("gwDown")); return; }
+      if (!res.ok && res.status !== 404) { gwNoteSay(gwSetupNote, "err", tt("gwDown")); gwSetupErr.textContent = tt("gwDown"); gwSetupErr.className = "form-err on"; return; }
       saveGw(url, code);
       gwCodeSetup.value = "";
       showTalk();
-    }).catch(function () {
-      btn.disabled = false;
-      gwNoteSay(gwSetupNote, "err", tt("gwDown"));
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = "Start";
+      var msg = (e && e.name === "AbortError") ? "Door took too long. Check internet, tap Start again." : tt("gwDown");
+      gwNoteSay(gwSetupNote, "err", msg);
+      gwSetupErr.textContent = msg; gwSetupErr.className = "form-err on";
     });
   });
   document.getElementById('talk-gw-test').addEventListener('click', function(){
