@@ -373,7 +373,7 @@ input,textarea,select{font-size:16px !important}
 .tattachbtn,.tsendbtn{flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important}
 .tattachbtn svg,.tsendbtn svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
 .tmsgs{max-width:100%!important;overflow-x:hidden!important}
-#hands-row [data-hands][hidden]{display:none!important} #hands-row{width:calc(100% - 28px)!important;max-width:640px!important;margin:0 auto 6px!important} #hands-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 0 4px!important} #hands-row .tchip{flex:1 1 0!important;height:38px!important;padding:0 8px!important;font-size:13px!important;border-radius:999px!important;white-space:nowrap!important;overflow:hidden!important} #hands-row .modenote{font-size:12px!important;margin:0!important} #tjr-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center!important;margin:0 0 6px!important}
+#hands-row [data-hands][hidden]{display:none!important} #hands-row{width:calc(100% - 28px)!important;max-width:640px!important;margin:0 auto 6px!important} #hands-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 0 4px!important} #hands-row .tchip{flex:1 1 0!important;height:38px!important;padding:0 8px!important;font-size:13px!important;border-radius:999px!important;white-space:nowrap!important;overflow:hidden!important} #hands-row .modenote{font-size:12px!important;margin:0!important} #bots-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center!important;margin:0 0 6px!important} #talk-chat>#bots-row{width:calc(100% - 28px)!important;max-width:640px!important;margin-left:auto!important;margin-right:auto!important} #tjr-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center!important;margin:0 0 6px!important}
 #tjr-check{flex:0 0 auto!important;height:38px!important;padding:0 13px!important;font-size:13px!important;border-radius:999px!important;white-space:nowrap!important}
 #tjr-status{flex:1 1 auto!important;min-width:0!important;font-size:12.5px!important;line-height:1.35!important;margin:0!important}
 #talk-chat>#tjr-row{width:calc(100% - 28px)!important;max-width:640px!important;margin-left:auto!important;margin-right:auto!important}
@@ -1531,6 +1531,7 @@ input,textarea,select{font-size:16px !important}
         </div>
         <p class="modenote">Public links only. No login, no personal accounts. If Instagram or TikTok blocks it, paste the caption or send a screenshot instead.</p>
       </div>
+      <div id="bots-row" hidden><div class="trow"><button type="button" class="tchip primary" id="bots-check">Check bots</button><p class="modenote" id="bots-status" role="status">Each bot own drive. Tap Check bots.</p></div></div>
       <div id="tjr-row" hidden>
         <div class="trow">
           <button type="button" class="tchip primary" id="tjr-check">Check TJR</button>
@@ -4792,7 +4793,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     if (b) { b.classList.toggle("on", brainMode()); b.setAttribute("aria-pressed", String(brainMode())); }
     if (tr) { tr.classList.toggle("on", tradingMode()); tr.setAttribute("aria-pressed", String(tradingMode())); }
     var sr = document.getElementById("study-row"); if (sr) sr.hidden = !brainMode(); document.querySelectorAll("[data-hands]").forEach(function(btn){var modes=(btn.getAttribute("data-hands-mode")||"").split(" "); btn.hidden=modes.indexOf(animatorMode)<0;});
-    var tj = document.getElementById("tjr-row"); if (tj) tj.hidden = !tradingMode();
+    var tj = document.getElementById("tjr-row"); if (tj) tj.hidden = !tradingMode(); var br=document.getElementById("bots-row"); if(br) br.hidden=!brainMode();
     var inp = document.getElementById("tc-input");
     if (inp) inp.placeholder = brainMode() ? "Ask me anything, talk ideas..." : tradingMode() ? "Ask about TJR proof..." : (inp.getAttribute("data-ph-en") || inp.placeholder);
   }
@@ -8086,6 +8087,27 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
       chatLog.push(ge); saveChat(); renderEntry(ge); scrollDown();
     });
   }
+
+  var BOT_DRIVES=[["Animator","animator","Helps Seba. Live Brain, hands, survival."],["TJR","tjr","Trading bot, paper $50,000, Dec28 0 trades."],["Watcher","watcher","Standing down, Lead B retired, no ENTRY."],["Claude","claude","Usage out, back Wed Dec 30."],["Charizard","charizard","Operator, usage ~90% Dec 29."]];
+  function checkBots(){
+    var el=document.getElementById("bots-status"),btn=document.getElementById("bots-check");
+    if(el)el.textContent="Checking bots..."; if(btn)btn.disabled=true;
+    var jobs=BOT_DRIVES.map(function(b){
+      return fetch("https://raw.githubusercontent.com/theogelephant/Seba-brain/main/bots/"+b[1]+"/STATUS.md?x="+Date.now()).then(function(r){return r.ok?r.text():"";}).then(function(t){
+        var m=/Status:\s*(.+)/.exec(t||""); return b[0]+": "+(m?m[1].trim():b[2]);
+      }).catch(function(){return b[0]+": "+b[2];});
+    });
+    return Promise.all(jobs).then(function(lines){
+      var text="Bots (each own drive in Seba-brain bots/):\n"+lines.join("\n");
+      if(el)el.textContent=text.replace(/\n/g," "); if(btn)btn.disabled=false; return text;
+    });
+  }
+  function isBotsCheck(t){return /\bbots?\b/i.test(t||"")&&/(check|status|working|alive|how|connect|drive)/i.test(t||"");}
+  function answerBotsNow(text){
+    var entry={role:"user",text:text,id:newMsgId()}; chatLog.push(entry); saveChat(); renderEntry(entry);
+    inputEl.value=""; autoGrow(); scrollDown();
+    checkBots().then(function(summary){var ge={role:"model",text:summary,id:newMsgId()}; chatLog.push(ge); saveChat(); renderEntry(ge); scrollDown();});
+  }
   function isGreeting(text){
     return /^(hi+|hello+|hey+|yo|sup|hola+|buenas|buenos dias|buenas tardes|buenas noches|good morning|good afternoon|good evening|what'?s up|que tal|qué tal)[!.? ]*$/i.test((text||"").trim());
   }
@@ -8109,6 +8131,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var text = inputEl.value.trim();
     if (!text) return;
     if (isGreeting(text)) { answerGreetingNow(text); return; }
+    if (isBotsCheck(text)) { answerBotsNow(text); return; }
     if (tradingMode() && isTJRCheck(text)) { answerTJRNow(text); return; }
     if (busy) { queueMessage(text); return; }
     if (!canSend()) { sheet.hidden = false; updateBrainUI(); return; }
@@ -8530,7 +8553,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
   document.getElementById('mode-website').addEventListener('click', function(){ setAnimatorMode("website"); });
   document.getElementById('mode-brain').addEventListener('click', function(){ setAnimatorMode("brain"); });
   document.getElementById('mode-trading').addEventListener('click', function(){ setAnimatorMode("trading"); });
-  document.getElementById('tjr-check').addEventListener('click', function(){ checkTJR(); }); /* handsWire: safe tap-send, no bot login */ document.querySelectorAll('[data-hands]').forEach(function(btn){btn.addEventListener('click',function(){var i=document.getElementById('tc-input'); if(i){i.value=btn.getAttribute('data-hands'); i.focus(); try{i.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){} i.scrollIntoView({block:'center',behavior:'smooth'});}});});
+  document.getElementById('tjr-check').addEventListener('click', function(){ checkTJR(); }); document.getElementById('bots-check').addEventListener('click', function(){ checkBots(); }); /* handsWire: safe tap-send, no bot login */ document.querySelectorAll('[data-hands]').forEach(function(btn){btn.addEventListener('click',function(){var i=document.getElementById('tc-input'); if(i){i.value=btn.getAttribute('data-hands'); i.focus(); try{i.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){} i.scrollIntoView({block:'center',behavior:'smooth'});}});});
   document.getElementById('study-go').addEventListener('click', function(){
     var url = document.getElementById('study-url').value.trim();
     if (!/^https?:\/\//i.test(url)) { alert("Paste a full public link first."); return; }
