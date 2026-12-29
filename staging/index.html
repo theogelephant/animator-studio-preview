@@ -1534,6 +1534,11 @@ input,textarea,select{font-size:16px !important}
           <p class="modenote" id="tjr-status" role="status">TJR paper only. Tap Check TJR.</p>
         </div>
       </div>
+      <div id="hands-row"><div class="trow">
+        <button type="button" class="tchip" data-hands="Draft a DM for this business. One real observation, no link, no price, ask first unless sample built and I approved it. Give username and message separate so I can copy and tap send myself: ">DM draft</button>
+        <button type="button" class="tchip" data-hands="Make my paper chart plan. Bias, zone, trigger, stop max 48, target, dollars, flat time. Prices I draw myself. NO TRADE if not clear. My screenshot/price: ">Chart plan</button>
+        <button type="button" class="tchip" data-hands="Tell me exact TradingView alerts to set myself for this plan, zone touch and CISD, so my phone tells me. No bot login: ">Set alerts</button>
+        </div><p class="modenote">Hands safe: Animator drafts, you tap send/draw. No bot login, no ban risk.</p></div>
       <div class="trow">
         <button type="button" class="tchip" id="tc-copy"><span class="en">Copy chat</span><span class="es">Copiar chat</span></button>
         <button type="button" class="tchip" id="tc-clear"><span class="en">Clear chat</span><span class="es">Borrar chat</span></button>
@@ -6562,7 +6567,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var bar = '<style>.pbar-heal{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;gap:8px}@media(min-width:900px){.pbar-heal{display:none}}.pbar-heal a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font:600 15px/1 system-ui,sans-serif}</style>' +
       '<nav class="pbar-heal" aria-label="Quick actions"><a href="' + telHref + '" data-en="Call now" data-es="Llamar ahora">Call now</a>' +
       (/\bid\s*=\s*"contact"/i.test(html) ? '<a href="#contact" data-en="Book" data-es="Reservar">Book</a>' : "") + "</nav>";
-    if (/<\/body\s*>/i.test(html)) return html.replace(/<\/body\s*>(?![\s\S]*<\/body)/i, bar + "</body>");
+    if (/<\/body\s*>/i.test(html)) return html.replace(/<\/body\s*>(?![\s\S]*<\/body)/i, bar + "<script>document.querySelectorAll("[data-hands]").forEach(function(b){b.onclick=function(){var i=document.getElementById("tc-input");if(i){i.value=b.getAttribute("data-hands");i.focus();}}});</script></body>");
     return html + bar;
   }
   /* R35-END stickyheal */
