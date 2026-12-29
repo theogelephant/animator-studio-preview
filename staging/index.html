@@ -353,6 +353,29 @@ input,textarea,select{font-size:16px !important}
 </style>
 <link rel="stylesheet" href="look.css?v=1"> <!-- Stage look, Dec 23 -->
 <link rel="stylesheet" href="trade.css?v=3"> <!-- Trading tab, Dec 23 -->
+<style id="thin-fix-dec29">
+*{max-width:100%} html,body{overflow-x:hidden!important}
+.screen{padding-left:14px!important;padding-right:14px!important}
+.modetoggle{display:flex!important;width:100%!important;max-width:100%!important;height:38px!important;padding:3px!important;gap:3px!important;border-radius:999px!important;overflow:hidden!important}
+.modetoggle button{flex:1 1 0!important;min-width:0!important;height:32px!important;min-height:32px!important;padding:0 4px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;font-size:13px!important;line-height:1!important;white-space:nowrap!important;border-radius:999px!important}
+.modetoggle button svg{width:15px!important;height:15px!important;flex:0 0 15px!important}
+.modenote{font-size:12px!important;line-height:1.4!important;margin:6px 2px 8px!important}
+#study-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 0 6px!important}
+#study-url{flex:1 1 auto!important;min-width:0!important;width:auto!important;height:38px!important;min-height:38px!important;padding:0 11px!important;border-radius:999px!important;font-size:16px!important}
+#study-go{flex:0 0 auto!important;height:38px!important;padding:0 13px!important;font-size:13px!important;border-radius:999px!important;white-space:nowrap!important}
+.trow .tchip{height:32px!important;padding:0 11px!important;font-size:12.5px!important;display:inline-flex!important;align-items:center!important}
+.trow .tchip svg{width:13px!important;height:13px!important}
+.tcomposer{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center!important;width:100%!important}
+.tcomposer textarea{flex:1 1 auto!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:9px 11px!important;border-radius:999px!important}
+.tattachbtn,.tsendbtn{flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.tattachbtn svg,.tsendbtn svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
+.tmsgs{max-width:100%!important;overflow-x:hidden!important}
+#talk-chat>.modetoggle,#talk-chat>.modenote,#talk-chat>#study-row{width:calc(100% - 28px)!important;max-width:640px!important;margin-left:auto!important;margin-right:auto!important}
+#talk-chat>.tcomposer{width:calc(100% - 28px)!important;max-width:640px!important}
+.tsendbtn svg{display:none!important}
+.tsendbtn::before{width:18px!important;height:18px!important}
+@media(max-width:480px){.screen h2.big{font-size:32px!important}.hero{min-height:240px!important;padding:34px 16px!important}.hero h1{font-size:48px!important}}
+</style>
 <script src="checker.js?v=4"></script>
 <script src="templates.js"></script>
 <!-- Claude, Dec 23: trade designs (Seba-brain animator/designs). A build for one of these trades is drawn with its design; every other trade keeps the templates. -->
