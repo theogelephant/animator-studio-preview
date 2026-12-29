@@ -1524,15 +1524,12 @@ input,textarea,select{font-size:16px !important}
         <button type="button" id="mode-brain" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 4v16M12 7c-1.8-2-5-2.4-7-.8C3.2 7.7 3.4 10.4 5 11.6c-1.4 1.6-1.2 4.2.6 5.5 1.9 1.4 4.7.8 6.4-1.1M12 7c1.8-2 5-2.4 7-.8 1.8 1.5 1.6 4.2 0 5.4 1.4 1.6 1.2 4.2-.6 5.5-1.9 1.4-4.7.8-6.4-1.1"/></svg><span class="en">Brain</span><span class="es">Usar el cerebro</span></button>
       </div>
       <div id="brain-usage" role="status" title="Estimate only. The door does not give a real quota number."><span>Brain usage</span><div class="bu-bar"><div class="bu-fill" id="bu-fill"></div></div><b id="bu-pct">est. 0%</b><span id="bu-note">today, PC-offline brain</span></div>
-      <p class="modenote" id="mode-note"><span class="en">Websites builds. Trading is TJR coach and proof only, never Apex. Brain answers, ideas and study links.</span><span class="es">Modo sitio construye. Modo cerebro responde preguntas y habla ideas, sin construir.</span></p>
       <div id="study-row" hidden>
         <div class="trow">
-          <input class="talkbox" id="study-url" type="url" placeholder="Paste Instagram, TikTok or website link to study" aria-label="Link to study" style="flex:1;min-width:200px">
+          <input class="talkbox" id="study-url" type="url" placeholder="Paste link to study" aria-label="Link to study" style="flex:1;min-width:200px">
           <button type="button" class="tchip primary" id="study-go">Study link</button>
         </div>
-        <p class="modenote">Public links only. No login, no personal accounts. If Instagram or TikTok blocks it, paste the caption or send a screenshot instead.</p>
       </div>
-      <div id="bots-row" hidden><div class="trow"><button type="button" class="tchip primary" id="daily-today">Today</button><button type="button" class="tchip" id="bots-check">Check bots</button><button type="button" class="tchip" id="hq-update">Update HQ</button><p class="modenote" id="bots-status" role="status">Each bot own drive. Tap Check bots.</p></div></div>
       <div id="tjr-row" hidden>
         <div class="trow">
           <button type="button" class="tchip primary" id="tjr-check">Check TJR</button>
@@ -1543,7 +1540,7 @@ input,textarea,select{font-size:16px !important}
         <button type="button" class="tchip" data-hands-mode="website" data-hands="Draft a DM for this business. One real observation, no link, no price, ask first unless sample built and I approved it. Give username and message separate so I can copy and tap send myself: ">DM draft</button>
         <button type="button" class="tchip" data-hands-mode="trading" data-hands="Make my paper chart plan. Bias, zone, trigger, stop max 48, target, dollars, flat time. Prices I draw myself. NO TRADE if not clear. My screenshot/price: ">Chart plan</button>
         <button type="button" class="tchip" data-hands-mode="trading" data-hands="Tell me exact TradingView alerts to set myself for this plan, zone touch and CISD, so my phone tells me. No bot login: ">Set alerts</button>
-        </div><p class="modenote">Hands safe: Animator drafts, you tap send/draw. No bot login, no ban risk.</p></div>
+        </div></div>
       <div class="trow">
         <button type="button" class="tchip" id="tc-copy"><span class="en">Copy chat</span><span class="es">Copiar chat</span></button>
         <button type="button" class="tchip" id="tc-clear"><span class="en">Clear chat</span><span class="es">Borrar chat</span></button>
@@ -4884,8 +4881,10 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     if (w) { w.classList.toggle("on", animatorMode === "website"); w.setAttribute("aria-pressed", String(animatorMode === "website")); }
     if (b) { b.classList.toggle("on", brainMode()); b.setAttribute("aria-pressed", String(brainMode())); }
     if (tr) { tr.classList.toggle("on", tradingMode()); tr.setAttribute("aria-pressed", String(tradingMode())); }
-    var sr = document.getElementById("study-row"); if (sr) sr.hidden = !brainMode(); document.querySelectorAll("[data-hands]").forEach(function(btn){var modes=(btn.getAttribute("data-hands-mode")||"").split(" "); btn.hidden=modes.indexOf(animatorMode)<0;});
-    var tj = document.getElementById("tjr-row"); if (tj) tj.hidden = !tradingMode(); var br=document.getElementById("bots-row"); if(br) br.hidden=!brainMode();
+    var sr = document.getElementById("study-row"); if (sr) sr.hidden = !(brainMode() && window.__studyAsk); document.querySelectorAll("[data-hands]").forEach(function(btn){var modes=(btn.getAttribute("data-hands-mode")||"").split(" "); btn.hidden=modes.indexOf(animatorMode)<0;});
+    var tj = document.getElementById("tjr-row"); if (tj) tj.hidden = !tradingMode();
+    var hr = document.getElementById("hands-row"); if (hr) hr.hidden = brainMode();
+    if (brainMode() && typeof brainAutoCheck === "function") brainAutoCheck();
     var inp = document.getElementById("tc-input");
     if (inp) inp.placeholder = brainMode() ? "Ask me anything, talk ideas..." : tradingMode() ? "Ask about TJR proof..." : (inp.getAttribute("data-ph-en") || inp.placeholder);
   }
@@ -8196,9 +8195,9 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
   }
 
   var BOT_DRIVES=[["Animator","animator","Helps Seba. Live Brain, hands, survival."],["TJR","tjr","Trading bot, paper $50,000, Dec28 0 trades."],["Watcher","watcher","Standing down, Lead B retired, no ENTRY."],["Claude","claude","Usage out, back Wed Dec 30."],["Charizard","charizard","Operator, usage ~90% Dec 29."]];
-  function checkBots(){
+  function checkBots(silent){
     var el=document.getElementById("bots-status"),btn=document.getElementById("bots-check");
-    if(el)el.textContent="Checking bots..."; if(btn)btn.disabled=true;
+    if(el&&!silent)el.textContent="Checking bots..."; if(btn)btn.disabled=true;
     var jobs=BOT_DRIVES.map(function(b){
       var _c=("AbortController" in window)?new AbortController():null; if(_c)setTimeout(function(){try{_c.abort();}catch(e){}},5000); return fetch("https://raw.githubusercontent.com/theogelephant/Seba-brain/main/bots/"+b[1]+"/STATUS.md?x="+Date.now(),{signal:_c?_c.signal:undefined}).then(function(r){return r.ok?r.text():"";}).then(function(t){
         var m=/Status:\s*(.+)/.exec(t||""); return b[0]+": "+(m?m[1].trim():b[2]);
@@ -8206,7 +8205,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     });
     return Promise.all(jobs).then(function(lines){
       var text="Bots (each own drive in Seba-brain bots/):\n"+lines.join("\n");
-      if(el)el.textContent=text.replace(/\n/g," "); if(btn)btn.disabled=false; hqAutoUpdate("Animator checked all bots","working","Checked bots"); return text;
+      if(el&&!silent)el.textContent=text.replace(/\n/g," "); if(btn)btn.disabled=false; if(!silent)hqAutoUpdate("Animator checked all bots","working","Checked bots"); return text;
     });
   }
   function isBotsCheck(t){return /\bbots?\b/i.test(t||"")&&/(check|status|working|alive|how|connect|drive)/i.test(t||"");}
@@ -8223,9 +8222,19 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
      private info, generic job words only. Failures queue on
      this phone and retry next time. Seba can also tap
      Update HQ or say "update hq". */
-  var HQ_Q="animator_hq_queue_v1", HQ_LAST="animator_hq_last_v1";
-  function hqQueue(){ try{var q=JSON.parse(localStorage.getItem(HQ_Q)||"[]");return Array.isArray(q)?q:[];}catch(e){return[];} }
-  function hqSaveQ(q){ try{localStorage.setItem(HQ_Q,JSON.stringify(q.slice(-20)));}catch(e){} }
+  var HQ_Q="animator_hq_queue_v1", HQ_LAST="animator_hq_last_v1", HQ_TRY="animator_hq_try_v1";
+  /* Safe door queue (Dec 29): HQ updates are plain status only.
+     Sanitize every line (no urls, emails, phone-like or long
+     numbers, no client private info), dedupe repeats, keep only
+     the newest 5, drop anything older than 24h, retry with
+     backoff on open / online / heartbeat. A queued item is only
+     removed after the door accepts it or a newer accepted item
+     supersedes it. Nothing here can send DMs, post, trade or pay:
+     it only POSTs status text to the door with Seba's saved code. */
+  function hqClean(t,max){ return String(t||"").replace(/https?:\/\/\S+/gi,"").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,"").replace(/\+?\d[\d\s().-]{7,}\d/g,"").replace(/\s+/g," ").trim().slice(0,max||160); }
+  function hqQueue(){ try{var q=JSON.parse(localStorage.getItem(HQ_Q)||"[]"); if(!Array.isArray(q))return[];
+    var cut=Date.now()-86400000; return q.filter(function(x){return x&&x.at&&Date.parse(x.at)>cut;}).slice(-5);}catch(e){return[];} }
+  function hqSaveQ(q){ try{localStorage.setItem(HQ_Q,JSON.stringify((q||[]).slice(-5)));}catch(e){} }
   function hqPost(item){
     var url=(typeof getGwUrl==="function"&&getGwUrl())||"https://animator-gateway.offscriptclips01.workers.dev";
     var code=(typeof getGwCode==="function"&&getGwCode())||"";
@@ -8244,9 +8253,11 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var now=Date.now(), last=0;
     try{last=Number(localStorage.getItem(HQ_LAST)||0);}catch(e){}
     if(!force && now-last<60000) return Promise.resolve(false);
-    var item={at:new Date(now).toISOString(),last_done:String(lastDone||"Animator checked in").slice(0,160),
-      status:status||"working",bubble:String(bubble||"Ready, waiting Seba test").slice(0,60)};
-    var q=hqQueue(); q.push(item); hqSaveQ(q);
+    var item={at:new Date(now).toISOString(),last_done:hqClean(lastDone||"Animator checked in",160),
+      status:status||"working",bubble:hqClean(bubble||"Ready, waiting Seba test",60)};
+    var q=hqQueue();
+    if(!force && q.length && q[q.length-1].last_done===item.last_done && now-Date.parse(q[q.length-1].at)<600000) return Promise.resolve(false);
+    q.push(item); hqSaveQ(q);
     var el=document.getElementById("bots-status");
     return hqPost(item).then(function(ok){
       if(ok){ hqSaveQ(hqQueue().filter(function(x){return x.at!==item.at;}));
@@ -8256,7 +8267,35 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
       return ok;
     });
   }
-  function hqFlushQueue(){ var q=hqQueue(); if(!q.length)return; hqPost(q[q.length-1]).then(function(ok){ if(ok)hqSaveQ([]); }); }
+  function hqFlushQueue(force){
+    var q=hqQueue(); if(!q.length)return Promise.resolve(true);
+    var tries={n:0,at:0}; try{tries=JSON.parse(localStorage.getItem(HQ_TRY)||"{}")||tries;}catch(e){}
+    var wait=Math.min(900000,60000*Math.pow(2,Math.min(tries.n||0,4)));
+    if(!force && Date.now()-(tries.at||0)<wait) return Promise.resolve(false);
+    var item=q[q.length-1];
+    return hqPost(item).then(function(ok){
+      try{localStorage.setItem(HQ_TRY,JSON.stringify(ok?{n:0,at:Date.now()}:{n:(tries.n||0)+1,at:Date.now()}));}catch(e){}
+      if(ok){ hqSaveQ(hqQueue().filter(function(x){return Date.parse(x.at)>Date.parse(item.at);}));
+        try{localStorage.setItem(HQ_LAST,String(Date.now()));}catch(e){} }
+      return ok;
+    });
+  }
+  /* Brain auto check (Dec 29): no buttons. On open, on entering
+     Brain, and on the 15-min heartbeat Animator checks bots and
+     HQ himself, silently, then one short summary per open. */
+  var brainAutoDone=false, brainSummaryDone=false;
+  function brainAutoCheck(){
+    if(brainAutoDone) return; brainAutoDone=true;
+    setTimeout(function(){ brainAutoDone=false; },900000);
+    checkBots(true).then(function(text){
+      var lines=String(text||"").split("\n").slice(1);
+      return hqAutoUpdate("Animator auto checked bots and HQ","working","Checked bots").then(function(ok){
+        if(brainSummaryDone || !brainMode()) return; brainSummaryDone=true;
+        var done=dailyDoneIds(), list=dailyTasks(), q=hqQueue();
+        dailyPost("Summary, I checked on my own:\nToday: "+done.length+" of "+list.length+" done.\nBots: "+lines.length+" checked, each own drive.\nHQ: "+(ok?"updated.":q.length+" queued safe on this phone, I retry myself.")+"\nSay today, check bots, update hq, or study.");
+      });
+    }).catch(function(){});
+  }
   function isHQUpdate(t){return /\bhq\b/i.test(t||"")&&/(update|post|log|status|tell)/i.test(t||"");}
   function answerHQNow(text){
     var entry={role:"user",text:text,id:newMsgId()}; chatLog.push(entry); saveChat(); renderEntry(entry);
@@ -8336,7 +8375,8 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
       var p=t.at.split(":"), due=Number(p[0])*60+Number(p[1]);
       if(mins>=due && mins<due+30 && done.indexOf(t.id)<0 && seen.ids.indexOf(t.id)<0){
         seen.ids.push(t.id); fired=true;
-        dailyPost("Reminder, no asking needed: "+t.text+" ("+t.at+" ET). Say done when finished.");
+        dailyPost("Reminder, no asking needed: "+t.text+" ("+t.at+" ET). Say done when finished."+(t.id==="study"?" Send me the link to study when ready.":""));
+        if(t.id==="study" && typeof brainMode==="function" && brainMode()){ window.__studyAsk=true; var sr3=document.getElementById("study-row"); if(sr3)sr3.hidden=false; }
         try{ if(window.Notification && Notification.permission==="granted") new Notification("Animator reminder",{body:t.text}); }catch(e){}
         if(typeof hqAutoUpdate==="function") hqAutoUpdate("Animator reminder fired for a daily task","working","Reminder sent");
       }
@@ -8825,7 +8865,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
   document.getElementById('mode-website').addEventListener('click', function(){ setAnimatorMode("website"); });
   document.getElementById('mode-brain').addEventListener('click', function(){ setAnimatorMode("brain"); });
   document.getElementById('mode-trading').addEventListener('click', function(){ setAnimatorMode("trading"); });
-  document.getElementById('tjr-check').addEventListener('click', function(){ checkTJR(); }); document.getElementById('bots-check').addEventListener('click', function(){ checkBots(); }); document.getElementById('daily-today').addEventListener('click', function(){ dailyPost(dailyText()); try{ if(window.Notification && Notification.permission==='default') Notification.requestPermission(); }catch(e){} }); document.getElementById('hq-update').addEventListener('click', function(){ hqAutoUpdate('Animator updated HQ by hand','working','HQ updated',true); }); setTimeout(function(){ dailyCheckOnOpen(); dailyReminders(); hqFlushQueue(); hqAutoUpdate('Animator is open and ready','working','Ready, waiting Seba test'); },4000); setInterval(function(){ if(!document.hidden) hqAutoUpdate('Animator heartbeat, still ready','working','Ready, waiting Seba test'); },900000); setInterval(dailyReminders,300000); /* handsWire: safe tap-send, no bot login */ document.querySelectorAll('[data-hands]').forEach(function(btn){btn.addEventListener('click',function(){var i=document.getElementById('tc-input'); if(i){i.value=btn.getAttribute('data-hands'); i.focus(); try{i.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){} i.scrollIntoView({block:'center',behavior:'smooth'});}});});
+  document.getElementById('tjr-check').addEventListener('click', function(){ checkTJR(); }); setTimeout(function(){ dailyCheckOnOpen(); dailyReminders(); hqFlushQueue(true); if(typeof brainAutoCheck==='function') brainAutoCheck(); },4000); setInterval(function(){ if(!document.hidden){ hqFlushQueue(); if(typeof brainAutoCheck==='function') brainAutoCheck(); } },900000); window.addEventListener('online',function(){ hqFlushQueue(true); }); (function(){ var inp=document.getElementById('tc-input'); if(inp) inp.addEventListener('input',function(){ if(typeof brainMode==='function'&&brainMode()&&/\b(study|link|instagram|tiktok)\b/i.test(inp.value)){ window.__studyAsk=true; var sr=document.getElementById('study-row'); if(sr)sr.hidden=false; } }); })(); setInterval(dailyReminders,300000); /* handsWire: safe tap-send, no bot login */ document.querySelectorAll('[data-hands]').forEach(function(btn){btn.addEventListener('click',function(){var i=document.getElementById('tc-input'); if(i){i.value=btn.getAttribute('data-hands'); i.focus(); try{i.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){} i.scrollIntoView({block:'center',behavior:'smooth'});}});});
   document.getElementById('study-go').addEventListener('click', function(){
     var url = document.getElementById('study-url').value.trim();
     if (!/^https?:\/\//i.test(url)) { alert("Paste a full public link first."); return; }
@@ -8836,6 +8876,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
       try { var all = JSON.parse(localStorage.getItem("animator_lessons_v1") || "[]"); all.push(lesson); localStorage.setItem("animator_lessons_v1", JSON.stringify(all.slice(-100))); } catch (e) {}
       var inp = document.getElementById("tc-input");
       inp.value = text ? ("Study this link I sent: " + url + "\n\nWhat the public page shows:\n" + text.slice(0, 3500) + "\n\nTell me: 1) technique used, 2) helps / does not help / scratched, 3) one lesson to save. Plain words.") : ("I sent this link to study: " + url + " but the platform blocked reading it. Tell me plainly you cannot see it, and ask me for the caption, screenshot or video. Do not guess what is in it.");
+      window.__studyAsk=false; var sr2=document.getElementById('study-row'); if(sr2)sr2.hidden=true;
       sendMessage();
     };
     fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(url)).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
