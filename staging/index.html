@@ -378,7 +378,7 @@ input,textarea,select{font-size:16px !important}
 #tjr-status{flex:1 1 auto!important;min-width:0!important;font-size:12.5px!important;line-height:1.35!important;margin:0!important}
 #talk-chat>#tjr-row{width:calc(100% - 28px)!important;max-width:640px!important;margin-left:auto!important;margin-right:auto!important}
 #talk-chat>.modetoggle,#talk-chat>.modenote,#talk-chat>#study-row{width:calc(100% - 28px)!important;max-width:640px!important;margin-left:auto!important;margin-right:auto!important}
-#talk-chat>.tcomposer{width:calc(100% - 28px)!important;max-width:640px!important}
+#talk-chat>.tcomposer{width:calc(100% - 28px)!important;max-width:640px!important;position:sticky!important;bottom:8px!important;z-index:60!important;background:var(--bg,#101112)!important;padding:6px 0!important;margin-left:auto!important;margin-right:auto!important} .ttyping.on{padding:7px 12px!important;margin-top:6px!important} #tc-input{pointer-events:auto!important} /* SPEED-FIX-20261229 */
 .tsendbtn svg{display:none!important}
 .tsendbtn::before{width:18px!important;height:18px!important}
 @media(max-width:480px){.screen h2.big{font-size:32px!important}.hero{min-height:240px!important;padding:34px 16px!important}.hero h1{font-size:48px!important}}
@@ -2667,6 +2667,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     setPending(p.text);
     turnIsChat = fastLane(p.text);
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
+    try { inputEl.focus({ preventScroll: true }); } catch (e) { try { inputEl.focus(); } catch (e2) {} }
     flightEpoch = chatEpoch;
     stepsBegin(p.text); /* UR4: a resent build turn opens its step list too */
     attemptChat(0);
@@ -4088,7 +4089,8 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     renderStatus();
     if (statusTimer) clearInterval(statusTimer);
     statusTimer = setInterval(function () {
-      if (!longNoteShown && Date.now() - statusStart >= 20000) { longNoteShown = true; statusStage = turnIsChat ? "stLongChat" : "stLong"; }
+      if (!longNoteShown && Date.now() - statusStart >= 8000) { longNoteShown = true; statusStage = turnIsChat ? "stLongChat" : "stLong"; }
+      if (turnIsChat && busy && Date.now() - statusStart > 35000) { turnSerial++; dropStream(); pushError(tt("gwSlow")); finishTurn(); return; }
       if (!turnIsChat && busy && !overCap() && stallDue(Date.now())) { stallKill(); return; } /* R35: a build phase silent past the stall threshold is dead — end it, never let it hang (see stallwatch below) */
       if (!turnIsChat && busy && Date.now() - statusStart > BUILD_CAP_MS + Math.min(45000, BUILD_CAP_MS / 4)) { hardStop(); return; } /* run 3: nothing outlives the cap */
       renderStatus();
@@ -4838,6 +4840,20 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
       }
     }
     if (shopLead()) { while (msgs.length && msgs[msgs.length - 1].role === "assistant") msgs.pop(); msgs.push({ role: "assistant", content: leadTool().lead(sebaSaid().said) }); }
+    /* SPEED-FIX: never send whole history. Last 12 only, old
+       site blocks truncated, newest ask kept whole. This was
+       the main slowdown as chats grew. */
+    msgs = msgs.slice(-12);
+    for (var ti = 0; ti < msgs.length - 1; ti++) {
+      if (msgs[ti].content && msgs[ti].content.length > 2500)
+        msgs[ti] = { role: msgs[ti].role, content: msgs[ti].content.slice(0, 2500) + "\n[older part trimmed for speed]" };
+    }
+    var tot = 0;
+    for (var tj = msgs.length - 1; tj >= 0; tj--) {
+      tot += (msgs[tj].content || "").length;
+      if (tot > 40000 && tj > 0) { msgs = msgs.slice(tj); break; }
+    }
+    while (msgs.length > 1 && msgs[0].role === "assistant") msgs.shift();
     return msgs;
   }
   /* Door timing (Dec 16 fix): the door streams keep-alives while it
@@ -4847,7 +4863,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
   /* Build-mode silence window sits above the door's own build deadline
      (120s), so the app never gives up before the door does (Muse's
      diagnosis, Dec 16 10:45 PM). Chat stays at 75s (door chat: 60s). */
-  var GW_IDLE_MS = 75000, GW_IDLE_BUILD_MS = 150000, GW_TOTAL_MS = 10 * 60000;
+  var GW_IDLE_MS = 14000, GW_IDLE_BUILD_MS = 150000, GW_TOTAL_MS = 10 * 60000, GW_CHAT_TOTAL_MS = 30000;
   function gwErrText(code){
     if (code === "keys_bad") return tt("gwKeysBad");
     if (code === "not_set_up") return tt("gwNoKeys");
@@ -4960,7 +4976,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var idleMs = mode === "build" ? GW_IDLE_BUILD_MS : GW_IDLE_MS;
     function bump(){ clearTimeout(idleT); idleT = setTimeout(function () { why = "slow"; abort(); }, idleMs); }
     /* Dec 18 run 2: a build stream never outlives the turn cap (prompt 5 sat 12 minutes) */
-    var capLeft = (mode === "build" && !turnIsChat && statusStart) ? Math.max(5000, BUILD_CAP_MS + 20000 - (Date.now() - statusStart)) : GW_TOTAL_MS;
+    var capLeft = (mode === "build" && !turnIsChat && statusStart) ? Math.max(5000, BUILD_CAP_MS + 20000 - (Date.now() - statusStart)) : (mode === "chat" ? GW_CHAT_TOTAL_MS : GW_TOTAL_MS);
     var totalT = setTimeout(function () { why = "slow"; abort(); }, Math.min(GW_TOTAL_MS, capLeft));
     bump();
     function finish(res){ if (settled) return; settled = true; clearTimeout(idleT); clearTimeout(totalT); if (mySerial !== turnSerial) { abort(); return; } done(res); }
@@ -5310,7 +5326,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     busy = false; setBusyUI(false); stopStatus();
     clearPending();
     syncThreadPush();
-    if (sendQueue.length) setTimeout(sendNextQueued, 400);
+    if (sendQueue.length) setTimeout(sendNextQueued, 60);
   }
   /* Talk while it works (Seba, Dec 16): the input never locks. A message
      sent while the Animator is still answering waits in line, shows in
@@ -5320,6 +5336,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
   function setBusyUI(on){
     if (on) sendBtn.setAttribute("data-busy", "1"); else sendBtn.removeAttribute("data-busy");
     sendBtn.disabled = false;
+    if (inputEl) { inputEl.disabled = false; inputEl.readOnly = false; }
   }
   function queueMessage(text){
     var d = document.createElement("div");
@@ -6768,7 +6785,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
      before starting, and when it runs out the turn ends with the
      plain busy error. Builds keep the existing behavior (no budget):
      a full site legitimately takes minutes. */
-  var CHAT_BUDGET_MS = 25000;
+  var CHAT_BUDGET_MS = 18000;
   var turnStart = 0, turnBudget = 0;
   function turnDeadline(){ return turnBudget ? (turnStart + turnBudget) : 0; }
   function turnExpired(){ return !!turnBudget && (Date.now() - turnStart >= turnBudget); }
@@ -8069,7 +8086,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var code=(typeof getGwCode==="function"&&getGwCode())||"";
     var done=function(text){ if(el) el.textContent=text.replace(/\n/g," "); if(btn) btn.disabled=false; return text; };
     if(!code) return Promise.resolve(done("TJR: no access code saved on this phone, so I cannot read his report. Add the code in Settings."));
-    return fetch(url.replace(/\/+$/,"")+"/trades",{headers:{"X-Access-Code":code}}).then(function(r){
+    var _c=("AbortController" in window)?new AbortController():null; if(_c)setTimeout(function(){try{_c.abort();}catch(e){}},7000); return fetch(url.replace(/\/+$/,"")+"/trades",{headers:{"X-Access-Code":code},signal:_c?_c.signal:undefined}).then(function(r){
       if(r.status===401) throw new Error("code");
       if(!r.ok) throw new Error("down");
       return r.json();
@@ -8094,7 +8111,7 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
     var el=document.getElementById("bots-status"),btn=document.getElementById("bots-check");
     if(el)el.textContent="Checking bots..."; if(btn)btn.disabled=true;
     var jobs=BOT_DRIVES.map(function(b){
-      return fetch("https://raw.githubusercontent.com/theogelephant/Seba-brain/main/bots/"+b[1]+"/STATUS.md?x="+Date.now()).then(function(r){return r.ok?r.text():"";}).then(function(t){
+      var _c=("AbortController" in window)?new AbortController():null; if(_c)setTimeout(function(){try{_c.abort();}catch(e){}},5000); return fetch("https://raw.githubusercontent.com/theogelephant/Seba-brain/main/bots/"+b[1]+"/STATUS.md?x="+Date.now(),{signal:_c?_c.signal:undefined}).then(function(r){return r.ok?r.text():"";}).then(function(t){
         var m=/Status:\s*(.+)/.exec(t||""); return b[0]+": "+(m?m[1].trim():b[2]);
       }).catch(function(){return b[0]+": "+b[2];});
     });
