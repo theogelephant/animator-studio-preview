@@ -6,6 +6,9 @@
 <title>The Animator</title>
 <meta name="description" content="The Animator: Seba's animation AI. His studio, technique library, job feed and working rules.">
 <meta name="theme-color" content="#141517">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<!-- animator-v-20261229c -->
+<script>try{if(location.search.indexOf("v=20261229c")<0&&sessionStorage.getItem("animator_fresh_c")!=="1"){sessionStorage.setItem("animator_fresh_c","1");location.replace(location.pathname+"?v=20261229c"+location.hash);}}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
@@ -370,7 +373,7 @@ input,textarea,select{font-size:16px !important}
 .tattachbtn,.tsendbtn{flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important}
 .tattachbtn svg,.tsendbtn svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
 .tmsgs{max-width:100%!important;overflow-x:hidden!important}
-#hands-row{width:calc(100% - 28px)!important;max-width:640px!important;margin:0 auto 6px!important} #hands-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 0 4px!important} #hands-row .tchip{flex:1 1 0!important;height:38px!important;padding:0 8px!important;font-size:13px!important;border-radius:999px!important;white-space:nowrap!important;overflow:hidden!important} #hands-row .modenote{font-size:12px!important;margin:0!important} #tjr-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center!important;margin:0 0 6px!important}
+#hands-row [data-hands][hidden]{display:none!important} #hands-row{width:calc(100% - 28px)!important;max-width:640px!important;margin:0 auto 6px!important} #hands-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 0 4px!important} #hands-row .tchip{flex:1 1 0!important;height:38px!important;padding:0 8px!important;font-size:13px!important;border-radius:999px!important;white-space:nowrap!important;overflow:hidden!important} #hands-row .modenote{font-size:12px!important;margin:0!important} #tjr-row .trow{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center!important;margin:0 0 6px!important}
 #tjr-check{flex:0 0 auto!important;height:38px!important;padding:0 13px!important;font-size:13px!important;border-radius:999px!important;white-space:nowrap!important}
 #tjr-status{flex:1 1 auto!important;min-width:0!important;font-size:12.5px!important;line-height:1.35!important;margin:0!important}
 #talk-chat>#tjr-row{width:calc(100% - 28px)!important;max-width:640px!important;margin-left:auto!important;margin-right:auto!important}
@@ -1535,7 +1538,7 @@ input,textarea,select{font-size:16px !important}
         </div>
       </div>
       <div id="hands-row"><div class="trow">
-        <button type="button" class="tchip" data-hands-mode="website brain" data-hands="Draft a DM for this business. One real observation, no link, no price, ask first unless sample built and I approved it. Give username and message separate so I can copy and tap send myself: ">DM draft</button>
+        <button type="button" class="tchip" data-hands-mode="website" data-hands="Draft a DM for this business. One real observation, no link, no price, ask first unless sample built and I approved it. Give username and message separate so I can copy and tap send myself: ">DM draft</button>
         <button type="button" class="tchip" data-hands-mode="trading" data-hands="Make my paper chart plan. Bias, zone, trigger, stop max 48, target, dollars, flat time. Prices I draw myself. NO TRADE if not clear. My screenshot/price: ">Chart plan</button>
         <button type="button" class="tchip" data-hands-mode="trading" data-hands="Tell me exact TradingView alerts to set myself for this plan, zone touch and CISD, so my phone tells me. No bot login: ">Set alerts</button>
         </div><p class="modenote">Hands safe: Animator drafts, you tap send/draw. No bot login, no ban risk.</p></div>
