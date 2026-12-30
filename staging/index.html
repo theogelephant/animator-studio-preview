@@ -5113,7 +5113,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (mode === "build" && !gwJobsOff && !retried) { startJob(mode, done, function () { requestGateway(done, "nojob"); }); return; }
     if (retried === "nojob") retried = false;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var why = "", settled = false, acc = "", streamErr = "", idleT = null, mySerial = turnSerial;
+    var why = "", settled = false, acc = "", streamErr = "", idleT = null, mySerial = turnSerial, sawEnd = false;
     function abort(){ if (ctrl) { try { ctrl.abort(); } catch (e) {} } }
     var idleMs = mode === "build" ? GW_IDLE_BUILD_MS : GW_IDLE_MS;
     function bump(){ clearTimeout(idleT); idleT = setTimeout(function () { why = "slow"; abort(); }, idleMs); }
@@ -5122,8 +5122,18 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     var totalT = setTimeout(function () { why = "slow"; abort(); }, Math.min(GW_TOTAL_MS, capLeft));
     bump();
     function finish(res){ if (settled) return; settled = true; clearTimeout(idleT); clearTimeout(totalT); if (mySerial !== turnSerial) { abort(); return; } done(res); }
+    /* 1,000-user test (Dec 30): on the PC brain about half the chat answers in some stretches arrived cut mid-sentence (the stream closed early).
+       A chat answer that stops without its end mark is asked once more, quietly, and the cut half is taken off the screen. */
+    function cutAgain(){
+      if (mode !== "chat" || retried || overCap()) return false;
+      settled = true; clearTimeout(idleT); clearTimeout(totalT);
+      dropStream(); startStream();
+      setTimeout(function () { setStage("stWorking"); requestGateway(done, true); }, 600);
+      return true;
+    }
     function broke(){
       if (settled) return;
+      if (acc && cutAgain()) return;
       if (acc) { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
       if (why === "slow" && (mode !== "build" || retried)) { finish({ error: tt("gwSlow") }); return; }
       if (overCap()) { finish({ error: tt("capStop") }); return; } /* no second try past the cap */
@@ -5166,7 +5176,8 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
           if (d.candidates) {
             var ps = (d.candidates[0].content && d.candidates[0].content.parts) || [];
             for (var pi = 0; pi < ps.length; pi++) if (ps[pi].text && !ps[pi].thought) t += ps[pi].text;
-          } else t = (d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content) || "";
+            if (d.candidates[0].finishReason) sawEnd = true;
+          } else { t = (d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content) || ""; if (d.choices && d.choices[0] && d.choices[0].finish_reason) sawEnd = true; }
         } catch (e) {}
         if (t) {
           if (!acc) setStage("stAnswering");
@@ -5177,6 +5188,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
         if (settled) return;
         var reply = shopText(acc).trim();
         if (!reply) { finish({ error: gwErrText(streamErr), fatal: streamErr === "keys_bad" }); return; }
+        if ((!sawEnd || streamErr === "cut") && cutAgain()) return;
         if (streamErr === "cut") { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
         finish({ reply: reply });
       }, broke);
