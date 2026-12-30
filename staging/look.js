@@ -10,67 +10,98 @@
   function el(tag, cls, html) { var e = d.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
   function old(name) { return d.querySelector('nav.tabs button[data-tab="' + name + '"]'); }
 
+  /* Clean pass (Seba, Dec 30): one menu, one chat, one message box. These two older style blocks fought this look, so they are switched off here. */
+  ["thin-fix-dec29", "phone-app-v2"].forEach(function (i) { var s = $(i); if (s) s.disabled = true; });
+
   /* the full-screen preview must sit above the header and tabs */
   body.appendChild($("tc-preview"));
 
-  /* ---------- header and three tabs ---------- */
+  /* ---------- header and the one menu ---------- */
   var bar = d.querySelector("header.appbar");
-  $("brand-home").appendChild(el("span", "lk-logo", "ANIMATOR"));
+  var logo = el("span", "lk-logo", "ANIMATOR"); $("brand-home").appendChild(logo);
   $("brand-home").setAttribute("aria-label", "Animator");
-  var left = el("button", "lk-side"), right = el("button", "lk-side", L("More", "Más"));
+  var left = el("button", "lk-side"), right = el("button", "lk-side");
   left.type = right.type = "button"; left.id = "lk-left"; right.id = "lk-right";
   bar.appendChild(left); bar.appendChild(right);
-  var nav = el("nav", "lk-nav"); nav.setAttribute("aria-label", "Animator");
-  nav.innerHTML = [["web", "Websites", "Sitios", '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18"/>'],
-    ["trade", "Trading", "Trading", '<path d="M7 4v3M7 14v5M17 5v4M17 16v3"/><rect x="4.8" y="7" width="4.4" height="7" rx="1"/><rect x="14.8" y="9" width="4.4" height="7" rx="1"/>'],
-    ["con", "Connections", "Conexiones", '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>']].map(function (t) {
-    return '<button type="button" data-lk="' + t[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + t[3] + "</svg>" + L(t[1], t[2]) + "</button>"; }).join("");
-  body.appendChild(nav);
+  var MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h10"/></svg>', BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  var ICON = {
+    website: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18"/>',
+    trading: '<path d="M4 17l5.5-6 4 4L20 7.5M15.5 7.5H20V12"/>',
+    brain: '<path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.3A8 8 0 1 1 20 11.5z"/>',
+    home: '<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4.5 6v12M19.5 6v12"/>',
+    trade: '<path d="M7 4v3M7 14v5M17 5v4M17 16v3"/><rect x="4.8" y="7" width="4.4" height="7" rx="1"/><rect x="14.8" y="9" width="4.4" height="7" rx="1"/>',
+    con: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+  };
+  function item(k, en, sp) { return '<button type="button" data-lk="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + "</svg>" + L(en, sp) + "</button>"; }
+  var shade = el("div", "lk-shade"), nav = el("nav", "lk-menu"); nav.id = "lk-menu"; nav.setAttribute("aria-label", "Animator");
+  nav.innerHTML = '<p class="lk-logo">ANIMATOR</p><div>' + item("website", "Websites", "Sitios web") + item("trading", "Trading", "Trading") + item("brain", "Brain", "Cerebro") + "</div><div>" +
+    item("home", "My sites", "Mis sitios") + item("trade", "TJR's trades", "Operaciones de TJR") + item("con", "Settings", "Ajustes") + "</div>";
+  if ($("brain-usage")) nav.appendChild($("brain-usage"));
+  body.appendChild(shade); body.appendChild(nav);
+  var study = $("study-row"); if (study) chat.insertBefore(study, form);
+  var wide = window.matchMedia("(min-width:1000px)");
+  function menu(on) {
+    on = on && !wide.matches; body.classList.toggle("lk-open", on); nav.inert = !on && !wide.matches;
+    if (on) { input.blur(); (nav.querySelector("[aria-current]") || nav.querySelector("button")).focus({ preventScroll: true }); }
+  }
+  menu(false); wide.addEventListener("change", function () { menu(false); });
+  shade.addEventListener("click", function () { menu(false); });
+  d.addEventListener("keydown", function (e) { if (e.key === "Escape" && body.classList.contains("lk-open")) { menu(false); left.focus(); } });
 
   /* ---------- where we are ---------- */
   var web = "home", from = "con";
+  function mode() { var b = d.querySelector(".modetoggle [aria-pressed=true]"); return b ? b.id.slice(5) : "website"; }
+  function real() { return !!msgs.querySelector(".tmsg.user, .buildcard, .resendbar"); }
   function show(lk, w) {
     body.setAttribute("data-lk", lk);
     if (w) web = w;
     body.setAttribute("data-web", web);
-    body.classList.remove("lk-more");
-    [].forEach.call(nav.children, function (b) {
-      var on = b.getAttribute("data-lk") === (lk === "sub" ? "con" : lk);
-      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
-    });
+    menu(false);
     paint(); window.scrollTo(0, 0);
     if (lk === "web" && web === "home") { loadStage(); lay(x); }
     if (lk === "web" && web === "chat") requestAnimationFrame(function () { fit(); msgs.scrollTop = msgs.scrollHeight; });
     if (lk === "con") status();
   }
   function paint() {
-    var lk = body.getAttribute("data-lk"), inChat = lk === "web" && !chat.hidden, busy = typing.classList.contains("on");
-    var real = msgs.querySelector(".tmsg.user, .buildcard, .resendbar");
-    var t = lk === "sub" || (inChat && web === "settings") ? L("Back", "Atrás") : inChat && web === "chat" ? L("My sites", "Mis sitios")
-      : inChat && (real || busy) ? (busy ? L("Building", "Creando") : L("Chat", "Chat")) : "";
-    if (left.innerHTML !== t) left.innerHTML = t;
-    left.hidden = !t;
-    right.hidden = !(inChat && web === "chat");
+    var lk = body.getAttribute("data-lk"), inChat = lk === "web" && !chat.hidden, busy = typing.classList.contains("on"), m = mode();
+    var here = lk === "sub" || lk === "con" ? "con" : lk === "trade" ? "trade" : web === "home" ? "home" : web === "settings" ? "con" : m;
+    [].forEach.call(nav.querySelectorAll("[data-lk]"), function (b) { if (b.getAttribute("data-lk") === here) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    body.setAttribute("data-mode", m);
+    body.classList.toggle("lk-fresh", !real() && !busy);
+    var back = lk === "sub" || (inChat && web === "settings"), k = back ? "back" : "menu";
+    if (left.getAttribute("data-k") !== k) { left.setAttribute("data-k", k); left.innerHTML = back ? BACK : MENU; }
+    left.setAttribute("aria-label", back ? (es() ? "Atrás" : "Back") : (es() ? "Menú" : "Menu"));
+    var t = inChat && web === "chat" ? nav.querySelector('[data-lk="' + m + '"]').innerHTML.replace(/<svg[\s\S]*?<\/svg>/, "") : "ANIMATOR";
+    if (logo.lk !== t) { logo.lk = t; logo.innerHTML = t; logo.classList.toggle("lk-where", t !== "ANIMATOR"); }
+    var go = inChat && web === "home" && (real() || busy) ? (busy ? L("Building", "Creando") : L("Chat", "Chat")) : "";
+    if (right.innerHTML !== go) right.innerHTML = go;
+    right.hidden = !go;
   }
   function openOld(name) { old(name).click(); }
   [].forEach.call(d.querySelectorAll("nav.tabs button[data-tab]"), function (b) {
     b.addEventListener("click", function () { var n = b.getAttribute("data-tab"); if (n === "talk") show("web"); else show("sub"); });
   });
   nav.addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
+    var b = e.target.closest("[data-lk]"); if (!b) return;
     var k = b.getAttribute("data-lk");
     if (web === "settings") closeSheet();
-    if (k === "web") { var again = body.getAttribute("data-lk") === "web"; if (again) web = "home"; openOld("talk"); } else show(k);
+    if (k === "trade" || k === "con") return show(k);
+    if (k === "home") return goHome();
+    if (mode() !== k) $("mode-" + k).click();
+    web = "chat"; openOld("talk");
   });
+  [].forEach.call(d.querySelectorAll(".modetoggle button"), function (b) { b.addEventListener("click", function () { setTimeout(paint, 0); }); });
   bar.addEventListener("click", function (e) {
-    if (e.target.closest("#brand-home")) { e.preventDefault(); e.stopPropagation(); closeSheet(); web = "home"; openOld("talk"); }
+    if (e.target.closest("#brand-home")) { e.preventDefault(); e.stopPropagation(); closeSheet(); goHome(); }
   }, true);
+  /* the picture page belongs to Websites, so a message typed there is about a website (never switches while he is answering) */
+  function goHome() { if (mode() !== "website" && !typing.classList.contains("on")) $("mode-website").click(); web = "home"; openOld("talk"); }
   left.addEventListener("click", function () {
     if (body.getAttribute("data-lk") === "sub") return show("con");
-    if (web === "settings") { closeSheet(); return; }
-    show("web", web === "chat" ? "home" : "chat");
+    if (body.getAttribute("data-lk") === "web" && web === "settings") { closeSheet(); return; }
+    menu(!body.classList.contains("lk-open"));
   });
-  right.addEventListener("click", function () { body.classList.toggle("lk-more"); });
+  right.addEventListener("click", function () { show("web", "chat"); });
   function closeSheet() { if (!sheet.hidden) sheet.hidden = true; }
   $("tc-settings").addEventListener("click", function () { if (!sheet.hidden) { from = body.getAttribute("data-lk") === "web" ? "chat" : "con"; show("web", "settings"); } });
   new MutationObserver(function () {
@@ -192,9 +223,10 @@
   /* ---------- the chat: a build draws itself, a finished one shows itself ---------- */
   var DRAW = "M8 12h30M70 12h20M8 20h84v52h-84zM8 72l30-26 20 16 14-11 20 18M8 84h60M8 92h42M8 104h80M8 110h74M8 116h50M8 128h38v12h-38zM52 128h38v12h-38zM8 150h84v26h-84z", drawn = 0;
   function dress() {
+    hello(); daily();
     [].forEach.call(msgs.querySelectorAll(".stepscard:not(.lk-with)"), function (c) {
       var n = c.querySelectorAll(".strow").length || 1, k = c.querySelectorAll(".st-done").length, stop = c.querySelector(".st-stop"), p = Math.min(1, (k + (k < n ? 0.5 : 0)) / n);
-      c.classList.add("lk-with");
+      c.classList.add("lk-with"); var tt = c.querySelector(".bc-title"); if (tt) tt.textContent = tt.textContent.replace(/:\s*$/, "");
       var ph = el("div", "lk-phone", '<svg viewBox="0 0 100 185" aria-hidden="true"><path pathLength="1" d="' + DRAW + '"/></svg>' + (k < n && !stop ? "<i></i>" : ""));
       ph.style.setProperty("--d", k ? Math.min(drawn, p) : 0); c.insertBefore(ph, c.firstChild);
       requestAnimationFrame(function () { requestAnimationFrame(function () { ph.style.setProperty("--d", p); drawn = p; }); });
@@ -211,11 +243,47 @@
       if (ph.lk !== h) { ph.lk = h; ph.innerHTML = ""; ph.appendChild(frame(h)); }
     });
     [].forEach.call(msgs.querySelectorAll(".buildcard"), function (c) {
+      if (!c.classList.contains("plancard") && !c.querySelector(".lk-etc")) {
+        var rs = c.querySelectorAll(".bc-row"), mr = rs[1], bs = mr ? [].slice.call(mr.querySelectorAll(".pubbtn")) : [];
+        if (bs.length > 2) {
+          var etc = el("button", "pubbtn lk-etc", L("More", "Más")); etc.type = "button"; etc.setAttribute("aria-expanded", "false");
+          bs.forEach(function (b, i) { if (i !== 0 && i !== bs.length - 2) b.classList.add("lk-extra"); });
+          etc.addEventListener("click", function () { var on = c.classList.toggle("lk-all"); etc.setAttribute("aria-expanded", String(on)); });
+          mr.appendChild(etc); c.classList.add("lk-fold");
+        }
+      }
       if (c.querySelector(".lk-main")) return;
       var rows = c.querySelectorAll(".bc-row"), r = c.classList.contains("plancard") ? rows[0] : (rows[1] || rows[0]), b = r && r.querySelector(".pubbtn"); if (b) b.classList.add("lk-main");
     });
     fit(); paint();
   }
+  /* an empty chat says one short thing that fits where he is */
+  var HELLO = { website: L("What are we building?", "¿Qué vamos a crear?"), trading: L("What are we looking at?", "¿Qué estamos mirando?"), brain: L("What's on your mind, Seba?", "¿Qué tienes en mente, Seba?") };
+  function hello() {
+    var one = msgs.children.length === 1 && msgs.firstElementChild; if (!one || !one.matches(".tmsg.model") || one.hasAttribute("data-eid")) return;
+    if (one.lk !== mode()) { one.lk = mode(); one.innerHTML = HELLO[one.lk] || HELLO.website; }
+  }
+  /* his daily list: one line, opens into tidy rows (same numbers, so "done 1" still works) */
+  function daily() {
+    [].forEach.call(msgs.querySelectorAll(".tmsg.model:not(.lk-seen)"), function (m) {
+      if (!m.getAttribute("data-eid") || m.querySelector(".buildcard, .stepscard")) return;
+      var t = m.innerText || "", rows = [], re = /^\s*\[( |x)\]\s*(\d+)\.\s*(\d\d:\d\d)\s+(.+)$/gim, q;
+      while ((q = re.exec(t))) rows.push(q);
+      if (rows.length < 3) return;
+      m.classList.add("lk-seen");
+      var done = rows.filter(function (a) { return a[1] !== " "; }).length, f = el("details", "lk-day");
+      f.appendChild(el("summary", "", "<b>" + L("Today", "Hoy") + "</b><span>" + L(done + " of " + rows.length + " done", done + " de " + rows.length + " listas") + "</span>"));
+      rows.forEach(function (a) {
+        var p = el("p", a[1] !== " " ? "lk-did" : ""), n = el("i"), w = el("span"), h = el("time"), hr = +a[3].slice(0, 2);
+        n.textContent = a[2]; w.textContent = a[4]; h.textContent = ((hr + 11) % 12 + 1) + a[3].slice(2) + (hr < 12 ? " AM" : " PM");
+        p.appendChild(n); p.appendChild(w); p.appendChild(h); f.appendChild(p);
+      });
+      m.innerHTML = ""; m.appendChild(f);
+    });
+  }
+  /* plain words on the code page */
+  var WORDS = { "Your door": "Connection", "Tu puerta": "Conexión", "Door address": "Address", "Dirección de la puerta": "Dirección", "Save door": "Save", "Guardar puerta": "Guardar", "Remove door": "Remove", "Quitar puerta": "Quitar", "Test the door": "Test", "Probar la puerta": "Probar" };
+  [].forEach.call(d.querySelectorAll("#tc-sheet span, #talk-setup span"), function (s) { var w = WORDS[s.textContent.trim()]; if (w) s.textContent = w; });
   function fit() { [].forEach.call(msgs.querySelectorAll(".lk-phone"), scale); }
   var wait = 0;
   new MutationObserver(function () { if (!wait) wait = requestAnimationFrame(function () { wait = 0; var low = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 340; dress(); if (low) msgs.scrollTop = msgs.scrollHeight; }); }).observe(msgs, { childList: true, subtree: true });
@@ -223,11 +291,11 @@
   /* ---------- connections ---------- */
   var con = el("section", "lk-page"); con.id = "lk-con";
   function row(k, a, b, c, e, val) { return "<" + (k ? 'button type="button" data-go="' + k + '"' : "div") + ' class="lk-row"><span>' + L(a, b) + "<small>" + L(c, e) + "</small></span>" + (val || "") + "</" + (k ? "button" : "div") + ">"; }
-  con.innerHTML = '<h2 class="big">' + L("Connections", "Conexiones") + "</h2>" +
+  con.innerHTML = '<h2 class="big">' + L("Settings", "Ajustes") + "</h2>" +
     row("", "Main brain", "Cerebro principal", "Thinks and builds", "Piensa y construye", '<em id="lk-s-main"></em>') +
     row("", "Your PC", "Tu computadora", "Backup brain when the main one is busy", "Cerebro de respaldo", '<em id="lk-s-pc"></em>') +
     row("", "Photos", "Fotos", "Finds real pictures for each site", "Busca fotos reales para cada sitio", '<em id="lk-s-ph"></em>') +
-    row("settings", "Settings", "Ajustes", "Access code and connection test", "Código de acceso y prueba de conexión") +
+    row("settings", "Access code", "Código de acceso", "Change it or test the connection", "Cámbialo o prueba la conexión") +
     '<div class="lk-row"><span>' + L("Language", "Idioma") + '</span><span id="lk-lang"></span></div>' +
     "<h3>" + L("What he knows", "Lo que sabe") + "</h3>" +
     row("rules", "Your rules", "Tus reglas", "What he must always do", "Lo que siempre debe hacer", "<em>" + d.querySelectorAll('[data-screen="rules"] .rrow').length + "</em>") +
@@ -267,10 +335,11 @@
 
   /* ---------- trading: the frame only. The trade display mounts inside #trade-root and replaces the empty note. ---------- */
   var tr = el("section", "lk-page"); tr.id = "lk-trade";
-  tr.innerHTML = '<h2 class="big">' + L("Trading", "Trading") + '</h2><div id="trade-root"><svg class="lk-chart" viewBox="0 0 350 130" aria-hidden="true"><path d="M20 96V60M20 52v-10M14 52h12v34h-12zM70 100V40M64 58h12v28h-12zM120 90V34M114 44h12v30h-12zM170 104V56M164 66h12v26h-12zM220 84V30M214 40h12v30h-12zM270 74V20M264 28h12v32h-12zM320 80V36M314 46h12v22h-12z"/></svg><p class="lk-empty">' +
+  tr.innerHTML = '<h2 class="big">' + L("TJR's trades", "Operaciones de TJR") + '</h2><div id="trade-root"><svg class="lk-chart" viewBox="0 0 350 130" aria-hidden="true"><path d="M20 96V60M20 52v-10M14 52h12v34h-12zM70 100V40M64 58h12v28h-12zM120 90V34M114 44h12v30h-12zM170 104V56M164 66h12v26h-12zM220 84V30M214 40h12v30h-12zM270 74V20M264 28h12v32h-12zM320 80V36M314 46h12v22h-12z"/></svg><p class="lk-empty">' +
     L("No trades here yet. This tab is only for TJR's practice trades: what each one made or lost, mistakes and why. Your own Apex trades never go here.", "Aún no hay operaciones. Esta pestaña es solo para las operaciones de práctica de TJR: lo que ganó o perdió, los errores y por qué. Tus operaciones de Apex nunca van aquí.") + "</p></div>";
   d.querySelector("main").appendChild(tr);
 
+  /* opens on the conversation; the picture page greets him when there is none */
   show("web", "home"); dress();
-  if (msgs.querySelector(".resendbar") || typing.classList.contains("on")) show("web", "chat"); /* unfinished work comes first */
+  if (real() || typing.classList.contains("on") || mode() !== "website") show("web", "chat");
 })();
