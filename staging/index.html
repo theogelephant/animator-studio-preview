@@ -476,6 +476,7 @@ input,textarea,select{font-size:16px !important}
 <script src="designs/banana.js?v=1"></script>
 <script src="designs/shop.js?v=1"></script>
 <script src="designs/bag.js?v=5"></script>
+<script src="designs/studio-car.js?v=1"></script>
 <script src="designs/roof.js?v=2"></script>
 <script src="designs/effects.js?v=2"></script>
 <script src="linebank.js?v=8"></script>
@@ -3540,6 +3541,8 @@ var SURVIVAL_PACK="# Animator Survival Pack Dec 29-31 2026\nSeba may lose Muse (
       if ((dKey === "restaurant" || dKey === "other") && window.AnimatorStories && AnimatorStories["ember-drop"] && AnimatorStories["ember-drop"].fits(fillObj)) dKey = "steakhouse";
       /* roofers (Claude, Dec 24, 2026) get the storm film, also when the brain calls the trade "other" and the services are roofs */
       if (dKey === "other" && window.AnimatorStories && AnimatorStories["storm-to-sunrise"] && AnimatorStories["storm-to-sunrise"].fits(fillObj)) dKey = "roofing";
+      /* detailers, coating and wrap shops, car dealers and car rental (Claude, Dec 30, 2026): one real 3D car, each service shown on it. A fill with "car" lines keeps the wash story */
+      if ((dKey === "auto detailing" || dKey === "other") && window.AnimatorStudioCar && AnimatorStudioCar.fits(fillObj)) dKey = "studio-car";
       /* a film the Animator directed himself, from the photo shelf (Claude, Dec 24, 2026, designs/film.js) */
       if (window.AnimatorFilm && AnimatorFilm.fits(fillObj)) dKey = "film";
       /* an online store he laid out himself from the client's own product list (Claude, Dec 24, 2026, designs/shop.js) */
