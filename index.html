@@ -1940,6 +1940,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       copyFailed: "Copy did not work on this device.",
       errTimeout: "The last attempt timed out (45 seconds with no answer).",
       stWorking: "Working…",
+      stAlive: "· still going, last progress {n}s ago",
+      stQuiet: "· no progress for {n}s, I retry at {m}s",
       stRetry: "Busy for a moment, trying again…",
       stHop: "Still working…",
       stPhotos: "Finding real photos…",
@@ -2092,6 +2094,8 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       copyFailed: "La copia no funcionó en este dispositivo.",
       errTimeout: "El último intento no respondió en 45 segundos.",
       stWorking: "Trabajando…",
+      stAlive: "· sigue trabajando, último avance hace {n}s",
+      stQuiet: "· sin avance hace {n}s, reintento a los {m}s",
       stRetry: "Ocupado un momento, intentando de nuevo…",
       stHop: "Sigo trabajando…",
       stPhotos: "Buscando fotos reales…",
@@ -2351,6 +2355,15 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
   function esc(s){
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
+  /* Seba's screenshot (Dec 30): ** marks and stray backticks showed as text. Light markdown: bold, headings, bullets; leftover marks never paint. */
+  function mdLite(h){
+    return h.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/`/g, "")
+      .replace(/^[ \t]*#{1,6}[ \t]+(.+)$/gm, "<strong>$1</strong>")
+      .replace(/\*\*([^*\n][^\n]*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/^([ \t]*)[*-][ \t]+/gm, "$1• ")
+      .replace(/(^|[\s(])\*([^*\s][^*\n]*?)\*(?=[\s.,!?)]|$)/gm, "$1<em>$2</em>")
+      .replace(/\*\*/g, "");
+  }
   function renderRich(text){
     /* NO-CODE RULE, part 2 (Dec 16 phone test): photo markers and any
        html that arrives without a fence never paint either. */
@@ -2382,8 +2395,8 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
         /* NO-CODE RULE, part 3 (Dec 17 phone test): plain text that turns into code (a fence lost, a part
            arriving bare) is cut at the first sign of code, before it ever paints */
         var ci = parts[i].search(/<\/?[a-z][a-z0-9-]*(\s[^>\n]*)?\/?>|^\s*[.#@]?[a-z][\w\s.#:>,-]*\{[^}\n]*:[^}\n]*;|\bfunction\s*[\w$]*\s*\(|=>\s*\{|^\s*(var|const|let)\s+[\w$]+\s*=/im);
-        if (ci >= 0) { out.push(esc(parts[i].slice(0, ci)).replace(/`([^`\n]+)`/g, "<code>$1</code>")); break; }
-        out.push(esc(parts[i]).replace(/`([^`\n]+)`/g, "<code>$1</code>"));
+        if (ci >= 0) { out.push(mdLite(esc(parts[i].slice(0, ci)))); break; }
+        out.push(mdLite(esc(parts[i])));
       }
     }
     return out.join("");
@@ -4182,7 +4195,13 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
   function renderStatus(){
     if (!statusStart || !statusEl) return;
     var secs = Math.max(0, Math.floor((Date.now() - statusStart) / 1000));
-    statusEl.textContent = tt(statusStage) + " " + secs + "s";
+    var line = tt(statusStage === "stLong" && !turnIsChat && secs >= 10 ? "stWorking" : statusStage) + " " + secs + "s";
+    /* Seba, Dec 30: "make him update me if he's still making something". The line says, from the real job, when he last moved. */
+    if (!turnIsChat && lastOutputAt && secs >= 10) {
+      var quiet = Math.max(0, Math.floor((Date.now() - lastOutputAt) / 1000));
+      line += " " + (quiet < 45 ? tt("stAlive").replace("{n}", quiet) : tt("stQuiet").replace("{n}", quiet).replace("{m}", Math.round(STALL_MS / 1000)));
+    }
+    statusEl.textContent = line;
   }
   function setStage(k){ if (k !== statusStage) lastOutputAt = Date.now(); statusStage = k; renderStatus(); } /* R35: a phase change is progress — the stall watchdog (see stallwatch below) restarts its clock */
   /* Keep the phone screen on while the Animator works (a locked phone
@@ -5091,7 +5110,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (mode === "build" && !gwJobsOff && !retried) { startJob(mode, done, function () { requestGateway(done, "nojob"); }); return; }
     if (retried === "nojob") retried = false;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var why = "", settled = false, acc = "", streamErr = "", idleT = null, mySerial = turnSerial;
+    var why = "", settled = false, acc = "", streamErr = "", idleT = null, mySerial = turnSerial, sawEnd = false;
     function abort(){ if (ctrl) { try { ctrl.abort(); } catch (e) {} } }
     var idleMs = mode === "build" ? GW_IDLE_BUILD_MS : GW_IDLE_MS;
     function bump(){ clearTimeout(idleT); idleT = setTimeout(function () { why = "slow"; abort(); }, idleMs); }
@@ -5100,8 +5119,18 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     var totalT = setTimeout(function () { why = "slow"; abort(); }, Math.min(GW_TOTAL_MS, capLeft));
     bump();
     function finish(res){ if (settled) return; settled = true; clearTimeout(idleT); clearTimeout(totalT); if (mySerial !== turnSerial) { abort(); return; } done(res); }
+    /* 1,000-user test (Dec 30): on the PC brain about half the chat answers in some stretches arrived cut mid-sentence (the stream closed early).
+       A chat answer that stops without its end mark is asked once more, quietly, and the cut half is taken off the screen. */
+    function cutAgain(){
+      if (mode !== "chat" || retried || overCap()) return false;
+      settled = true; clearTimeout(idleT); clearTimeout(totalT);
+      dropStream(); startStream();
+      setTimeout(function () { setStage("stWorking"); requestGateway(done, true); }, 600);
+      return true;
+    }
     function broke(){
       if (settled) return;
+      if (acc && cutAgain()) return;
       if (acc) { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
       if (why === "slow" && (mode !== "build" || retried)) { finish({ error: tt("gwSlow") }); return; }
       if (overCap()) { finish({ error: tt("capStop") }); return; } /* no second try past the cap */
@@ -5144,7 +5173,8 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
           if (d.candidates) {
             var ps = (d.candidates[0].content && d.candidates[0].content.parts) || [];
             for (var pi = 0; pi < ps.length; pi++) if (ps[pi].text && !ps[pi].thought) t += ps[pi].text;
-          } else t = (d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content) || "";
+            if (d.candidates[0].finishReason) sawEnd = true;
+          } else { t = (d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content) || ""; if (d.choices && d.choices[0] && d.choices[0].finish_reason) sawEnd = true; }
         } catch (e) {}
         if (t) {
           if (!acc) setStage("stAnswering");
@@ -5155,6 +5185,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
         if (settled) return;
         var reply = shopText(acc).trim();
         if (!reply) { finish({ error: gwErrText(streamErr), fatal: streamErr === "keys_bad" }); return; }
+        if ((!sawEnd || streamErr === "cut") && cutAgain()) return;
         if (streamErr === "cut") { finish({ reply: acc.replace(/\s+$/, "") + "\n\n" + tt("streamCut"), partial: true }); return; }
         finish({ reply: reply });
       }, broke);
