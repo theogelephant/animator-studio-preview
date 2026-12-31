@@ -9,7 +9,7 @@
   "use strict";
   var d = document, root = d.getElementById("trade-root"), tab = d.querySelector('.lk-nav [data-lk="trade"]');
   if (!root || !tab) return;
-  var empty = root.innerHTML, data = null, kind = "", shown = 20, loading = false;
+  var empty = root.innerHTML, data = null, kind = "", shown = 20, loading = false, lastSig = "";
   var KINDS = {
     paper: ["Paper", "Práctica", "TJR's practice trades. No real money.", "Operaciones de práctica de TJR. Sin dinero real."],
     backtest: ["Past-price test", "Prueba con el pasado", "A replay on old prices. Nobody placed these trades.", "Una repetición con precios viejos. Nadie hizo estas operaciones."]
@@ -96,9 +96,16 @@
     return h + "</div>";
   }
   function draw() {
+    /* live refresh must not flicker, close an open trade, or jump the scroll */
+    var openIds = [].map.call(root.querySelectorAll("details.tr-one[open]"), function (o) { return o.getAttribute("data-id"); });
+    var keepY = window.scrollY || 0;
+    var restore = function () {
+      openIds.forEach(function (id) { var o = root.querySelector('details.tr-one[data-id="' + id + '"]'); if (o && !o.open) o.open = true; });
+      if (keepY && Math.abs((window.scrollY || 0) - keepY) > 2) window.scrollTo(0, keepY);
+    };
     var top = botPanel();
     var kinds = ["paper", "backtest"].filter(function (k) { return rows(k).length; });
-    if (!kinds.length) { root.innerHTML = top ? top + limits(data.account) + '<p class="tr-sub">' + L("No trades yet.", "Todavía no hay operaciones.") + "</p>" : empty; return; }
+    if (!kinds.length) { root.innerHTML = top ? top + limits(data.account) + '<p class="tr-sub">' + L("No trades yet.", "Todavía no hay operaciones.") + "</p>" : empty; restore(); return; }
     if (kinds.indexOf(kind) < 0) kind = kinds.indexOf("paper") >= 0 ? "paper" : kinds[0];
     var list = rows(kind).sort(function (a, b) { var x = a.date + (a.entry_time || ""), y = b.date + (b.entry_time || ""); return x < y ? 1 : x > y ? -1 : 0; });
     var sum = list.reduce(function (s, t) { return s + t.pnl_net; }, 0), won = list.filter(function (t) { return t.pnl_net > 0; }).length, K = KINDS[kind];
@@ -119,12 +126,16 @@
     if (list.length > shown) h += '<button type="button" class="lk-pill tr-more">' + L("Show more", "Ver más") + "</button>";
     if (data.updated && !isNaN(new Date(data.updated))) { var up = function (g) { return new Date(data.updated).toLocaleString(g, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }; h += '<p class="tr-sub">' + L("Updated " + up("en-US"), "Actualizado " + up("es-US")) + "</p>"; }
     root.innerHTML = top + h;
+    restore();
   }
   function set(j) {
     var ok = j && Array.isArray(j.trades) ? j.trades.filter(function (t) { /* an unlabeled or half-written trade is never shown */
       return t && KINDS.hasOwnProperty(t.label) && num(t.pnl_net) !== null && /^\d{4}-\d\d-\d\d$/.test(t.date) && (t.side === "long" || t.side === "short"); }) : [];
     ok.forEach(function (t) { t.pnl_net = Number(t.pnl_net); });
     data = { bot: j && j.bot, today: j && j.today, open_now: j ? j.open_now : null, problems: (j && Array.isArray(j.problems) ? j.problems : []).filter(function (p) { return p && p.what && !isNaN(new Date(p.at)); }), updated: j && j.updated, account: j && j.account, lanes: j && Array.isArray(j.lanes) ? j.lanes : [], trades: ok };
+    var sig = JSON.stringify([data.bot, data.today, data.open_now, data.problems, data.account, data.lanes, data.trades]);
+    if (sig === lastSig) return; /* nothing changed: leave the page exactly as it is */
+    lastSig = sig;
     draw();
   }
   function note(en, sp) { root.innerHTML = '<p class="lk-empty">' + L(en, sp) + "</p>"; }
@@ -132,7 +143,7 @@
     var u = localStorage.getItem("animator_gateway_url"), c = localStorage.getItem("animator_gateway_code");
     if (!u || !c || loading) return;
     loading = true;
-    fetch(u.replace(/\/+$/, "") + "/trades", { headers: { "X-Access-Code": c } }).then(function (r) {
+    fetch(u.replace(/\/+$/, "") + "/trades", { headers: { "X-Access-Code": c }, cache: "no-store" }).then(function (r) {
       if (r.status === 401) { if (!data) note("Your code is not right. Fix it in Connections.", "Tu código no es correcto. Cámbialo en Conexiones."); return; }
       if (r.status === 404 || r.status === 405) return; /* the door has no trades yet: the empty note stays */
       if (!r.ok) throw new Error("trades");
@@ -156,5 +167,12 @@
   }
   root.addEventListener("pointermove", read); root.addEventListener("pointerdown", read);
   tab.addEventListener("click", load);
+  /* Seba, Dec 31: TJR's price updates live, no refreshing. While this tab is
+     open and the phone screen is on, re-read the door every 5 seconds and
+     redraw in place. Hidden screen or another tab: no reads at all. A failed
+     read keeps the last numbers on screen (see load's catch). */
+  function tradeOpen() { return d.body && d.body.getAttribute("data-lk") === "trade"; }
+  setInterval(function () { if (!d.hidden && tradeOpen()) load(); }, 5000);
+  d.addEventListener("visibilitychange", function () { if (!d.hidden && tradeOpen()) load(); });
   window.AnimatorTrades = { set: set, load: load };
 })();
