@@ -2708,7 +2708,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (bar) bar.parentNode.removeChild(bar);
     if (typeof isGreeting === "function" && isGreeting(p.text)) { clearPending(); saveJob(null); var ge2 = { role: "model", text: greetingText(), id: newMsgId() }; chatLog.push(ge2); saveChat(); renderEntry(ge2); scrollDown(); return; }
     setPending(p.text);
-    turnIsChat = fastLane(p.text);
+    turnIsChat = chatTurn(p.text);
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     try { inputEl.focus({ preventScroll: true }); } catch (e) { try { inputEl.focus(); } catch (e2) {} }
     flightEpoch = chatEpoch;
@@ -4941,11 +4941,21 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     var inp = document.getElementById("tc-input");
     if (inp) inp.placeholder = brainMode() ? "Message Animator..." : tradingMode() ? "Chart, TJR, or trade plan..." : (inp.getAttribute("data-ph-en") || inp.placeholder);
   }
+  /* Claude, Dec 30, 2026 (audit step 2): shorten by taking out the middle, never the end */
+  function cutMiddle(t, max){
+    t = String(t || "");
+    if (t.length <= max) return t;
+    var tail = Math.floor(max * 0.35), head = max - tail;
+    return t.slice(0, head) + "\n[" + (t.length - max) + " characters from the middle were left out here. Answer from the start and the end, and tell Seba in one short line that the middle was too long to read.]\n" + t.slice(-tail);
+  }
   function gwMessages(){
-    var msgs = [];
+    var msgs = [], newestUser = -1;
+    for (var nu = chatLog.length - 1; nu >= 0; nu--) if (chatLog[nu].role === "user" && chatLog[nu].kind !== "cont") { newestUser = nu; break; }
     for (var i = 0; i < chatLog.length; i++) {
       if (chatLog[i].kind === "cont") continue; /* internal continuation prompts never ride the payload */
-      if (chatLog[i].role === "user") msgs.push({ role: "user", content: chatLog[i].text });
+      if (chatLog[i].kind === "steps") continue; /* the on-screen step list is not something he said */
+      /* a long paste in a chat keeps its start AND its end: his question is usually the last line */
+      if (chatLog[i].role === "user") msgs.push({ role: "user", content: turnIsChat ? cutMiddle(chatLog[i].text, i === newestUser ? 10000 : 2500) : chatLog[i].text });
       else if (chatLog[i].role === "model") msgs.push({ role: "assistant", content: chatLog[i].text });
     }
     var upNote = uploadedNote();
@@ -4986,14 +4996,23 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
        site blocks truncated, newest ask kept whole. This was
        the main slowdown as chats grew. */
     msgs = msgs.slice(-12);
-    for (var ti = 0; ti < msgs.length - 1; ti++) {
-      if (msgs[ti].content && msgs[ti].content.length > 2500)
-        msgs[ti] = { role: msgs[ti].role, content: msgs[ti].content.slice(0, 2500) + "\n[older part trimmed for speed]" };
+    /* Claude, Dec 30, 2026: "newest ask kept whole" went by position, so any line after it (the film lead, the step list) got
+       the ask AND the build format cut at 2,500 letters. Now it goes by who said it. A build also keeps the last site block
+       whole, so a fix or a change can see what it is changing. */
+    var keepU = -1, keepS = -1;
+    for (var kt = msgs.length - 1; kt >= 0; kt--) {
+      if (keepU < 0 && msgs[kt].role === "user") keepU = kt;
+      if (keepS < 0 && !turnIsChat && msgs[kt].role === "assistant" && (msgs[kt].content || "").indexOf("```") >= 0) keepS = kt;
+    }
+    for (var ti = 0; ti < msgs.length; ti++) {
+      var cap = ti === keepS ? 24000 : 2500;
+      if (ti !== keepU && msgs[ti].content && msgs[ti].content.length > cap)
+        msgs[ti] = { role: msgs[ti].role, content: msgs[ti].content.slice(0, cap) + "\n[older part trimmed for speed]" };
     }
     var tot = 0;
     for (var tj = msgs.length - 1; tj >= 0; tj--) {
       tot += (msgs[tj].content || "").length;
-      if (tot > 40000 && tj > 0) { msgs = msgs.slice(tj); break; }
+      if (tot > 40000 && tj > 0) { msgs = msgs.slice(keepU >= 0 ? Math.min(tj, keepU) : tj); break; } /* never drops his newest message */
     }
     while (msgs.length > 1 && msgs[0].role === "assistant") msgs.shift();
     return msgs;
@@ -5636,6 +5655,9 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     }
     return false;
   }
+  /* a chat is a chat however long it is. Length only decides the quick models (fastLane): a long message used to be shown as
+     "Building your site" (Claude, Dec 30, 2026) */
+  function chatTurn(text){ return chatOnlyMode() || (!!text && !looksLikeBuild(text)); }
   function fastLane(text){
     return chatOnlyMode() || (!!text && text.length < 300 && !looksLikeBuild(text));
   }
@@ -8579,7 +8601,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     renderEntry(chatLog[chatLog.length - 1]);
     inputEl.value = ""; autoGrow();
     scrollDown();
-    turnIsChat = fastLane(text);
+    turnIsChat = chatTurn(text);
     qcState = null; nudgeOn = false; nudgedThisTurn = false; buildRetries = 0; capRestarts = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
