@@ -2060,6 +2060,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       pubErrGeneric: "Publishing failed. Check the site name and try again.",
       pubNeedToken: "Publishing needs your GitHub token first. Add it in Settings.",
       pubDone: "Published.",
+      lookAsk: "What is this picture for?", lookBtn: "Look at it (private)", siteBtn: "Use it on a website (public link)", lookChip: "He will look at this. It stays private.",
+      lookDefault: "Look at this picture and tell me what you see and what I should do.", lookSent: "Picture attached (private, not saved)", lookWait: "He is still answering. Send the picture when he finishes.",
+      lookPcOff: "Your PC is off or not connected. He only looks at pictures on your PC, so they stay private. Turn it on and send it again.", lookPcBusy: "Your PC is building a website right now. Send the picture again when it finishes.", lookFailed: "He could not look at that picture. Attach it and send it again.",
       upNeedToken: "Photo uploads need your GitHub token first. Add it in Settings (the same token as publishing).",
       upFailed: "That photo did not upload. Check your connection and try again.",
       upRemove: "Remove photo",
@@ -2214,6 +2217,9 @@ var LITE_BRAIN = "You are the Animator, Seba's own animation AI. This is your li
       pubErrGeneric: "La publicación falló. Revisa el nombre del sitio e inténtalo de nuevo.",
       pubNeedToken: "Para publicar necesitas primero tu token de GitHub. Agrégalo en Ajustes.",
       pubDone: "Publicado.",
+      lookAsk: "¿Para qué es esta foto?", lookBtn: "Mírala (privado)", siteBtn: "Usarla en una página (enlace público)", lookChip: "La va a mirar. Se queda privada.",
+      lookDefault: "Mira esta foto y dime qué ves y qué debo hacer.", lookSent: "Foto adjunta (privada, no se guarda)", lookWait: "Todavía está respondiendo. Envía la foto cuando termine.",
+      lookPcOff: "Tu PC está apagada o sin conexión. Solo mira fotos en tu PC, para que queden privadas. Enciéndela y envíala otra vez.", lookPcBusy: "Tu PC está haciendo una página ahora. Envía la foto otra vez cuando termine.", lookFailed: "No pudo mirar esa foto. Adjúntala y envíala otra vez.",
       upNeedToken: "Para subir fotos necesitas primero tu token de GitHub. Agrégalo en Ajustes (el mismo token de publicación).",
       upFailed: "Esa foto no se subió. Revisa tu conexión e inténtalo de nuevo.",
       upRemove: "Quitar foto",
@@ -2662,6 +2668,12 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (entry.kind === "steps") { var sb4 = bubble("model", ""); if (entry.id) sb4.setAttribute("data-eid", entry.id); sb4.appendChild(stepsCardEl(entry)); return sb4; }
     var b = bubble(entry.role, entry.fix ? "" : entry.text);
     if (entry.id) b.setAttribute("data-eid", entry.id);
+    if (entry.role === "user" && entry.look) {
+      var lw = document.createElement("div"), ls = lookFor(entry.id);
+      lw.style.cssText = "font-size:12px;opacity:.7;margin-top:6px"; 
+      if (ls) { var lim = document.createElement("img"); lim.src = ls; lim.alt = ""; lim.style.cssText = "display:block;max-width:140px;max-height:200px;border-radius:12px;margin-bottom:4px"; lw.appendChild(lim); }
+      lw.appendChild(document.createTextNode(tt("lookSent"))); b.appendChild(lw);
+    }
     if (entry.role === "user" && entry.photos && entry.photos.length) {
       var tw = document.createElement("div");
       tw.className = "tupthumbs";
@@ -2719,7 +2731,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (bar) bar.parentNode.removeChild(bar);
     if (typeof isGreeting === "function" && isGreeting(p.text)) { clearPending(); saveJob(null); var ge2 = { role: "model", text: greetingText(), id: newMsgId() }; chatLog.push(ge2); saveChat(); renderEntry(ge2); scrollDown(); return; }
     setPending(p.text);
-    turnIsChat = chatTurn(p.text);
+    turnIsChat = !!newestLook() || chatTurn(p.text);
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     try { inputEl.focus({ preventScroll: true }); } catch (e) { try { inputEl.focus(); } catch (e2) {} }
     flightEpoch = chatEpoch;
@@ -4112,6 +4124,13 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
       chip.appendChild(x);
       upChipsEl.appendChild(chip);
     });
+    if (typeof lookPending === "string" && lookPending) {
+      var lr = lookRow(), lc = document.createElement("div"), li = document.createElement("img"), lx = document.createElement("button"), lt = document.createElement("span");
+      lc.className = "tupchip"; li.src = lookPending; li.alt = ""; lx.type = "button"; lx.textContent = "×"; lx.setAttribute("aria-label", tt("upRemove"));
+      lx.addEventListener("click", function () { lookPending = null; renderUpChips(); });
+      lt.textContent = tt("lookChip"); lt.style.flex = "1"; lc.appendChild(li); lc.appendChild(lx); lr.appendChild(lc); lr.appendChild(lt);
+      upChipsEl.hidden = false; upChipsEl.appendChild(lr);
+    }
   }
   function uploadedNote(){
     if (!uploadedPhotos.length) return "";
@@ -4175,13 +4194,49 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
   }
   if (attachBtn && upFileEl) {
     attachBtn.addEventListener('click', function () {
-      if (!getGHToken()) { systemLine("note", tt("upNeedToken")); scrollDown(); return; }
       upFileEl.click();
     });
     upFileEl.addEventListener('change', function () {
       var files = Array.prototype.slice.call(upFileEl.files || []);
       upFileEl.value = "";
       if (!files.length) return;
+      if (files.length > 1) { sendToSite(files); return; } /* he looks at one picture at a time */
+      askPhotoUse(files);
+    });
+  }
+  /* ---------- a picture to look at (Claude, Dec 30, 2026, audit step 5) ----------
+     Website photos go to a public link. A screenshot of a client chat must not, so a single picture asks what it is for first.
+     A picture to look at stays in this page's memory: not uploaded, not saved, not synced. It rides once to the PC brain. */
+  var lookPending = null, lookSent = {};
+  function lookRow(){ var r = document.createElement("div"); r.className = "lookrow"; r.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;font-size:14px"; return r; }
+  function askPhotoUse(files){
+    lookPending = null; renderUpChips();
+    var r = lookRow(), q = document.createElement("span"); q.textContent = tt("lookAsk"); q.style.width = "100%"; r.appendChild(q);
+    [["lookBtn", function () { lookShrink(files[0]).then(function (d) { if (!d) { systemLine("note", tt("upFailed")); scrollDown(); return; } lookPending = d; renderUpChips(); inputEl.focus(); }); }],
+     ["siteBtn", function () { renderUpChips(); sendToSite(files); }]].forEach(function (o) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "pubbtn"; b.style.minHeight = "44px"; b.textContent = tt(o[0]); b.addEventListener("click", o[1]); r.appendChild(b);
+    });
+    upChipsEl.hidden = false; upChipsEl.appendChild(r);
+  }
+  function lookShrink(file){
+    return new Promise(function (resolve) {
+      var u = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h)), cv = document.createElement("canvas");
+          cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+          var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+          var d = cv.toDataURL("image/jpeg", 0.82); if (d.length > 1200000) d = cv.toDataURL("image/jpeg", 0.5);
+          URL.revokeObjectURL(u); resolve(d.length > 1200000 ? null : d);
+        } catch (e) { URL.revokeObjectURL(u); resolve(null); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); resolve(null); };
+      img.src = u;
+    });
+  }
+  function lookFor(id){ return (id && lookSent[id]) || ""; }
+  function newestLook(){ for (var i = chatLog.length - 1; i >= 0; i--) if (chatLog[i].role === "user") return chatLog[i].look ? lookFor(chatLog[i].id) : ""; return ""; }
+  function sendToSite(files){
       if (!getGHToken()) { systemLine("note", tt("upNeedToken")); scrollDown(); return; }
       if (upBusy) return;
       upBusy = true; attachBtn.disabled = true;
@@ -4196,7 +4251,6 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
         upBusy = false; attachBtn.disabled = false;
         if (failed) { systemLine("note", tt("upFailed")); scrollDown(); }
       });
-    });
   }
   renderUpChips();
 
@@ -4238,7 +4292,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (statusTimer) clearInterval(statusTimer);
     statusTimer = setInterval(function () {
       if (!longNoteShown && Date.now() - statusStart >= 8000) { longNoteShown = true; statusStage = turnIsChat ? "stLongChat" : "stLong"; }
-      if (turnIsChat && busy && Date.now() - statusStart > 35000) { turnSerial++; dropStream(); pushError(tt("gwSlow")); finishTurn(); return; }
+      if (turnIsChat && busy && Date.now() - statusStart > (newestLook() ? 95000 : 35000)) { turnSerial++; dropStream(); pushError(tt("gwSlow")); finishTurn(); return; }
       if (!turnIsChat && busy && !overCap() && stallDue(Date.now())) { stallKill(); return; } /* R35: a build phase silent past the stall threshold is dead — end it, never let it hang (see stallwatch below) */
       if (!turnIsChat && busy && Date.now() - statusStart > BUILD_CAP_MS + Math.min(45000, BUILD_CAP_MS / 4)) { hardStop(); return; } /* run 3: nothing outlives the cap */
       renderStatus();
@@ -5039,6 +5093,9 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (code === "not_set_up") return tt("gwNoKeys");
     if (code === "blocked") return tt("gwBlocked");
     if (code === "slow") return tt("gwSlow");
+    if (code === "look_pc_off") return tt("lookPcOff");
+    if (code === "look_pc_busy") return tt("lookPcBusy");
+    if (code === "look_failed") return tt("lookFailed");
     return tt("gwBusy");
   }
   /* ---------- build jobs (Dec 17, 2026) ----------
@@ -5137,7 +5194,8 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
       if (chatLog[i].role === "user") { lastText = chatLog[i].text; lastQc = chatLog[i].kind === "qc"; }
     }
     /* a QC follow-up (checker list or a site-json that could not be used) is a build too */
-    var mode = (!chatOnlyMode() && (contState || nudgeOn || lastQc || looksLikeBuild(lastText))) ? "build" : "chat";
+    var lookNow = newestLook();
+    var mode = (!lookNow && !chatOnlyMode() && (contState || nudgeOn || lastQc || looksLikeBuild(lastText))) ? "build" : "chat";
     if (mode === "build" && !gwJobsOff && !retried) { startJob(mode, done, function () { requestGateway(done, "nojob"); }); return; }
     if (retried === "nojob") retried = false;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
@@ -5146,7 +5204,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     var idleMs = mode === "build" ? GW_IDLE_BUILD_MS : GW_IDLE_MS;
     function bump(){ clearTimeout(idleT); idleT = setTimeout(function () { why = "slow"; abort(); }, idleMs); }
     /* Dec 18 run 2: a build stream never outlives the turn cap (prompt 5 sat 12 minutes) */
-    var capLeft = (mode === "build" && !turnIsChat && statusStart) ? Math.max(5000, BUILD_CAP_MS + 20000 - (Date.now() - statusStart)) : (mode === "chat" ? GW_CHAT_TOTAL_MS : GW_TOTAL_MS);
+    var capLeft = (mode === "build" && !turnIsChat && statusStart) ? Math.max(5000, BUILD_CAP_MS + 20000 - (Date.now() - statusStart)) : (mode === "chat" ? (lookNow ? 90000 : GW_CHAT_TOTAL_MS) : GW_TOTAL_MS);
     var totalT = setTimeout(function () { why = "slow"; abort(); }, Math.min(GW_TOTAL_MS, capLeft));
     bump();
     function finish(res){ if (settled) return; settled = true; clearTimeout(idleT); clearTimeout(totalT); if (mySerial !== turnSerial) { abort(); return; } done(res); }
@@ -5182,7 +5240,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     fetch(getGwUrl() + "/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Access-Code": getGwCode() },
-      body: JSON.stringify({ messages: gwMessages(), mode: mode, said: window.ANIMATOR_BATCH ? undefined : sebaSaid().said, prev: window.ANIMATOR_BATCH ? undefined : sebaSaid().prev }),
+      body: JSON.stringify({ messages: gwMessages(), mode: mode, said: window.ANIMATOR_BATCH ? undefined : sebaSaid().said, prev: window.ANIMATOR_BATCH ? undefined : sebaSaid().prev, look: lookNow || undefined }),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
       bump();
@@ -8589,7 +8647,12 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
   }
   function sendMessage(){
     var text = inputEl.value.trim();
+    var look = lookPending || "";
+    if (look && !text) text = tt("lookDefault");
     if (!text) return;
+    if (look && busy) { systemLine("note", tt("lookWait")); scrollDown(); return; }
+    if (look && chatMode() !== "gateway") { systemLine("note", tt("lookPcOff")); scrollDown(); return; }
+    if (!look) {
     if (isGreeting(text)) { answerGreetingNow(text); return; }
     if (dailyRemindAsk(text)) return;
     if (dailyDoneAsk(text)) return;
@@ -8597,6 +8660,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (isHQUpdate(text)) { answerHQNow(text); return; }
     if (isBotsCheck(text)) { answerBotsNow(text); return; }
     if (tradingMode() && isTJRCheck(text)) { answerTJRNow(text); return; }
+    }
     if (busy) { queueMessage(text); return; }
     if (!canSend()) { sheet.hidden = false; updateBrainUI(); return; }
     /* UR1 (Upgrade Round 1, Dec 22, 2026): plan before build
@@ -8605,16 +8669,17 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
        The approved send returns through here with planBypass
        set and skips the gate exactly once. */
     if (planBypass) { planBypass = false; }
-    else if (planGateApplies(text)) { showPlanCard(text); inputEl.value = ""; autoGrow(); return; }
+    else if (!look && planGateApplies(text)) { showPlanCard(text); inputEl.value = ""; autoGrow(); return; }
     var entry = { role: "user", text: text, id: newMsgId() };
-    if (uploadedPhotos.length) entry.photos = uploadedPhotos.map(function (p) { return p.url; });
+    if (uploadedPhotos.length && !look) entry.photos = uploadedPhotos.map(function (p) { return p.url; });
+    if (look) { entry.look = true; lookSent = {}; lookSent[entry.id] = look; lookPending = null; renderUpChips(); }
     chatLog.push(entry);
     saveChat();
     setPending(text);
     renderEntry(chatLog[chatLog.length - 1]);
     inputEl.value = ""; autoGrow();
     scrollDown();
-    turnIsChat = chatTurn(text);
+    turnIsChat = !!look || chatTurn(text);
     qcState = null; nudgeOn = false; nudgedThisTurn = false; buildRetries = 0; capRestarts = 0; turnLast = null; turnAck = ""; htmlAskedThisTurn = false; wrongAskedThisTurn = false;
     turnEs = sebaLang() === "es"; busy = true; setBusyUI(true); startStatus();
     flightEpoch = chatEpoch;
