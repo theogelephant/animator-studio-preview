@@ -5484,8 +5484,8 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
   }
   function curMode(){ try{return localStorage.getItem("animator_mode_v1")||"website";}catch(e){return "website";} }
   function splitModes(msgs){ var mine=[],others=[]; (msgs||[]).forEach(function(m){ var md=(m.meta&&m.meta.mode)||"website"; (md===curMode()?mine:others).push(m); }); try{localStorage.setItem("animator_other_modes_v1",JSON.stringify(others.slice(-200)));}catch(e){} return mine; }
-  function adoptThread(msgs){
-    chatLog = logFromThread(splitModes(msgs));
+  function adoptThread(msgs, own){ /* own: this chat's part only, already split. Splitting it twice emptied the other chats' list, and the next save then dropped Trading and Brain (or Websites) from the shared copy (Claude, Dec 30) */
+    chatLog = logFromThread(own ? msgs : splitModes(msgs));
     saveChat();
     if (rendered) renderChat();
   }
@@ -5534,14 +5534,14 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
       if (threadEq(srv.messages, local)) { gwSyncSave(srv.rev, srv.messages); return; }
       var localMoved = !(st.messages && threadEq(local, st.messages));
       if (!localMoved) {
-        adoptThread(srv.messages);
+        adoptThread(srv.messages, true);
         gwSyncSave(srv.rev, srv.messages);
         return;
       }
       var merged;
       if (!local.length && st.messages && st.messages.length) merged = [];
       else merged = mergeThreads(srv.messages, local);
-      adoptThread(merged);
+      adoptThread(merged, true);
       gwSyncSave(srv.rev, srv.messages);
       syncThreadPush();
     });
@@ -5575,8 +5575,14 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
       if (!res) { showSyncFail(); return; }
       if (res.ok) {
         hideSyncFail();
-        if (res.messages && !threadEq(res.messages, local)) adoptThread(res.messages);
-        gwSyncSave(res.rev, res.messages || local);
+        /* Claude, Dec 30 (Seba: "the sending button isn't working"): a save that was still on its way came back
+           and put the OLD chat on screen over a message he had just sent. The answer from a save is only taken
+           when nothing was sent since; and only this chat's own part of it is compared and remembered. */
+        var mine = res.messages ? splitModes(res.messages) : local;
+        gwSyncSave(res.rev, mine);
+        if (busy) return; /* the turn saves itself when it ends */
+        if (!threadEq(threadFromLog(), local)) { syncThreadPush(); return; }
+        if (!threadEq(mine, local)) adoptThread(mine, true);
         return;
       }
       if (res.conflict) {
@@ -5589,13 +5595,14 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
         if ((recoveries || 0) >= 2) { showSyncFail(); return; }
         gwThreadReq("GET").then(function (srv) {
           if (!srv) { showSyncFail(); return; }
-          var localNow = threadFromLog();
+          if (busy) return; /* he sent something meanwhile: never redraw over it, the save after the answer tries again */
+          var localNow = threadFromLog(), own = splitModes(srv.messages);
           var before = gwSyncState();
           var merged;
           if (!localNow.length && before.messages && before.messages.length) merged = [];
-          else merged = mergeThreads(srv.messages, localNow);
-          adoptThread(merged);
-          gwSyncSave(srv.rev, srv.messages);
+          else merged = mergeThreads(own, localNow);
+          adoptThread(merged, true);
+          gwSyncSave(srv.rev, own);
           syncThreadPush((recoveries || 0) + 1);
         });
       }
