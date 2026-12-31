@@ -5552,9 +5552,61 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
      requests never enter the fast lane. */
   var FAST_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
   var FAST_TIMEOUT_MS = 8000;
+  /* Router step 1 (Claude, Dec 30, 2026, Seba's yes): a message can talk ABOUT a site without asking for one ("make a
+     reply for a client asking about the website price", "dame el precio de una pagina"). dropTalk takes the talking
+     parts out, sentence by sentence; only what is left can start a build. The app and the door carry the same copy.
+     Tests: Seba-brain animator/tests/router/test.cjs */
+  function dropTalk(text){
+    var SITE = "(?:web ?sites?|websit|webiste|wesbite|wbsite|sites?|web ?pages?|landing(?: page)?|page|paginas?|paginita|sitio|web)";
+    var HARD = "(?:reply|replies|response|respond|answer|captions?|dms?|e-?mails?|scripts?|pitch|follow ?-?ups?|hashtags?|schedule|advice|tips|opinion|invoice|contract|respuesta|contestacion|correo|guion|consejos?|factura|contrato|seguimiento)";
+    var SOFT = "(?:messages?|msgs?|texts?|prices?|pricing|quotes?|costs?|lists?|plans?|ideas?|posts?|reels?|mensajes?|textos?|precios?|costos?|listas?|cotizacion|publicacion)";
+    var MAKE = "(?:build|buil|bild|biuld|make|mak|mke|create|creat|redo|rebuild|design|do|need|want|wanna|haz|hazme|hasme|asme|hacme|hacer|hacerme|crea|creame|crear|arma|armame|construye|monta|disena|disename|necesito|quiero)";
+    var LEAD = "(?:(?:i|we|yo|can you|could you|can u|puedes|me puedes|i need(?: you| u)? to|i want(?: you| u)? to|i wanna|i have to|i gotta|necesito que|quiero que|tengo que|help me(?: to)?|ayudame a|lets|let's|just|go|please|por favor) )*";
+    var strong = new RegExp("^" + LEAD + MAKE + "(?: me| us| nos)?((?: [a-z0-9'&-]+){0,4}?) " + SITE + "\\b(?! (?:" + HARD + "|" + SOFT + ")\\b)");
+    var between = new RegExp("\\b(?:" + HARD + "|" + SOFT + "|for|about|para|pa|sobre|on|to|how|what|know|saber|que)\\b");
+    var write = new RegExp("^" + LEAD + "(write|make|mak|mke|give|gimme|send|need|want|draft|create|do|get|translate|escribe|escribeme|escribir|dame|haz|hazme|hasme|hacer|manda|mandame|redacta|traduce|necesito|quiero|prepara|preparame|pasame)(?: me| us| him| her)?((?: [a-z0-9'-]+){0,4}?) (" + HARD + "|" + SOFT + ")\\b(?! (?:section|box|button|form|bar|page|block|card|area|link|slider|table|tab|bigger|smaller|darker|lighter|bold|larger|shorter|longer|mas|more|white|black|in|on|en)\\b)");
+    var onSite = new RegExp("\\b(?:on|in|into|to|en|a) (?:the|da|my|this|la|el|mi|esta|este)(?: [a-z]+){0,2} " + SITE + "\\b");
+    var say = /^(?:reply|respond|answer|translate|traduce|traduceme|responde|respondele|contesta|contestale)\b(?: to| a)?(?: (?:this|that|it|him|her|them|the|these|esto|este|ese|el|la))?\b|\b(?:what|wat|wut)(?: the hell)? (?:do|should|shud|can|would|could) (?:i|we) (?:say|tell|text|reply|answer|send|charge|write|respond|ask|do)\b|\bhow (?:do|should|can) (?:i|we) (?:say|tell|text|reply|answer|respond|close|charge)\b|\bque (?:le|les) (?:digo|contesto|respondo|mando|escribo|pongo|cobro)\b|\b(?:he|she|they|client|guy|lady|someone|somebody) (?:said|says|asked|told me)\b(?! (?:to )?(?:make|change|add|put|remove|fix|use)\b)|\b(?:me )?(?:pregunta|pregunto|dijo|dice) (?:cuanto|que|si)\b/;
+    var cost = /\bhow much\b|\bcuanto (?:le )?(?:cobr|cuest|val|sal|deb)/;
+    var ask = /^(?:do (?:you|u) think|(?:you|u) think|i think i|i (?:want|need|wanna|would like) (?:to )?know|i wonder|i'?m wondering|tell me|explain|should (?:i|we)|what|wat|what'?s|wats|how|why|when|who|which|where|is it|did (?:you|u|he|she|they|i)|does|crees que|piensas|quiero saber|necesito saber|dime|explicame|cuanto|cual|como|por ?que|cuando|quien|donde|deberia|que (?:opinas|piensas|tal|hago|puedo|precio|es))\b/;
+    var notAsk = /^(?:what|wat|how) (?:about|bout)\b|^what if\b|^why (?:don'?t|dont|not)\b|^what i (?:want|need)\b|^tell me when\b|^when (?:i|you|u|someone|they|the|people|a)\b|^where (?:it|the)\b|^como (?:que|si)\b|^cuando (?:alguien|el|la|se|le)\b/;
+    var sell = new RegExp("^(?!(?:build|make|create|haz|hazme|crea|creame)\\b)(?:.*\\b(?:sell|selling|vender|vendo|talk about|hablar de)\\b.*\\b" + SITE + "\\b|(?:i |we )?(?:need|want) help\\b(?! (?:to )?(?:mak|build|creat|chang|add|fix))|necesito ayuda\\b(?! (?:para|a) (?:hacer|crear|cambiar|poner)))");
+    var edit = /^(?:add|change|show|put|remove|swap|fix|update|cambia|cambiale|pon|ponle|quita|quitale|agrega|agregale|muestra|arregla|on (?:the|da)|en la|en el)\b/;
+    var math = /\b(?:add|sum|multiply|divide|subtract|suma|resta|multiplica)\s+\$?\d[\d.,]*\s*(?:and|\+|y|plus|by|por|con|x|from|minus)\s*\$?\d/;
+    var third = /\b(?:client|customer|guy|lady|he|she|they|someone|somebody|cliente|clienta|senor|senora|tipo)\b/;
+    var filler = /\b(?:one more|another) (?:thing|trade|question)\b|\botra (?:cosa|pregunta)\b|\b(?:more|less|mas|menos) (?:clients?|trades?|info|information|money|calls?|dms|leads|time|sales|clientes|dinero|tiempo|ventas|llamadas|tarde)\b|\bmake (?:me )?(?:more )?(?:money|sure|sense)\b|\bchange[d]? my mind\b/gi;
+    var parts = String(text || "").replace(/[\u2018\u2019]/g, "'")
+      .replace(/([.!?;:]+)(\s|$)|\n+/g, "$1$2\u0001")
+      .replace(/,\s*(?=(?:(?:so|and|but|now|please|y|pero|ahora)\s+)?(?:what|wat|how|should|do you think|que le|cu[a\u00e1]nto|c[o\u00f3]mo|make|change|add|remove|put|fix|build|create|cambia|ponle|pon|quita|agrega|hazme|hazlo|hazla)\b)/gi, ",\u0001").split("\u0001");
+    var kept = [], said = false, stop = false;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].toLowerCase();
+      if (p.normalize) p = p.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      p = p.replace(/\s+/g, " ").trim();
+      var also = /^(?:also|then|and then|after that|tambien|y tambien|luego|despues)\b/.test(p);
+      p = p.replace(/^(?:(?:ok|okay|k|so|bro|yo|hey|hi|hello|hola|ay|man|and|but|also|then|after that|thanks|thank you|thx|please|y|pues|oye|mira|pero|gracias|por favor|tambien|luego|despues|seba|now|ahora|cool|nice|perfect|good)\b[\s,]*)+/, "");
+      var m = strong.exec(p), isBuild = !!m && !between.test(m[1]);
+      if (stop && !(also && isBuild)) continue;
+      if (!isBuild) {
+        var w = write.exec(p), talk = false;
+        if (w && !/\b(?:it|them|more|with|lo|la mas|mas|con)\b/.test(w[2]) && !onSite.test(p)
+            && !(new RegExp("^" + SOFT + "$").test(w[3]) && /^ (?:the|da|el|la|los|las)\b/.test(w[2]) && !/^(?:give|gimme|send|dame|mandame|pasame)$/.test(w[1]))) talk = true;
+        if (say.test(p) && !edit.test(p)) talk = true;
+        if (talk) { said = stop = true; continue; }
+        if (sell.test(p)) continue;
+        if (cost.test(p) && !edit.test(p)) { said = true; continue; }
+        if (ask.test(p) && !notAsk.test(p)) continue;
+        if (math.test(p) && !onSite.test(p) && !/\b(?:photos?|fotos?|sections?)\b/.test(p)) continue;
+      }
+      kept.push({ raw: parts[i], third: third.test(p) && !isBuild && !edit.test(p) });
+    }
+    return kept.filter(function(k){ return !(said && k.third); }).map(function(k){ return k.raw; }).join("").replace(filler, " ").trim();
+  }
   function looksLikeBuild(text){
     if (typeof isGreeting === "function" && isGreeting(text)) return false;
     if (!text || text.indexOf("```") >= 0) return true;
+    text = dropTalk(text);
+    if (!text) return false;
     var en = /\b(build|make|create|design|code|develop)\b[\s\S]{0,40}?\b(website|web site|site|webpage|web page|landing page|page|app)\b/i;
     var es = /\b(construye|construir|crea|crear|haz|hacer|dise[ñn]a|dise[ñn]ar|arma|armar|desarrolla|desarrollar)[\s\S]{0,40}?\b(sitio|p[áa]gina|web|app|landing)\b/i;
     if (en.test(text) || es.test(text)) return true;
@@ -5572,7 +5624,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (!question && /\s(muestra|demo|sample|ejemplo|prueba)\s/.test(t) && site.test(t)) return true;
     /* right after a build, a change request ("make it darker", "ponle mas fotos") is a build turn too */
     if (!question && lastWasBuild() && /\b(make|change|add|remove|put|swap|fix|more|less|bigger|smaller|darker|lighter|redo|again|cambia|ponle|pon|quita|agrega|añade|mas|más|menos|arregla|otra vez|de nuevo)\b/i.test(text)) return true;
-    return /^\s*(a |an |una? )?(web ?site|websit|webiste|sitio|p[aá]gina)\s+(for|pa|para|de)\s/i.test(text);
+    return /^\s*(a |an |una? )?(new |another )?(web ?site|websit|webiste|sitio|p[aá]gina)\s+(for|pa|para|de)\s/i.test(text);
   }
   function lastWasBuild(){
     for (var i = chatLog.length - 1; i >= 0; i--) {
@@ -8571,6 +8623,8 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
   }
   function planIsNewSite(text) {
     if (!text) return false;
+    text = dropTalk(text); /* the same talk filter as looksLikeBuild */
+    if (!text) return false;
     var en = /\b(build|make|create|design|code|develop)\b[\s\S]{0,40}?\b(website|web site|site|webpage|web page|landing page|page|app)\b/i;
     var es = /\b(construye|construir|crea|crear|haz|hacer|dise[ñn]a|dise[ñn]ar|arma|armar|desarrolla|desarrollar)\b[\s\S]{0,40}?\b(sitio|p[áa]gina|web|app|landing)\b/i;
     if (en.test(text) || es.test(text)) return true;
@@ -8582,7 +8636,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     /* "hazme una muestra para una pasteleria", "sample for a painter": a sample for a business is a site, no "page" word needed */
     if (!question && /\s(muestra|demo|sample|ejemplo|prueba)\s(de |of )?(para|pa|for)\s(un|una|unos|unas|a|an|my|mi|the|el|la)\s/.test(t)) return true;
     if (!question && /\s(muestra|demo|sample|ejemplo|prueba)\s/.test(t) && site.test(t)) return true; /* Claude, Dec 24: "sample website for a cake shop" */
-    return /^\s*(a |an |una? )?(web ?site|websit|webiste|sitio|p[aá]gina)\s+(for|pa|para|de)\s/i.test(text);
+    return /^\s*(a |an |una? )?(new |another )?(web ?site|websit|webiste|sitio|p[aá]gina)\s+(for|pa|para|de)\s/i.test(text);
   }
   /* UR1-END plan */
   /* UR1-BEGIN versions */
