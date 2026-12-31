@@ -33,7 +33,7 @@
     con: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
   };
   function item(k, en, sp) { return '<button type="button" data-lk="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + "</svg>" + L(en, sp) + "</button>"; }
-  var shade = el("div", "lk-shade"), nav = el("nav", "lk-menu"); nav.id = "lk-menu"; nav.setAttribute("aria-label", "Animator");
+  var shade = el("div", "lk-shade"), nav = el("nav", "lk-nav lk-menu"); /* trade.js finds its button through .lk-nav */ nav.id = "lk-menu"; nav.setAttribute("aria-label", "Animator");
   nav.innerHTML = '<p class="lk-logo">ANIMATOR</p><div>' + item("website", "Websites", "Sitios web") + item("trading", "Trading", "Trading") + item("brain", "Brain", "Cerebro") + "</div><div>" +
     item("home", "My sites", "Mis sitios") + item("trade", "TJR's trades", "Operaciones de TJR") + item("con", "Settings", "Ajustes") + "</div>";
   if ($("brain-usage")) nav.appendChild($("brain-usage"));
@@ -48,6 +48,53 @@
   shade.addEventListener("click", function () { menu(false); });
   d.addEventListener("keydown", function (e) { if (e.key === "Escape" && body.classList.contains("lk-open")) { menu(false); left.focus(); } });
 
+  /* ---------- computer: the site he is making stays open beside the chat (the same preview, moved to the right) ---------- */
+  var big = window.matchMedia("(min-width:1180px)"), pane = $("tc-preview"), pframe = $("tc-preview-frame"), view = "pc", autoHtml = "", autoOn = false;
+  var hold = el("div", "lk-hold"); pane.insertBefore(hold, pframe); hold.appendChild(pframe);
+  var tools = el("div", "lk-view", '<button type="button" data-v="pc" aria-pressed="true">' + L("Computer", "Computadora") + '</button><button type="button" data-v="ph" aria-pressed="false">' + L("Phone", "Teléfono") + '</button>'), wideBtn = el("button", "pubbtn lk-wide");
+  wideBtn.type = "button"; $("tc-preview-close").parentNode.insertBefore(tools, $("tc-preview-close")); $("tc-preview-close").parentNode.insertBefore(wideBtn, $("tc-preview-close"));
+  tools.addEventListener("click", function (e) { var b = e.target.closest("[data-v]"); if (!b) return; view = b.getAttribute("data-v"); [].forEach.call(tools.children, function (c) { c.setAttribute("aria-pressed", String(c === b)); }); paneFit(); });
+  wideBtn.addEventListener("click", function () { body.classList.toggle("lk-full"); split(); });
+  function split() {
+    var on = big.matches && !pane.hidden, full = on && body.classList.contains("lk-full"), was = body.classList.contains("lk-split");
+    if (!on) body.classList.remove("lk-full");
+    body.classList.toggle("lk-split", on && !full && body.getAttribute("data-lk") === "web" && web === "chat" && !chat.hidden);
+    wideBtn.innerHTML = full ? L("Smaller", "Más pequeño") : L("Full screen", "Pantalla completa");
+    if (body.classList.contains("lk-split") !== was) { dress(); lay(x); }
+    paneFit();
+  }
+  function paneFit() {
+    var c = pframe.style; hold.classList.toggle("lk-isph", big.matches && view === "ph");
+    if (!big.matches || pane.hidden) { c.cssText = ""; return; }
+    var W = hold.clientWidth, H = hold.clientHeight, k; if (!W || !H) return;
+    if (view === "ph") { k = Math.min(1, (H - 48) / 844); c.cssText = "width:390px;height:844px;left:" + (W - 390 * k) / 2 + "px;top:" + (H - 844 * k) / 2 + "px;transform:scale(" + k + ")"; }
+    else { k = Math.min(1, W / 1280); c.cssText = "width:" + W / k + "px;height:" + H / k + "px;left:0;top:0;transform:scale(" + k + ")"; }
+  }
+  function beside(h) { /* the newest finished site opens by itself; closing it keeps it closed until there is a new one */
+    if (!big.matches || web !== "chat" || body.getAttribute("data-lk") !== "web") return;
+    if (!h) { if (autoOn && !pane.hidden) { autoOn = false; autoHtml = ""; $("tc-preview-close").click(); } return; }
+    if (h === autoHtml) return;
+    autoHtml = h; autoOn = true; $("tc-preview-title").textContent = titleOf(h); pframe.srcdoc = h; pane.hidden = false;
+  }
+  if (window.ResizeObserver) new ResizeObserver(paneFit).observe(hold);
+  new MutationObserver(split).observe(pane, { attributes: true, attributeFilter: ["hidden"] });
+  big.addEventListener("change", function () { if (!big.matches && autoOn && !pane.hidden) { autoHtml = ""; $("tc-preview-close").click(); } dress(); split(); });
+  d.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && body.classList.contains("lk-full")) { body.classList.remove("lk-full"); split(); return; }
+    /* on a computer you can just start typing */
+    if (wide.matches && e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey && d.activeElement === body && body.getAttribute("data-lk") === "web" && !chat.hidden && web !== "settings" && !body.classList.contains("lk-full")) input.focus();
+  });
+  /* a screenshot can be pasted or dropped on the page: it goes through the same paper clip */
+  function give(list, e) {
+    var f = [].filter.call(list || [], function (x) { return /^image\//.test(x.type); }), up = $("tc-upfile");
+    if (!f.length || !up || chat.hidden || body.getAttribute("data-lk") !== "web" || web === "settings") return;
+    e.preventDefault(); var t = new DataTransfer(); f.forEach(function (x) { t.items.add(x); }); up.files = t.files; up.dispatchEvent(new Event("change", { bubbles: true })); input.focus();
+  }
+  d.addEventListener("paste", function (e) { give(e.clipboardData && e.clipboardData.files, e); });
+  d.addEventListener("dragover", function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types, "Files") >= 0) e.preventDefault(); });
+  d.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); give(e.dataTransfer.files, e); } });
+  $("talk-setup").insertBefore(el("h2", "big lk-pc", L("Type your code to start", "Escribe tu código para empezar")), $("talk-setup").firstChild);
+
   /* ---------- where we are ---------- */
   var web = "home", from = "con";
   function mode() { var b = d.querySelector(".modetoggle [aria-pressed=true]"); return b ? b.id.slice(5) : "website"; }
@@ -61,6 +108,8 @@
     if (lk === "web" && web === "home") { loadStage(); lay(x); }
     if (lk === "web" && web === "chat") requestAnimationFrame(function () { fit(); msgs.scrollTop = msgs.scrollHeight; });
     if (lk === "con") status();
+    if (lk === "web") { if (w || web === "chat") dress(); if (wide.matches && !chat.hidden && web !== "settings") input.focus({ preventScroll: true }); if (wide.matches && chat.hidden) $("talk-gw-code").focus({ preventScroll: true }); }
+    split();
   }
   function paint() {
     var lk = body.getAttribute("data-lk"), inChat = lk === "web" && !chat.hidden, busy = typing.classList.contains("on"), m = mode();
@@ -107,6 +156,8 @@
   new MutationObserver(function () {
     if (sheet.hidden && web === "settings") { web = from === "chat" ? "chat" : "home"; show(from === "chat" ? "web" : "con"); }
   }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+  /* Enter on the code page does what Start does */
+  $("talk-gw-code").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var b = $("talk-gw-start"); if (!b.disabled) b.click(); } });
   /* a sent message always lands in the chat */
   form.addEventListener("submit", function () { if (web === "home") show("web", "chat"); }, true);
   input.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && input.value.trim() && web === "home") show("web", "chat"); }, true);
@@ -173,7 +224,7 @@
     S.forEach(function (s) { s.el = el("div", "lk-ph"); st.appendChild(s.el); });
   }
   function fill(s, a) {
-    if (s.pic) { if (a <= 3 && !s.el.firstChild) { var im = el("img"); im.alt = ""; im.draggable = false; im.src = "look/" + s.pic + ".webp"; s.el.appendChild(im); } return; }
+    if (s.pic) { if (a <= (big.matches ? 4 : 3) && !s.el.firstChild) { var im = el("img"); im.alt = ""; im.draggable = false; im.src = "look/" + s.pic + ".webp"; s.el.appendChild(im); } return; }
     /* his own builds are live pages: only the one in front runs, the others wait as a plain cover (keeps iPhones smooth) */
     if (!s.el.firstChild) { s.el.classList.add("lk-own"); var c = el("b"); c.textContent = s.name; s.el.appendChild(c); }
     var f = s.el.querySelector("iframe");
@@ -185,13 +236,14 @@
   function scale(box) { var f = box.querySelector("iframe"); if (f && box.clientWidth) f.style.transform = "scale(" + box.clientWidth / 390 + ")"; }
   function lay(v) {
     var n = S.length; if (!n || body.getAttribute("data-lk") !== "web" || web !== "home" || chat.hidden) return;
+    var far = big.matches ? 3.6 : 2.6;
     S.forEach(function (s, i) {
       var k = ((i - v) % n + n) % n; if (k > n / 2) k -= n;
       var a = Math.abs(k), c = s.el.style;
-      c.display = a > 2.6 ? "none" : "";
-      fill(s, a); if (a > 2.6) return;
+      c.display = a > far ? "none" : "";
+      fill(s, a); if (a > far) return;
       c.transform = "translateX(calc(-50% + " + k * 62 + "%)) translateZ(" + -a * 170 + "px) rotateY(" + -k * 34 + "deg)";
-      c.zIndex = 20 - Math.round(a * 5); c.opacity = a > 1.7 ? Math.max(0, 1 - (a - 1.7) * 1.4) : 1;
+      c.zIndex = 20 - Math.round(a * 5); c.opacity = a > far - 0.9 ? Math.max(0, 1 - (a - far + 0.9) * 1.4) : 1;
       c.filter = "brightness(" + (1 - Math.min(0.55, a * 0.4)) + ")";
     });
     var now = ((Math.round(v) % n) + n) % n;
@@ -204,7 +256,7 @@
   }
   $("lk-o").addEventListener("click", function (e) {
     var s = S[cur]; if (!s || s.url) return; e.preventDefault();
-    $("tc-preview-title").textContent = s.name; $("tc-preview-frame").srcdoc = s.html; $("tc-preview").hidden = false;
+    $("tc-preview-title").textContent = s.name; $("tc-preview-frame").srcdoc = s.html; if (big.matches) body.classList.add("lk-full"); $("tc-preview").hidden = false; split();
   });
   function run() { x += (goal - x) * 0.16; if (Math.abs(goal - x) < 0.002) { x = goal; raf = 0; lay(x); return; } lay(x); raf = requestAnimationFrame(run); }
   function to(v) { goal = v; if (window.REDUCED) { x = v; lay(x); return; } if (!raf) raf = requestAnimationFrame(run); }
@@ -215,6 +267,10 @@
     if (sx === null) return; var m = e.clientX - sx; sx = null;
     if (Math.abs(m) < 6) { var q = (e.clientX - innerWidth / 2) / (S[cur].el.offsetWidth || 1); if (q > 0.52) to(Math.round(x) + 1); else if (q < -0.52) to(Math.round(x) - 1); else { to(Math.round(x)); $("lk-o").click(); } }
     else to(Math.round(x - Math.sign(m) * Math.min(0.3, Math.abs(m) / 400)));
+  });
+  ["prev", "next"].forEach(function (n, i) {
+    var b = el("button", "lk-arrow lk-" + n, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (i ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7") + '"/></svg>'); b.type = "button"; b.setAttribute("aria-label", i ? "Next site" : "Previous site");
+    b.addEventListener("click", function () { to(Math.round(goal) + (i ? 1 : -1)); }); home.appendChild(b);
   });
   st.addEventListener("pointercancel", function () { sx = null; to(Math.round(x)); });
   st.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") to(Math.round(goal) + 1); if (e.key === "ArrowLeft") to(Math.round(goal) - 1); });
@@ -232,6 +288,8 @@
       requestAnimationFrame(function () { requestAnimationFrame(function () { ph.style.setProperty("--d", p); drawn = p; }); });
     });
     var cards = [].slice.call(msgs.querySelectorAll(".buildcard:not(.plancard)")), last = cards[cards.length - 1];
+    beside(last && typeof last.lkHtml === "function" ? last.lkHtml() : "");
+    if (body.classList.contains("lk-split")) last = null; /* the site is already open beside the chat */
     cards.forEach(function (c) {
       var ph = c.querySelector(".lk-phone");
       if (c !== last) { if (ph) { ph.remove(); c.classList.remove("lk-with"); } return; } /* one live picture at a time keeps the phone fast */
@@ -288,6 +346,10 @@
   var wait = 0;
   new MutationObserver(function () { if (!wait) wait = requestAnimationFrame(function () { wait = 0; var low = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 340; dress(); if (low) msgs.scrollTop = msgs.scrollHeight; }); }).observe(msgs, { childList: true, subtree: true });
 
+  /* the newest message stays in view when the space for messages changes */
+  var stick = true; msgs.addEventListener("scroll", function () { stick = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80; }, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (stick) msgs.scrollTop = msgs.scrollHeight; }).observe(msgs);
+
   /* ---------- connections ---------- */
   var con = el("section", "lk-page"); con.id = "lk-con";
   function row(k, a, b, c, e, val) { return "<" + (k ? 'button type="button" data-go="' + k + '"' : "div") + ' class="lk-row"><span>' + L(a, b) + "<small>" + L(c, e) + "</small></span>" + (val || "") + "</" + (k ? "button" : "div") + ">"; }
@@ -297,7 +359,7 @@
     row("", "Photos", "Fotos", "Finds real pictures for each site", "Busca fotos reales para cada sitio", '<em id="lk-s-ph"></em>') +
     row("settings", "Access code", "Código de acceso", "Change it or test the connection", "Cámbialo o prueba la conexión") +
     '<div class="lk-row"><span>' + L("Language", "Idioma") + '</span><span id="lk-lang"></span></div>' +
-    "<h3>" + L("What he knows", "Lo que sabe") + "</h3>" +
+    '<h3 class="lk-col">' + L("What he knows", "Lo que sabe") + "</h3>" +
     row("rules", "Your rules", "Tus reglas", "What he must always do", "Lo que siempre debe hacer", "<em>" + d.querySelectorAll('[data-screen="rules"] .rrow').length + "</em>") +
     row("motion", "Animations", "Animaciones", "Every move he knows", "Cada movimiento que conoce", "<em>" + d.querySelectorAll('[data-screen="motion"] .mcard').length + "</em>") +
     row("library", "Library", "Librería", "What is proven, and what you turned down", "Lo probado y lo que rechazaste") +
