@@ -167,11 +167,11 @@
   /* keyboard: keep the message box above it on iPhone */
   var vv = window.visualViewport;
   if (vv) {
-    var full = 0;
+    var full = 0, touch = window.matchMedia("(pointer:coarse)"); /* a computer has no screen keyboard */
     var size = function () {
       if (vv.scale > 1.05) return;
       full = Math.max(full, window.innerHeight);
-      var typingNow = d.activeElement === input && full - vv.height > 140;
+      var typingNow = touch.matches && d.activeElement === input && full - vv.height > 140;
       body.classList.toggle("lk-kb", typingNow);
       if (typingNow) { d.documentElement.style.setProperty("--lkh", vv.height + "px"); window.scrollTo(0, 0); }
       else d.documentElement.style.removeProperty("--lkh");

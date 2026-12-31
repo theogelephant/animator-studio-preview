@@ -230,3 +230,4 @@ button.lk-row::after{content:"";width:8px;height:8px;border:solid var(--mut);bor
 }
 @keyframes lkin{from{opacity:0;transform:translateX(24px)}}
 @media(prefers-reduced-motion:reduce){.lk-menu,.lk-shade{transition:none!important}.lk-split .tpreview{animation:none}}
+.tqueued{font-size:13px!important;opacity:1!important;color:var(--mut)!important}
