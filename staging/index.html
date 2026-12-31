@@ -2363,6 +2363,17 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   /* Seba's screenshot (Dec 30): ** marks and stray backticks showed as text. Light markdown: bold, headings, bullets; leftover marks never paint. */
+  /* Seba's yes (Dec 30, 1,000-user test): the PC brain keeps a few habits the rules forbid. On a plain chat reply
+     (never a build) the app drops emojis, a fake "Building... Estimate" opening, a bare "Done.", #SebaSites and "link in bio". */
+  function chatTidy(t){
+    t = t.replace(/(?:[\u2600-\u27BF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF])[\uFE0F\u200D]*/g, "");
+    t = t.replace(/^\s*(?:\*\*)?\s*(?:Building|Planning|Writing|Making|Opening|Preparing|Construyendo|Escribiendo|Preparando|Planeando|Haciendo)\b[^\n]{0,120}?(?:Estimate|Estimado)[^\n]*\n*/i, "");
+    t = t.replace(/^[ \t]*(?:\*\*)?(?:Estimate|Estimado)\s*:[^\n]*\n*/gim, "");
+    t = t.replace(/^\s*(?:\*\*)?(?:Done|Listo)[.!](?:\*\*)?\s*/i, "");
+    t = t.replace(/[ \t]*#seba_?sites\b/gi, "");
+    t = t.replace(/[^.!?\n]*\b(?:link in (?:my |our |the )?bio|enlace (?:en|de) (?:la |mi |nuestra )?bio)\b[^.!?\n]*[.!?]?/gi, "");
+    return t.replace(/(\S)[ \t]{2,}/g, "$1 ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+|\s+$/g, "");
+  }
   function mdLite(h){
     return h.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/`/g, "")
       .replace(/^[ \t]*#{1,6}[ \t]+(.+)$/gm, "<strong>$1</strong>")
@@ -2383,6 +2394,7 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     text = text.replace(/\n{3,}/g, "\n\n").replace(/^\s+|\s+$/g, "");
     /* a placeholder in place of a build ("[the full build in one html block]") never paints */
     text = text.replace(/^[ \t]*\[[^\]\n]*\b(html|site-json|build|block|bloque|code|c[oó]digo)\b[^\]\n]*\][ \t]*$/gim, "").replace(/\n{3,}/g, "\n\n").replace(/^\s+|\s+$/g, "");
+    if (text.indexOf("```") < 0) text = chatTidy(text);
     var parts = text.split(/```/), out = [];
     /* Build reply (Seba's Dec 17 test): only the one opening line shows above
        the card, never a plan list or a "here is the complete build" speech */
@@ -5941,6 +5953,10 @@ var SURVIVAL_PACK="# Animator Survival Pack\nYou are Seba's backup when his othe
     if (!reply || reply.length > 900) return false;
     if (reply.indexOf("```") >= 0 || /<html|<!DOCTYPE/i.test(reply)) return false;
     if (/\?\s*$/.test(reply.trim())) return false; /* a real question to Seba stays a question */
+    /* 1,000-user test (Dec 30): "Building your daily schedule now. Estimate..." on a caption or day plan sent a website nudge. Only a turn whose ask was a build gets nudged. */
+    var lastAsk = "";
+    for (var ai = chatLog.length - 1; ai >= 0; ai--) if (chatLog[ai].role === "user" && !chatLog[ai].kind) { lastAsk = chatLog[ai].text || ""; break; }
+    if (lastAsk && !looksLikeBuild(lastAsk) && !/\b(building|i'?ll build|i will build|construyendo|voy a construir)\b[^.\n]{0,40}\b(website|web ?site|site|sitio|p[áa]gina|landing)\b/i.test(reply)) return false;
     return /\b(building|i'?ll build|i will build|estimate|construyendo|voy a construir|estimado|aproximadamente)\b/i.test(reply);
   }
   /* R34-BEGIN replyguards (Dec 21, 2026): two reply shapes run
